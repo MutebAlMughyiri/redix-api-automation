@@ -134,17 +134,22 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.of(project).getList("collectMany { it.items }.findAll { it.type == 'capital' }").size(), 1);
     }
 
-    @Test(description = "Ras al mals tables show every partner to whoever sees all capital their own to a partner and none to anyone else", testName = "3ce63de0-c0fb-4f7c-b453-be5e08e5ae70", priority = 6)
-    public void rasAlMalsTablesShowEveryPartnerToWhoeverSeesAllCapitalTheirOwnToAPartnerAndNoneToAnyoneElse() {
+    @Test(description = "Ras al mals tables show every partner to whoever manages users their own to a partner and to anyone else those ticked for them", testName = "3ce63de0-c0fb-4f7c-b453-be5e08e5ae70", priority = 6)
+    public void rasAlMalsTablesShowEveryPartnerToWhoeverManagesUsersTheirOwnToAPartnerAndToAnyoneElseThoseTickedForThem() {
         final @NotNull String project = projectWithPartners("Partner One", "Partner Two");
         final @NotNull String capital = Structure.itemId(project, Structure.CAPITAL);
-        final @NotNull Person all = People.in(project, "seeAllCapital");
+        final @NotNull String partnerOne = Structure.tablesOf(project, capital).getString("find { it.name == 'Partner One' }.id");
+        final @NotNull String partnerTwo = Structure.tablesOf(project, capital).getString("find { it.name == 'Partner Two' }.id");
+        final @NotNull Person manager = People.in(project, "manageUsers");
         final @NotNull Person partner = People.in(project);
         final @NotNull Person reader = People.in(project);
-        final @NotNull String partnerOne = Structure.tablesOf(project, capital).getString("find { it.name == 'Partner One' }.id");
-        given(Api.asAdmin()).post("/projects/" + project + "/users/" + partner.id() + "/partners/" + partnerOne).then().statusCode(200);
+        given(Api.asAdmin()).body(Map.of("name", "Partner One", "userId", partner.id())).put("/projects/" + project + "/partners/" + partnerOne).then().statusCode(200);
         final @NotNull String tables = "/projects/" + project + "/items/" + capital + "/tables";
-        assertEquals(given(all.asked()).get(tables).then().statusCode(200).extract().path("name"), List.of("Partner One", "Partner Two"));
+        assertEquals(given(reader.asked()).get(tables).then().statusCode(200).extract().path("name"), List.of("Partner One", "Partner Two"));
+        for (final @NotNull Person person : List.of(manager, partner, reader)) {
+            People.seeTables(project, person.id(), false, partnerOne, partnerTwo).then().statusCode(200);
+        }
+        assertEquals(given(manager.asked()).get(tables).then().statusCode(200).extract().path("name"), List.of("Partner One", "Partner Two"));
         assertEquals(given(partner.asked()).get(tables).then().statusCode(200).extract().path("name"), List.of("Partner One"));
         assertEquals(given(reader.asked()).get(tables).then().statusCode(200).extract().path("name"), List.of());
     }

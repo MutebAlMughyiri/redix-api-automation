@@ -190,22 +190,24 @@ public class ManagePartnersTest {
         added(other, "Abdullah", person.id());
     }
 
-    @Test(description = "Without see all capital someone sees only the partners chosen for them and their own login gives no sight", testName = "91958915-8f83-4b23-90f1-5cbb5c800ce2", priority = 14)
-    public void withoutSeeAllCapitalSomeoneSeesOnlyThePartnersChosenForThemAndTheirOwnLoginGivesNoSight() {
+    @Test(description = "Someone sees the partners ticked for them every one until unticked and a partner always sees their own", testName = "91958915-8f83-4b23-90f1-5cbb5c800ce2", priority = 14)
+    public void someoneSeesThePartnersTickedForThemEveryOneUntilUntickedAndAPartnerAlwaysSeesTheirOwn() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
-        added(project, "Abdullah", person.id());
-        final @NotNull String chosen = added(project, "Mona", "");
-        assertEquals(listed(project, person.asked()).getList("name"), List.of());
-        given(Api.asAdmin()).post("/projects/" + project + "/users/" + person.id() + "/partners/" + chosen).then().statusCode(200);
-        assertEquals(listed(project, person.asked()).getList("name"), List.of("Mona"));
+        final @NotNull String own = added(project, "Abdullah", person.id());
+        final @NotNull String other = added(project, "Mona", "");
+        assertEquals(listed(project, person.asked()).getList("name"), List.of("Abdullah", "Mona"));
+        People.seeTables(project, person.id(), false, own, other).then().statusCode(200);
+        assertEquals(listed(project, person.asked()).getList("name"), List.of("Abdullah"));
     }
 
-    @Test(description = "Someone who is no partner sees no partners", testName = "5d2a60c3-89da-4d69-9c48-fbb16ec83eca", priority = 15)
-    public void someoneWhoIsNoPartnerSeesNoPartners() {
+    @Test(description = "Someone who is no partner sees no partner unticked for them", testName = "5d2a60c3-89da-4d69-9c48-fbb16ec83eca", priority = 15)
+    public void someoneWhoIsNoPartnerSeesNoPartnerUntickedForThem() {
         final @NotNull String project = Projects.approved();
-        added(project, "Abdullah", "");
-        assertEquals(listed(project, People.in(project, "recordEntries").asked()).getList("name"), List.of());
+        final @NotNull String partner = added(project, "Abdullah", "");
+        final @NotNull Person person = People.in(project, "recordEntries");
+        People.seeTables(project, person.id(), false, partner).then().statusCode(200);
+        assertEquals(listed(project, person.asked()).getList("name"), List.of());
     }
 
     @Test(description = "A partner is added by name to the projects one capital item and none is added while it is disabled", testName = "2ddb708f-a49a-4680-afda-ff25dfa43530", priority = 16)
@@ -218,12 +220,12 @@ public class ManagePartnersTest {
         assertEquals(capitalTables(project), List.of("Abdullah"));
     }
 
-    @Test(description = "Whoever holds see all capital sees every partner", testName = "f26ffba2-e371-401f-b3b0-d338c32a65b4", priority = 17)
-    public void whoeverHoldsSeeAllCapitalSeesEveryPartner() {
+    @Test(description = "Whoever manages users sees every partner whatever is ticked", testName = "f26ffba2-e371-401f-b3b0-d338c32a65b4", priority = 17)
+    public void whoeverManagesUsersSeesEveryPartnerWhateverIsTicked() {
         final @NotNull String project = Projects.approved();
-        added(project, "Abdullah", "");
-        added(project, "Mona", "");
-        assertEquals(listed(project, People.in(project, "seeAllCapital").asked()).getList("name"), List.of("Abdullah", "Mona"));
+        final @NotNull Person manager = People.in(project, "manageUsers");
+        People.seeTables(project, manager.id(), false, added(project, "Abdullah", ""), added(project, "Mona", "")).then().statusCode(200);
+        assertEquals(listed(project, manager.asked()).getList("name"), List.of("Abdullah", "Mona"));
     }
 
     @Test(description = "Partners declared with a new project become tables of its ras al mal in their order once approved", testName = "846810af-697b-4881-929b-c0ef7aed65db", priority = 18)
@@ -288,12 +290,12 @@ public class ManagePartnersTest {
         assertEquals(listed(project, Api.asAdmin()).getList("name"), List.of("Abdullah", "Mona"));
     }
 
-    @Test(description = "A deleted partner cannot be chosen for someone", testName = "95394bee-cf4e-43f3-a919-a85ea601f5a9", priority = 22)
-    public void aDeletedPartnerCannotBeChosenForSomeone() {
+    @Test(description = "A deleted partner cannot be ticked for someone", testName = "95394bee-cf4e-43f3-a919-a85ea601f5a9", priority = 22)
+    public void aDeletedPartnerCannotBeTickedForSomeone() {
         final @NotNull String project = Projects.approved();
         final @NotNull String partner = added(project, "Abdullah", "");
         given(Api.asAdmin()).delete(partners(project) + "/" + partner).then().statusCode(200);
-        given(Api.asAdmin()).post("/projects/" + project + "/users/" + People.in(project).id() + "/partners/" + partner).then().statusCode(404);
+        People.seeTables(project, People.in(project).id(), false, partner).then().statusCode(404);
         edit(project, partner, "Back", "").then().statusCode(404);
     }
 
@@ -315,20 +317,21 @@ public class ManagePartnersTest {
         final @NotNull String abdullah = added(project, "Abdullah", "");
         added(project, "Mona", "");
         assertEquals(history(project, Api.asAdmin(), "?partner=" + abdullah).getList("partner"), List.of("Abdullah"));
-        final @NotNull Person manager = People.in(project, "manageSettings", "seeAllCapital");
+        final @NotNull Person manager = People.in(project, "manageSettings");
         given(manager.asked()).body(Map.of("name", "Zaid")).post(partners(project)).then().statusCode(200);
         assertEquals(history(project, manager.asked(), "?by=" + manager.id()).getList("partner"), List.of("Zaid"));
     }
 
-    @Test(description = "Someone with chosen partners sees only their lines and someone with neither sees none", testName = "9ed30605-f72a-4a92-905c-e23092700506", priority = 25)
-    public void someoneWithChosenPartnersSeesOnlyTheirLinesAndSomeoneWithNeitherSeesNone() {
+    @Test(description = "Someone sees the lines of the partners ticked for them and none of the unticked", testName = "9ed30605-f72a-4a92-905c-e23092700506", priority = 25)
+    public void someoneSeesTheLinesOfThePartnersTickedForThemAndNoneOfTheUnticked() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String chosen = added(project, "Abdullah", "");
-        added(project, "Mona", "");
+        final @NotNull String ticked = added(project, "Abdullah", "");
+        final @NotNull String unticked = added(project, "Mona", "");
         final @NotNull Person person = People.in(project);
-        assertEquals(history(project, person.asked(), "").getList("$"), List.of());
-        given(Api.asAdmin()).post("/projects/" + project + "/users/" + person.id() + "/partners/" + chosen).then().statusCode(200);
+        People.seeTables(project, person.id(), false, unticked).then().statusCode(200);
         assertEquals(history(project, person.asked(), "").getList("partner").stream().distinct().toList(), List.of("Abdullah"));
+        People.seeTables(project, person.id(), false, ticked).then().statusCode(200);
+        assertEquals(history(project, person.asked(), "").getList("$"), List.of());
     }
 
     @Test(description = "A partner added with a login is one line and taking the login away is a line with none", testName = "3df5bc67-0462-4469-a2a2-cd843fc511f1", priority = 26)
@@ -345,7 +348,7 @@ public class ManagePartnersTest {
     @Test(description = "Only finance changes partners", testName = "aaa4e7a2-1a02-4073-a4b5-01321878e0d0", priority = 27)
     public void onlyFinanceChangesPartners() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Person reader = People.in(project, "seeAllCapital", "recordEntries");
+        final @NotNull Person reader = People.in(project, "recordEntries");
         final @NotNull String partner = added(project, "Abdullah", "");
         given(reader.asked()).body(Map.of("name", "Mona")).post(partners(project)).then().statusCode(403);
         given(reader.asked()).body(Map.of("name", "Taken")).put(partners(project) + "/" + partner).then().statusCode(403);
@@ -389,7 +392,7 @@ public class ManagePartnersTest {
     @Test(description = "Row_199_someone elses draft holds the partner and says whose while the callers own drafts are deleted with them", testName = "7a5fc01c-fd29-463e-b6e3-ae4c2b841336", priority = 31)
     public void row199SomeoneElsesDraftHoldsThePartnerAndSaysWhoseWhileTheCallersOwnDraftsAreDeletedWithThem() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Person someone = People.in(project, "recordEntries", "moveMoney", "chargeAnyAccount", "seeAllCapital");
+        final @NotNull Person someone = People.in(project, "recordEntries", "moveMoney", "chargeAnyAccount");
         final @NotNull String held = added(project, "Abdullah", "");
         Entries.capital(project, held, someone.asked(), false, 1000);
         final @NotNull JsonPath seen = listed(project, Api.asAdmin());
@@ -405,7 +408,7 @@ public class ManagePartnersTest {
     @Test(description = "Row_202_a delete that takes the callers own drafts needs delete entries too while one with no draft of theirs does not", testName = "67a4f7f7-8485-483e-9718-953c7366cee7", priority = 32)
     public void row202ADeleteThatTakesTheCallersOwnDraftsNeedsDeleteEntriesTooWhileOneWithNoDraftOfTheirsDoesNot() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Person manager = People.in(project, "manageSettings", "recordEntries", "moveMoney", "chargeAnyAccount", "seeAllCapital");
+        final @NotNull Person manager = People.in(project, "manageSettings", "recordEntries", "moveMoney", "chargeAnyAccount");
         final @NotNull String withDraft = added(project, "Abdullah", "");
         Entries.capital(project, withDraft, manager.asked(), false, 1000);
         refusedAs(given(manager.asked()).delete(partners(project) + "/" + withDraft), 409, "partnerNotDeletable");
@@ -417,10 +420,10 @@ public class ManagePartnersTest {
     @Test(description = "Row_203_whose draft names a partner is told only to whoever may delete partners", testName = "21cc97d7-b0c2-46cc-b22f-248f55aab997", priority = 33)
     public void row203WhoseDraftNamesAPartnerIsToldOnlyToWhoeverMayDeletePartners() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Person someone = People.in(project, "recordEntries", "moveMoney", "chargeAnyAccount", "seeAllCapital");
+        final @NotNull Person someone = People.in(project, "recordEntries", "moveMoney", "chargeAnyAccount");
         final @NotNull String partner = added(project, "Abdullah", "");
         Entries.capital(project, partner, someone.asked(), false, 1000);
         assertEquals(listed(project, Api.asAdmin()).getList("find { it.id == '" + partner + "' }.othersDrafts").size(), 1);
-        assertEquals(listed(project, People.in(project, "seeAllCapital").asked()).getList("find { it.id == '" + partner + "' }.othersDrafts"), List.of());
+        assertEquals(listed(project, People.in(project).asked()).getList("find { it.id == '" + partner + "' }.othersDrafts"), List.of());
     }
 }

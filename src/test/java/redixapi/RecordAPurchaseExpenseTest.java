@@ -107,14 +107,6 @@ public class RecordAPurchaseExpenseTest {
         assertEquals(entry.getString("entry.entryDate"), body.get("date"));
     }
 
-    @Test(description = "A new expense writes no invoice row", testName = "87cf6379-88de-42b1-a6b3-a07315d709ee", priority = 3)
-    public void aNewExpenseWritesNoInvoiceRow() {
-        final @NotNull String project = Projects.approved();
-        final @NotNull String id = record(project, purchase(project)).then().statusCode(201).extract().path("id");
-        assertEquals(read(project, id).getList("attachments"), List.of());
-        given(Api.asAdmin()).get("/projects/" + project + "/entries").then().body("find { it.id == '" + id + "' }.invoiceNumber", equalTo(""));
-    }
-
     @Test(description = "A draft with no file is sent later with no file", testName = "0fba9a3b-180a-4bcd-988b-125303852a79", priority = 4)
     public void aDraftWithNoFileIsSentLaterWithNoFile() {
         final @NotNull String project = Projects.approved();

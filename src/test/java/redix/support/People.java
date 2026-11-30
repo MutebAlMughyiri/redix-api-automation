@@ -3,6 +3,7 @@
 
 package redix.support;
 
+import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 import redix.model.auth.ChangePasswordRequest;
@@ -43,6 +44,14 @@ public final class People {
         final @NotNull String tag = String.valueOf(ThreadLocalRandom.current().nextInt(10_000_000, 99_999_999));
         return CreateUserRequest.builder().displayName("Person " + tag).username("person" + tag).mobile("05" + ThreadLocalRandom.current().nextInt(10_000_000, 99_999_999))
                 .email("person" + tag + "@redix.test").temporaryPassword(TEMPORARY).permissions(List.of(permissions)).roleName("").partnerIds(List.of());
+    }
+
+    /**
+     * What ticking tables for userId in projectId, when seen, or unticking them answers the admin, all in one request (findings row 280): a partner's
+     * table is the partner, so this is also who sees which partner (redix-api #184).
+     */
+    public static @NotNull Response seeTables(final @NotNull String projectId, final @NotNull String userId, final boolean seen, final @NotNull String... tableIds) {
+        return given(Api.asAdmin()).body(Map.of("seen", seen, "tableIds", List.of(tableIds))).post("/projects/" + projectId + "/users/" + userId + "/tables");
     }
 
     /** A person made in projectId as request says, signed in with their temporary password, which is all such a session may change. */

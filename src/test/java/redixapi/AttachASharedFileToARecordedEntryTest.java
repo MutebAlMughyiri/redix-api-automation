@@ -16,9 +16,7 @@ import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
-import redix.support.Suppliers;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -115,19 +113,6 @@ public class AttachASharedFileToARecordedEntryTest {
         assertTrue(listed.contains(sent) && !listed.contains(draft), "listed " + listed);
         attach(manager.asked(), project, sent, file(project)).then().statusCode(200);
         refusedAs(attach(manager.asked(), project, draft, file(project)), 403, "notYourEntry");
-    }
-
-    @Test(description = "The QR codes match alone is answered for the pin over the list", testName = "47c50f90-a67e-47ae-8a3e-6a4a892adea1", priority = 5)
-    public void theQrCodesMatchAloneIsAnsweredForThePinOverTheList() {
-        final @NotNull String project = Projects.approved();
-        final @NotNull String supplier = given(Api.asAdmin()).body(Map.of("name", "Cement Co", "vatNumber", "300000000000003")).post("/projects/" + project + "/suppliers").then()
-                .statusCode(201).extract().path("id");
-        final @NotNull String match = purchaseWith(project, Map.of("supplierId", supplier, "submit", true));
-        purchaseWith(project, Map.of("supplierId", supplier, "amount", 900, "submit", true));
-        purchaseWith(project, Map.of("supplierId", Suppliers.add(project, "Steel Co"), "submit", true));
-        final @NotNull List<String> found = given(Api.asAdmin()).queryParams(Map.of("total", "200.5", "date", LocalDate.now().toString(), "vatNumber", "300000000000003"))
-                .get("/projects/" + project + "/entries/attachable").then().statusCode(200).extract().path("id");
-        assertEquals(found, List.of(match));
     }
 
     @Test(description = "10a_r10_a file goes on an approved entry its figures stay and a history line is written", testName = "dd606ca4-9118-45fe-b937-bc8a2ab5829c", priority = 6)

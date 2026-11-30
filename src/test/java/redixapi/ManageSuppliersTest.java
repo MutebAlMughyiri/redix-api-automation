@@ -97,29 +97,13 @@ public class ManageSuppliersTest {
         assertEquals(listed(project).getList("name").size(), 1);
     }
 
-    @Test(description = "A VAT number another supplier holds is refused naming that supplier", testName = "6a00c590-6d43-45bb-93e6-fcace0598861", priority = 4)
-    public void aVatNumberAnotherSupplierHoldsIsRefusedNamingThatSupplier() {
+    @Test(description = "Two suppliers may share a VAT number", testName = "6a00c590-6d43-45bb-93e6-fcace0598861", priority = 4)
+    public void twoSuppliersMayShareAVatNumber() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String holder = added(project, supplier("Cement Co", "300000000000003"));
-        add(project, supplier("Other Co", " 300000000000003 ")).then().statusCode(409).body("code", equalTo("vatNumberTaken")).body("existing.id", equalTo(holder))
-                .body("existing.name", equalTo("Cement Co"));
-    }
-
-    @Test(description = "An edit to a number another supplier holds is refused", testName = "ca61b03d-5db2-4d3e-add8-a94a9185c7ce", priority = 5)
-    public void anEditToANumberAnotherSupplierHoldsIsRefused() {
-        final @NotNull String project = Projects.approved();
-        added(project, supplier("Cement Co", "300000000000003"));
-        final @NotNull String other = added(project, supplier("Other Co", "300000000000004"));
-        refusedAs(edit(project, other, supplier("Other Co", "300000000000003")), 409, "vatNumberTaken");
-        assertEquals(one(project, other).getString("vatNumber"), "300000000000004");
-    }
-
-    @Test(description = "A disabled supplier still holds its VAT number", testName = "15a2bbd7-6813-449c-a764-43aece276b15", priority = 6)
-    public void aDisabledSupplierStillHoldsItsVatNumber() {
-        final @NotNull String project = Projects.approved();
-        final @NotNull String holder = added(project, supplier("Cement Co", "300000000000003"));
-        given(Api.asAdmin()).post(suppliers(project) + "/" + holder + "/disable").then().statusCode(200);
-        refusedAs(add(project, supplier("Other Co", "300000000000003")), 409, "vatNumberTaken");
+        final @NotNull String first = added(project, supplier("Cement Co", "300000000000003"));
+        final @NotNull String second = added(project, supplier("Other Co", "300000000000003"));
+        assertEquals(one(project, first).getString("vatNumber"), "300000000000003");
+        assertEquals(one(project, second).getString("vatNumber"), "300000000000003");
     }
 
     @Test(description = "The database holds a VAT number to one supplier in a project", testName = "f3beeb9f-7ce5-488d-97b9-7c91b57c522f", priority = 7, enabled = false)

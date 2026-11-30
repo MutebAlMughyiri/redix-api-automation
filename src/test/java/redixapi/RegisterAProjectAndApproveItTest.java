@@ -129,7 +129,8 @@ public class RegisterAProjectAndApproveItTest {
     public void aRejectionSaysWhy() {
         final @NotNull Map<String, Object> registration = Projects.registration(uniqueName(), List.of("A1"));
         final @NotNull String project = Projects.register(registration).then().statusCode(201).extract().path("id");
-        given(Api.asAdmin()).body(Map.of("reason", " ")).post("/projects/" + project + "/reject").then().statusCode(400).body("code", equalTo("invalidReason"));
+        given(Api.asAdmin()).body(Map.of("reason", " ")).post("/projects/" + project + "/reject").then().statusCode(400).body("code", equalTo("reasonRequired"));
+        given(Api.asAdmin()).body(Map.of("reason", "x".repeat(501))).post("/projects/" + project + "/reject").then().statusCode(400).body("code", equalTo("invalidReason"));
         given(Api.asAdmin()).body(Map.of("reason", "No land deed attached")).post("/projects/" + project + "/reject").then().statusCode(200);
         final @NotNull JsonPath listed = listedTo(tokenOf(registration), project);
         assertEquals(listed.getString("status"), "rejected");

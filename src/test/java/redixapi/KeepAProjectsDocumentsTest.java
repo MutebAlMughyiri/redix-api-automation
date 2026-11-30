@@ -56,15 +56,15 @@ public class KeepAProjectsDocumentsTest {
                 .body("code", equalTo("invalidFileType"));
     }
 
-    @Test(description = "A document needs a name a group of100 letters at most a file of25 mb at most and is kept once", testName = "ba6ef143-c771-40ec-9236-cec4bbd91a08", priority = 3)
-    public void aDocumentNeedsANameAGroupOf100LettersAtMostAFileOf25MbAtMostAndIsKeptOnce() {
+    @Test(description = "A document needs a name a group of100 letters at most a file of25 mb at most and one file may be kept as two documents", testName = "ba6ef143-c771-40ec-9236-cec4bbd91a08", priority = 3)
+    public void aDocumentNeedsANameAGroupOf100LettersAtMostAFileOf25MbAtMostAndOneFileMayBeKeptAsTwoDocuments() {
         final @NotNull String project = Projects.approved();
         keep(Api.asAdmin(), project, " ", "", "deed.txt", text("deed")).then().statusCode(400).body("code", equalTo("invalidName"));
         keep(Api.asAdmin(), project, "Deed", "g".repeat(101), "deed.txt", text("deed")).then().statusCode(400).body("code", equalTo("invalidGroup"));
         final byte[] deed = text("deed");
         keep(Api.asAdmin(), project, "Deed", "g".repeat(100), "deed.txt", deed).then().statusCode(200);
-        keep(Api.asAdmin(), project, "Deed again", "", "deed.txt", deed).then().statusCode(409).body("code", equalTo("documentAlreadyKept"));
-        assertEquals(documents(Api.asAdmin(), project).getList("name"), List.of("Deed"));
+        keep(Api.asAdmin(), project, "Deed again", "", "deed.txt", deed).then().statusCode(200);
+        assertEquals(documents(Api.asAdmin(), project).getList("name").stream().sorted().toList(), List.of("Deed", "Deed again"));
     }
 
     @Test(description = "Findings137_a documents request may hold as much as a form so a file over25 mb is answered rather than cut off", testName = "72dd8102-a763-49d0-a332-0e7ee16f0d35", priority = 4)

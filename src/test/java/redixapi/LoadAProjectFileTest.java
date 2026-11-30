@@ -292,4 +292,13 @@ public class LoadAProjectFileTest {
         loaded(project, file("full"));
         assertTrue(reports(project).getList("number").containsAll(List.of(1, 7)), "reports " + reports(project).prettify());
     }
+
+    @Test(description = "Loading a project file needs what the file does in their name beside managing project files", testName = "91bec7dc-18b1-43a7-a883-5e55da9c2d61", priority = 23)
+    public void loadingAProjectFileNeedsWhatTheFileDoesInTheirNameBesideManagingProjectFiles() {
+        final @NotNull String project = project();
+        load(People.in(project, "manageProjectFiles").asked(), project, file("full")).then().statusCode(403);
+        nothingSaved(project);
+        load(People.in(project, "manageProjectFiles", "recordEntries", "chargeAnyAccount", "approveEntries", "moveMoney", "generateReports").asked(), project, file("full"))
+                .then().statusCode(200);
+    }
 }

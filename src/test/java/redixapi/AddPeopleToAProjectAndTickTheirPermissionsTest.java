@@ -232,15 +232,13 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         assertEquals(atOnce(() -> tick(project, person.id(), "recordEntries")), List.of(404));
     }
 
-    @Test(description = "Row190_many unchooses of one partner at the same moment all answer as done and leave it unchosen", testName = "f710b9a6-26d1-4f7e-ba2a-8763b773784b", priority = 19)
-    public void row190ManyUnchoosesOfOnePartnerAtTheSameMomentAllAnswerAsDoneAndLeaveItUnchosen() {
+    @Test(description = "Row190_many unticks of one table at the same moment all answer as done and leave it unticked", testName = "f710b9a6-26d1-4f7e-ba2a-8763b773784b", priority = 19)
+    public void row190ManyUnticksOfOneTableAtTheSameMomentAllAnswerAsDoneAndLeaveItUnticked() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
         final @NotNull String partner = partnerIn(project);
-        given(Api.asAdmin()).post("/projects/" + project + "/users/" + person.id() + "/partners/" + partner).then().statusCode(200);
-        assertEquals(user(project, person.id()).getList("projects[0].partnerIds"), List.of(partner));
-        assertEquals(atOnce(() -> given(Api.asAdmin()).delete("/projects/" + project + "/users/" + person.id() + "/partners/" + partner)), List.of(200));
-        assertEquals(user(project, person.id()).getList("projects[0].partnerIds"), List.of());
+        assertEquals(atOnce(() -> People.seeTables(project, person.id(), false, partner)), List.of(200));
+        assertEquals(user(project, person.id()).getList("projects[0].unseenTables"), List.of(partner));
     }
 
     @Test(description = "The admins permission or an unknown name is refused", testName = "324b869f-d80e-4471-8f4c-3f775fd49990", priority = 20)

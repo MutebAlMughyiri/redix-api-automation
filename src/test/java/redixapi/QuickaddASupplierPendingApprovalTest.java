@@ -57,21 +57,6 @@ public class QuickaddASupplierPendingApprovalTest {
         add(field, project, Map.of("name", "Sand Co", "mobile", "05-12")).then().statusCode(400).body("code", equalTo("invalidMobile"));
     }
 
-    @Test(description = "A VAT number already in the register is refused to field naming its supplier", testName = "bafeb8cd-9dfb-45cb-b2b4-8743e7779d79", priority = 4)
-    public void aVatNumberAlreadyInTheRegisterIsRefusedToFieldNamingItsSupplier() {
-        final @NotNull String project = Projects.approved();
-        final @NotNull String holder = add(Api.asAdmin(), project, Map.of("name", "Sand Co", "vatNumber", "300000000000003")).then().statusCode(201).extract().path("id");
-        add(field(project).asked(), project, Map.of("name", "Gravel Co", "vatNumber", "300000000000003")).then().statusCode(409).body("code", equalTo("vatNumberTaken"))
-                .body("existing.id", equalTo(holder));
-    }
-
-    @Test(description = "A pending supplier already holds its VAT number", testName = "df6f2960-ddab-43fa-aa04-12016a41e93f", priority = 5)
-    public void aPendingSupplierAlreadyHoldsItsVatNumber() {
-        final @NotNull String project = Projects.approved();
-        add(field(project).asked(), project, Map.of("name", "Sand Co", "vatNumber", "300000000000003")).then().statusCode(201);
-        add(Api.asAdmin(), project, Map.of("name", "Gravel Co", "vatNumber", "300000000000003")).then().statusCode(409).body("code", equalTo("vatNumberTaken"));
-    }
-
     @Test(description = "A pending supplier is offered to who added it and to finance only", testName = "070a52e3-2a29-4955-b4af-57d737703857", priority = 6)
     public void aPendingSupplierIsOfferedToWhoAddedItAndToFinanceOnly() {
         final @NotNull String project = Projects.approved();

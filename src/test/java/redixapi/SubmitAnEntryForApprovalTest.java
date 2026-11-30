@@ -344,17 +344,20 @@ public class SubmitAnEntryForApprovalTest {
         submit(Api.asAdmin(), project, movement).then().statusCode(200).body("entry.status", equalTo("pendingApproval"));
     }
 
-    @Test(description = "One partners money read by its ID is left to that partner and whoever sees all capital", testName = "7d4ff924-a70b-4759-bcf3-2355c7ff3230", priority = 29)
-    public void onePartnersMoneyReadByItsIdIsLeftToThatPartnerAndWhoeverSeesAllCapital() {
+    @Test(description = "One partners money read by its ID is left to whoever has that partners table ticked and whoever manages users", testName = "7d4ff924-a70b-4759-bcf3-2355c7ff3230", priority = 29)
+    public void onePartnersMoneyReadByItsIdIsLeftToWhoeverHasThatPartnersTableTickedAndWhoeverManagesUsers() {
         final @NotNull String project = Projects.approved();
         given(Api.asAdmin()).body(Map.of("name", "Abdullah")).post("/projects/" + project + "/partners").then().statusCode(200);
         final @NotNull String partner = given(Api.asAdmin()).get("/projects/" + project + "/partners").then().extract().path("[0].id");
         final @NotNull String movement = Entries.capital(project, partner, Api.asAdmin(), false, 5000);
         Entries.submit(project, movement);
-        given(People.in(project).asked()).get("/projects/" + project + "/entries/" + movement).then().statusCode(404);
-        final @NotNull Person chosen = People.in(project);
-        given(Api.asAdmin()).post("/projects/" + project + "/users/" + chosen.id() + "/partners/" + partner).then().statusCode(200);
-        read(chosen.asked(), project, movement);
-        read(People.in(project, "seeAllCapital").asked(), project, movement);
+        final @NotNull Person ticked = People.in(project);
+        read(ticked.asked(), project, movement);
+        People.seeTables(project, ticked.id(), false, partner).then().statusCode(200);
+        given(ticked.asked()).get("/projects/" + project + "/entries/" + movement).then().statusCode(404);
+        final @NotNull Person manager = People.in(project, "manageUsers");
+        People.seeTables(project, manager.id(), false, partner).then().statusCode(200);
+        read(manager.asked(), project, movement);
     }
+
 }
