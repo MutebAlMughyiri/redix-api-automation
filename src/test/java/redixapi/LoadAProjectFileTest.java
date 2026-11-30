@@ -297,6 +297,7 @@ public class LoadAProjectFileTest {
     public void loadingAProjectFileNeedsWhatTheFileDoesInTheirNameBesideManagingProjectFiles() {
         final @NotNull String project = project();
         load(People.in(project, "manageProjectFiles").asked(), project, file("full")).then().statusCode(403);
+        load(People.in(project, "manageProjectFiles", "approveEntries", "moveMoney", "generateReports").asked(), project, file("full")).then().statusCode(403);
         nothingSaved(project);
         load(People.in(project, "manageProjectFiles", "recordEntries", "chargeAnyAccount", "approveEntries", "moveMoney", "generateReports").asked(), project, file("full"))
                 .then().statusCode(200);
