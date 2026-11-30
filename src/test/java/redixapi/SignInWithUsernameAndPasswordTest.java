@@ -19,9 +19,23 @@ import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Words;
 
+import java.net.URI;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
@@ -65,6 +79,34 @@ public class SignInWithUsernameAndPasswordTest {
 
     private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
         answer.then().statusCode(status).body("code", equalTo(code));
+    }
+
+    /** The verifier the app keeps while Google's page is open, which only it shows at the end (redix-api #188 R8). */
+    private static final @NotNull String VERIFIER = "the-app-keeps-this-verifier-and-shows-it-only-at-the-end-0123";
+
+    /** The PKCE challenge of verifier: its SHA-256, base64url without padding, as the app sends it (RFC 7636, S256). */
+    private static @NotNull String challengeOf(final @NotNull String verifier) {
+        try {
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.UTF_8)));
+        } catch (final @NotNull NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The app's first step of signing in with Google, as it opens the phone's browser, the redirect not followed. */
+    private static @NotNull Response googleStart(final @NotNull String app, final @NotNull String challenge, final @NotNull String language) {
+        return given(Api.anonymous()).redirects().follow(false).queryParam("app", app).queryParam("challenge", challenge).queryParam("language", language)
+            .get("/auth/google/start");
+    }
+
+    /** The query of address, each name with its decoded value. */
+    private static @NotNull Map<String, String> queryOf(final @NotNull String address) {
+        final @NotNull Map<String, String> query = new HashMap<>();
+        for (final @NotNull String pair : URI.create(address).getRawQuery().split("&")) {
+            final @NotNull String[] parts = pair.split("=", 2);
+            query.put(URLDecoder.decode(parts[0], StandardCharsets.UTF_8), parts.length > 1 ? URLDecoder.decode(parts[1], StandardCharsets.UTF_8) : "");
+        }
+        return query;
     }
 
     @Test(description = "The right password opens a session with A15 minute access token", testName = "30e7ec12-32cd-4572-a4ac-9e241e087486", priority = 1)
@@ -373,5 +415,112 @@ public class SignInWithUsernameAndPasswordTest {
         assertEquals(line.get("by"), History.nameOf(project, person.id()));
         final @NotNull String written = History.mineAsWritten(after);
         assertFalse(written.contains("Hash") || written.contains(NEW_PASSWORD), written);
+    }
+
+    @Test(description = "A person signs in with their email in any case of its letters", testName = "56e4976b-f2e2-4ccf-9e87-6f3b5dc3aaba", priority = 38)
+    public void aPersonSignsInWithTheirEmailInAnyCaseOfItsLetters() {
+        final @NotNull Person person = person();
+        for (final @NotNull String login : List.of(person.email(), person.email().toUpperCase(), " " + person.email() + " ")) {
+            final @NotNull Session session = signIn(login, People.PASSWORD).then().statusCode(200).extract().as(Session.class);
+            assertEquals(session.username(), person.username(), login);
+        }
+    }
+
+    @Test(description = "An email no account holds is refused as an unknown username is", testName = "a8fc7b15-19e3-45f5-b3b1-3f34f058bf34", priority = 39)
+    public void anEmailNoAccountHoldsIsRefusedAsAnUnknownUsernameIs() {
+        refusedAs(signIn("nobody-" + UUID.randomUUID() + "@redix.example", People.PASSWORD), 401, "invalidCredentials");
+    }
+
+    @Test(description = "Wrong passwords typed with the email lock the account", testName = "6fa99b6a-68c8-41fd-8e4e-567d44e57d31", priority = 40)
+    public void wrongPasswordsTypedWithTheEmailLockTheAccount() {
+        final @NotNull Person person = person();
+        for (int i = 0; i < 5; i++) {
+            refusedAs(signIn(person.email(), "Wrong-passw0rd-9"), 401, "invalidCredentials");
+        }
+        refusedAs(signIn(person.username(), People.PASSWORD), 401, "accountLocked");
+    }
+
+    @Test(description = "An instance set up for Google offers it and its start sends the browser to Google", testName = "87c88f9f-8902-4cdc-98e0-c6716c59636c", priority = 41)
+    public void anInstanceSetUpForGoogleOffersItAndItsStartSendsTheBrowserToGoogle() {
+        given(Api.anonymous()).get("/config").then().statusCode(200).body("googleSignIn", equalTo("1"));
+        final @NotNull Response started = googleStart("com.techdetails.redix.dev", challengeOf(VERIFIER), "ar");
+        started.then().statusCode(303);
+        final @NotNull String location = started.header("Location");
+        assertTrue(location.startsWith("https://accounts.google.com/o/oauth2/v2/auth?"), location);
+        final @NotNull Map<String, String> asked = queryOf(location);
+        assertFalse(asked.get("client_id").isEmpty());
+        assertEquals(asked.get("redirect_uri"), Api.URL + "/auth/google/callback");
+        assertEquals(asked.get("scope"), "openid email");
+        assertEquals(asked.get("code_challenge_method"), "S256");
+        assertEquals(asked.get("code_challenge").length(), 43);
+        assertNotEquals(asked.get("code_challenge"), challengeOf(VERIFIER), "Google is sent the server's own challenge, never the app's");
+        assertEquals(asked.get("hl"), "ar");
+        assertFalse(asked.get("state").isEmpty());
+    }
+
+    @Test(description = "Google's start refuses an app that is not REDIX or a challenge that is no S256 one", testName = "066d8f47-81d9-44c1-9395-c22700582f7a", priority = 42)
+    public void googlesStartRefusesAnAppThatIsNotRedixOrAChallengeThatIsNoS256One() {
+        googleStart("com.other.app", challengeOf(VERIFIER), "ar").then().statusCode(400);
+        googleStart("com.techdetails.redix.dev", "short", "ar").then().statusCode(400);
+        googleStart("com.techdetails.redix.dev", challengeOf(VERIFIER), "fr").then().statusCode(400);
+    }
+
+    @Test(description = "Google's return that no start began has nowhere to go and opens nothing", testName = "2ec708f6-e355-4182-b70a-c11fef2e9ccd", priority = 43)
+    public void googlesReturnThatNoStartBeganHasNowhereToGoAndOpensNothing() {
+        final @NotNull String page = given(Api.anonymous()).redirects().follow(false).get("/auth/google/callback?code=some-code&state=some-state")
+            .then().statusCode(200).extract().asString();
+        assertTrue(page.contains(Words.of("ar", "signIn.googleFailed")), page);
+        assertFalse(page.contains("signIn.googleOpenApp"), page);
+        assertFalse(page.contains("http-equiv"), page);
+    }
+
+    @Test(description = "A code the app was not handed opens no session", testName = "70dc8696-9070-495d-adec-7a36f6a45d81", priority = 44)
+    public void aCodeTheAppWasNotHandedOpensNoSession() {
+        final @NotNull Response finished = given(Api.anonymous())
+            .body(Map.of("userId", person().id(), "code", "123456", "verifier", VERIFIER)).post("/auth/google/finish");
+        refusedAs(finished, 401, "googleFailed");
+    }
+
+    @Test(description = "A Google account signs in the account holding its verified email", testName = "89345b41-c05f-4d6c-a3b7-a2b88a5cd14c", priority = 45, enabled = false)
+    public void aGoogleAccountSignsInTheAccountHoldingItsVerifiedEmail() {
+        throw new AssertionError("needs a real Google account on Google's own page; Go's internal/auth tests prove it against a fake Google (TestR188_R1_AGoogleAccountSignsInTheAccountHoldingItsEmail)");
+    }
+
+    @Test(description = "A hand-off code opens once and only with the verifier the app began with", testName = "6c5a417d-8e5f-4e14-adb7-db70f6b67cb1", priority = 46, enabled = false)
+    public void aHandOffCodeOpensOnceAndOnlyWithTheVerifierTheAppBeganWith() {
+        throw new AssertionError("needs a real Google account on Google's own page; Go's internal/auth tests prove it against a fake Google (TestR188_R8_TheHandOffCodeOpensOnceAndOnlyForTheAppThatBegan)");
+    }
+
+    @Test(description = "An email Google proved that no account holds makes no account", testName = "4e108e52-2b98-4eaa-b15a-ce011cab56f0", priority = 47, enabled = false)
+    public void anEmailGoogleProvedThatNoAccountHoldsMakesNoAccount() {
+        throw new AssertionError("needs a real Google account on Google's own page; Go's internal/auth tests prove it against a fake Google (TestR188_R4_NoAccountHoldsTheEmailOrGoogleHasNotVerifiedIt)");
+    }
+
+    @Test(description = "A locked account stays locked when Google proves its email", testName = "2b3d86d4-5b92-4b0f-aea1-48a4a1582c7b", priority = 48, enabled = false)
+    public void aLockedAccountStaysLockedWhenGoogleProvesItsEmail() {
+        throw new AssertionError("needs a real Google account on Google's own page; Go's internal/auth tests prove it against a fake Google (TestR188_R6_ALockedAccountStaysLocked)");
+    }
+
+    @Test(description = "A reset code serves once even when requests carry it at the same moment", testName = "95206271-4669-40de-9d69-f8fd4ae82e55", priority = 49)
+    public void aResetCodeServesOnceEvenWhenRequestsCarryItAtTheSameMoment() throws Exception {
+        final @NotNull Person person = person();
+        final @NotNull String code = codeFor(person);
+        final @NotNull CountDownLatch ready = new CountDownLatch(1);
+        final @NotNull List<Future<Integer>> answers = new ArrayList<>();
+        try (final @NotNull ExecutorService five = Executors.newFixedThreadPool(5)) {
+            for (int i = 0; i < 5; i++) {
+                answers.add(five.submit(() -> {
+                    ready.await();
+                    return reset(person.username(), code, NEW_PASSWORD).statusCode();
+                }));
+            }
+            ready.countDown();
+            int reset = 0;
+            for (final @NotNull Future<Integer> answer : answers) {
+                reset += answer.get() == 204 ? 1 : 0;
+            }
+            assertEquals(reset, 1, "resets from one code");
+        }
+        signIn(person.username(), NEW_PASSWORD).then().statusCode(200);
     }
 }
