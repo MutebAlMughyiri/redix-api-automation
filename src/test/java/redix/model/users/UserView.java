@@ -19,6 +19,8 @@ public record UserView(
 
         Boolean mustChangePassword,
 
+        String lastSeenAt,
+
         List<ProjectView> projects) {
 
     public record ProjectView(
