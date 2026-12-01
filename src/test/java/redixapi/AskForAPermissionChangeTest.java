@@ -151,4 +151,18 @@ public class AskForAPermissionChangeTest {
         given(person.asked()).post(requests(project) + "/" + request + "/approve").then().statusCode(403);
         given(person.asked()).body(Map.of("reason", "Mine")).post(requests(project) + "/" + request + "/reject").then().statusCode(403);
     }
+
+    @Test(description = "A finished project takes requests as it takes its users", testName = "262a836a-fd01-4ba8-bda5-5a92a05d50ff", priority = 8)
+    public void aFinishedProjectTakesRequestsAsItTakesItsUsers() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person person = People.in(project);
+        given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
+
+        asked(person.asked(), project, List.of("recordEntries"));
+        given(person.asked()).delete(requests(project) + "/mine").then().statusCode(200);
+        given(Api.asAdmin()).post(requests(project) + "/" + asked(person.asked(), project, List.of("recordEntries")) + "/approve").then().statusCode(200);
+        given(Api.asAdmin()).body(Map.of("reason", "Not now")).post(requests(project) + "/" + asked(person.asked(), project, List.of("moveMoney")) + "/reject").then().statusCode(200);
+
+        assertTrue(permissionsOf(person, project).contains("recordEntries") && !permissionsOf(person, project).contains("moveMoney"), "what the person holds after the decisions");
+    }
 }
