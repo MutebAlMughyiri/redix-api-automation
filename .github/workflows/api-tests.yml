@@ -40,6 +40,9 @@ jobs:
           # Every test asks from this one address, so the per-caller limits are raised; the per-login limit stays, and is tested.
           export REDIX_Email__Folder="$REDIX_EMAIL_FOLDER" REDIX_EmailCodes__PermitsPerHour=100000 REDIX_Registration__PermitsPerHour=100000
           export REDIX_Jwt__SigningKey="$(openssl rand -base64 64 | tr -d '\n')" REDIX_Database__Path="$RUNNER_TEMP/RedixDev.db"
+          # A made-up Google client, so this instance offers Google sign-in as qa and prod do and the cases of redix-api #188 R1 and R7 run; no case
+          # goes on to Google's own page, which would refuse it.
+          export REDIX_Google__ClientId=ci-made-up.apps.googleusercontent.com REDIX_Google__ClientSecret=ci-made-up-secret
           go build -o "$RUNNER_TEMP/redix-server" ./cmd/server
           nohup "$RUNNER_TEMP/redix-server" > "$RUNNER_TEMP/api.log" 2>&1 &
       - uses: actions/setup-java@v5
