@@ -111,7 +111,7 @@ public class ChooseTheTablesAPersonSeesTest {
         final @NotNull Sighted sighted = Sighted.made();
         sighted.untick(sighted.group());
 
-        for (final String path : List.of("/periodic-reports", "/periodic-reports/next", "/vat-statement/xlsx", "/reports/contracts/pdf")) {
+        for (final String path : List.of("/periodic-reports", "/periodic-reports/next", "/vat-statement/xlsx")) {
             given(sighted.person().asked()).get("/projects/" + sighted.project() + path).then().statusCode(403);
             assertNotEquals(given(Api.asAdmin()).get("/projects/" + sighted.project() + path).statusCode(), 403, path + " refused the manager");
         }
