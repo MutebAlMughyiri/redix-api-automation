@@ -16,7 +16,6 @@ import redix.support.Projects;
 import redix.support.Structure;
 import redix.support.Suppliers;
 
-import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -333,16 +332,6 @@ public class ManageContractsTest {
         assertEquals(listed(project).getList("$"), List.of());
         amend(project, theirs, Map.of("value", 1, "isOpenValue", false)).then().statusCode(404);
         given(Api.asAdmin()).post(contracts(project) + "/" + theirs + "/disable").then().statusCode(404);
-    }
-
-    @Test(description = "A copied project starts with no contracts", testName = "bc465c8d-6039-4859-bde3-ff2a85f339a8", priority = 26)
-    public void aCopiedProjectStartsWithNoContracts() {
-        final @NotNull String source = Projects.approved();
-        added(source, terms(source));
-        final @NotNull String copy = given(Api.asAdmin()).body(Map.of("name", "Copy " + UUID.randomUUID().toString().substring(0, 8), "startDate", LocalDate.now().toString(),
-                "units", List.of("A1"), "partners", List.of(), "structureSourceId", source)).post("/projects").then().statusCode(201).extract().path("id");
-        given(Api.asAdmin()).post("/projects/" + copy + "/approve").then().statusCode(200);
-        assertEquals(listed(copy).getList("$"), List.of());
     }
 
     @Test(description = "A finished project refuses every change and stays readable", testName = "f46b4498-8370-4b1d-9dfd-154135aaf5ba", priority = 27)

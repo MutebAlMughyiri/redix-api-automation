@@ -16,7 +16,6 @@ import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
-import redix.support.Suppliers;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -27,7 +26,6 @@ import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
-import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
@@ -68,13 +66,6 @@ public class ManageCategoriesAndItemsTest {
 
     private static @NotNull List<String> columnKeys(final @NotNull String projectId, final @NotNull String itemId) {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/items/" + itemId + "/columns").then().statusCode(200).extract().path("key");
-    }
-
-    private static @NotNull String startedFrom(final @NotNull String sourceId) {
-        final @NotNull String id = asAdmin("POST", "/projects", Map.of("name", "Copy " + UUID.randomUUID().toString().substring(0, 8), "startDate", LocalDate.now().toString(),
-                "units", List.of("A1"), "partners", List.of(), "structureSourceId", sourceId)).then().statusCode(201).extract().path("id");
-        given(Api.asAdmin()).post("/projects/" + id + "/approve").then().statusCode(200);
-        return id;
     }
 
     private static @NotNull String projectWithPartners(final @NotNull String... partners) {
@@ -162,11 +153,6 @@ public class ManageCategoriesAndItemsTest {
         final @NotNull JsonPath entered = entryTables(Api.asAdmin(), project);
         assertEquals(entered.getList("collectMany { it.items }.find { it.name == '" + Structure.CAPITAL + "' }.tables.kind"), List.of("partner"));
         assertFalse(entered.getList("collectMany { it.items }.findAll { it.name != '" + Structure.CAPITAL + "' }.collectMany { it.tables }.kind").contains("partner"));
-    }
-
-    @Test(description = "A registration that chose an earlier project keeps it in a row with its history and one that chose the template keeps none", testName = "e82a27e2-1c3a-4481-b68c-d1ef3b279507", priority = 8, enabled = false)
-    public void aRegistrationThatChoseAnEarlierProjectKeepsItInARowWithItsHistoryAndOneThatChoseTheTemplateKeepsNone() {
-        throw new AssertionError("about the row and History line that keep the choice, inside the server; what the choice copies is the 38th test");
     }
 
     @Test(description = "The database refuses a structure source naming no project", testName = "7a9ba77e-c920-4091-8ce3-2d44f376e068", priority = 9, enabled = false)
@@ -449,50 +435,6 @@ public class ManageCategoriesAndItemsTest {
         given(Api.asAdmin()).get("/projects/" + rejected + "/categories").then().statusCode(403);
         given(Api.asAdmin()).post("/projects/" + waiting + "/approve").then().statusCode(200);
         assertEquals(Structure.of(waiting).getList("name"), Structure.TEMPLATE_CATEGORIES, "the structure is copied at approval");
-    }
-
-    @Test(description = "A project copied from an earlier one takes its structure at approval", testName = "41b3ed1b-9a9c-404a-bd34-e78cc0b25fbd", priority = 38)
-    public void aProjectCopiedFromAnEarlierOneTakesItsStructureAtApproval() {
-        final @NotNull String source = Projects.approved();
-        final @NotNull String custom = addCategory(source, "Custom works");
-        addItem(source, custom, "Pergola", "both");
-        final @NotNull String copy = startedFrom(source);
-        final @NotNull JsonPath copied = Structure.of(copy);
-        assertEquals(copied.getList("name"), Structure.of(source).getList("name"));
-        assertEquals(copied.getList("find { it.name == 'Custom works' }.items.name"), List.of("Pergola"));
-        Suppliers.add(source, "Cement Co");
-        final @NotNull List<String> copiedSuppliers = given(Api.asAdmin()).get("/projects/" + startedFrom(source) + "/suppliers").then().statusCode(200).extract().path("name");
-        final @NotNull List<String> newSuppliers = given(Api.asAdmin()).get("/projects/" + Projects.approved() + "/suppliers").then().statusCode(200).extract().path("name");
-        assertEquals(copiedSuppliers, newSuppliers, "a supplier is not structure");
-    }
-
-    @Test(description = "What was disabled in the earlier project is not copied", testName = "2f3ff862-cb8b-4be6-b082-e3c4f07148f3", priority = 39)
-    public void whatWasDisabledInTheEarlierProjectIsNotCopied() {
-        final @NotNull String source = Projects.approved();
-        given(Api.asAdmin()).post("/projects/" + source + "/categories/" + Structure.categoryId(source, "الإشراف") + "/disable").then().statusCode(200);
-        given(Api.asAdmin()).post("/projects/" + source + "/items/" + Structure.itemId(source, Structure.PURCHASES) + "/disable").then().statusCode(200);
-        final @NotNull JsonPath copied = Structure.of(startedFrom(source));
-        assertFalse(copied.getList("name").contains("الإشراف"));
-        assertFalse(copied.getList("collectMany { it.items }.name").contains(Structure.PURCHASES));
-    }
-
-    @Test(description = "An earlier project the caller cannot read cannot be copied", testName = "3d1a4af1-b593-4f3f-a647-d4c706c411d5", priority = 40)
-    public void anEarlierProjectTheCallerCannotReadCannotBeCopied() {
-        final @NotNull Projects.Registered registered = Projects.registered();
-        given(registered.asked()).body(Map.of("name", "Copy", "startDate", LocalDate.now().toString(), "units", List.of("A1"), "partners", List.of(),
-                "structureSourceId", Projects.approved())).post("/projects").then().statusCode(400).body("code", equalTo("unknownSource"));
-    }
-
-    @Test(description = "The template itself cannot be named as an earlier project", testName = "36cd62bb-89ba-49b5-a47e-41efb39c0678", priority = 41)
-    public void theTemplateItselfCannotBeNamedAsAnEarlierProject() {
-        refusedAs(asAdmin("POST", "/projects", Map.of("name", "Copy", "startDate", LocalDate.now().toString(), "units", List.of("A1"), "partners", List.of(),
-                "structureSourceId", Structure.TEMPLATE)), 400, "unknownSource");
-    }
-
-    @Test(description = "Nobody sees the template", testName = "a87577e4-3dbe-4386-bda7-eac77dc297fb", priority = 42)
-    public void nobodySeesTheTemplate() {
-        given(Api.asAdmin()).get("/projects").then().statusCode(200).body("id", not(hasItem(Structure.TEMPLATE)));
-        given(Api.asAdmin()).get("/projects/" + Structure.TEMPLATE + "/categories").then().statusCode(403);
     }
 
     @Test(description = "A change in one project leaves the template and other projects alone", testName = "08e83dbd-eca2-4aa0-8b4a-a8aed569af8d", priority = 43)

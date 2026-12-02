@@ -13,7 +13,6 @@ import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
 
-import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -244,16 +243,6 @@ public class ManageSuppliersTest {
     @Test(description = "The migration marks the row the approval named in a project approved before it", testName = "6efbc552-fe07-4ae0-b725-9d2feccd75ea", priority = 23, enabled = false)
     public void theMigrationMarksTheRowTheApprovalNamedInAProjectApprovedBeforeIt() {
         throw new AssertionError("about the migration that set the flag on projects approved before it, inside the server; Go's internal/db tests prove it");
-    }
-
-    @Test(description = "A copied project starts with only the general cash supplier", testName = "d32a2cb3-9bfd-431f-9414-78d64fb5b13c", priority = 24)
-    public void aCopiedProjectStartsWithOnlyTheGeneralCashSupplier() {
-        final @NotNull String source = Projects.approved();
-        added(source, supplier("Cement Co", "300000000000003"));
-        final @NotNull String copy = given(Api.asAdmin()).body(Map.of("name", "Copy " + UUID.randomUUID().toString().substring(0, 8), "startDate", LocalDate.now().toString(),
-                "units", List.of("A1"), "partners", List.of(), "structureSourceId", source)).post("/projects").then().statusCode(201).extract().path("id");
-        given(Api.asAdmin()).post("/projects/" + copy + "/approve").then().statusCode(200);
-        assertEquals(listed(copy).getList("name"), List.of(listed(Projects.approved()).getString("[0].name")));
     }
 
     @Test(description = "Everyone with access reads the register", testName = "f4c6e7bb-dfa6-4e94-97d6-016e954f887b", priority = 25)

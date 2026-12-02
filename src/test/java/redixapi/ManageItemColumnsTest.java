@@ -15,13 +15,11 @@ import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
@@ -419,8 +417,8 @@ public class ManageItemColumnsTest {
                 + "?applyToAllItems=false"), 409, "coreColumn");
     }
 
-    @Test(description = "A deleted column leaves entry and its row stays", testName = "51ed72a5-a22c-4965-8c2c-073057b44175", priority = 34)
-    public void aDeletedColumnLeavesEntryAndItsRowStays() {
+    @Test(description = "A deleted column leaves entry and takes its values off the entries", testName = "51ed72a5-a22c-4965-8c2c-073057b44175", priority = 34)
+    public void aDeletedColumnLeavesEntryAndTakesItsValuesOffTheEntries() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.PURCHASES);
         final @NotNull String weight = add(project, item, column("Weight", "number", List.of()));
@@ -428,7 +426,7 @@ public class ManageItemColumnsTest {
         final @NotNull String entry = Entries.draftIn(project, item, generalOf(project, item), Map.of(key, "12.5")).then().statusCode(201).extract().path("id");
         given(Api.asAdmin()).delete(items(project, item) + "/" + weight).then().statusCode(200);
         assertFalse(columnsOf(items(project, item)).getList("id").contains(weight));
-        assertTrue(columnValuesOf(project, entry).contains("12.5"), "its value stays on the entry");
+        assertFalse(columnValuesOf(project, entry).contains("12.5"), "its value is still on the entry");
     }
 
     @Test(description = "A non core column of the template is deleted on an item", testName = "4d033846-91bb-4a63-a938-decc6b70ae38", priority = 35)
@@ -512,8 +510,8 @@ public class ManageItemColumnsTest {
         assertTrue(columnsOf(items(project, Structure.itemId(project, "الخرسانة"))).getList("name").contains("Driver name"));
     }
 
-    @Test(description = "A delete applied to all hides it on every item of that type", testName = "1cb899bc-ff0e-4cf1-b50b-996377fb15fe", priority = 43)
-    public void aDeleteAppliedToAllHidesItOnEveryItemOfThatType() {
+    @Test(description = "A delete applied to all removes it from every item of that type", testName = "1cb899bc-ff0e-4cf1-b50b-996377fb15fe", priority = 43)
+    public void aDeleteAppliedToAllRemovesItFromEveryItemOfThatType() {
         final @NotNull String project = Projects.approved();
         final @NotNull String quantity = columnsOf(template(project, "purchases")).getString("find { it.key == 'quantity' }.id");
         given(Api.asAdmin()).delete(template(project, "purchases") + "/" + quantity + "?applyToAllItems=true").then().statusCode(200);
@@ -544,19 +542,6 @@ public class ManageItemColumnsTest {
         assertFalse(columnsOf(template(other, "purchases")).getList("name").contains("Driver"));
         assertFalse(columnsOf(items(other, Structure.itemId(other, Structure.PURCHASES))).getList("name").contains("Driver"));
         assertEquals(columnsOf(template(Projects.approved(), "purchases")).getList("key"), PURCHASE_KEYS);
-    }
-
-    @Test(description = "An earlier projects columns are copied without what it deleted", testName = "a1f8f8a2-3d94-41cd-8d9f-63d216304397", priority = 46)
-    public void anEarlierProjectsColumnsAreCopiedWithoutWhatItDeleted() {
-        final @NotNull String source = Projects.approved();
-        final @NotNull String item = Structure.itemId(source, Structure.PURCHASES);
-        add(source, item, column("Truck number", "text", List.of()));
-        given(Api.asAdmin()).delete(items(source, item) + "/" + columnsOf(items(source, item)).getString("find { it.key == 'quantity' }.id")).then().statusCode(200);
-        final @NotNull String copy = given(Api.asAdmin()).body(Map.of("name", "Copy " + UUID.randomUUID().toString().substring(0, 8), "startDate", LocalDate.now().toString(),
-                "units", List.of("A1"), "partners", List.of(), "structureSourceId", source)).post("/projects").then().statusCode(201).extract().path("id");
-        given(Api.asAdmin()).post("/projects/" + copy + "/approve").then().statusCode(200);
-        final @NotNull List<String> copied = columnsOf(items(copy, Structure.itemId(copy, Structure.PURCHASES))).getList("name");
-        assertTrue(copied.contains("Truck number") && !columnsOf(items(copy, Structure.itemId(copy, Structure.PURCHASES))).getList("key").contains("quantity"), "copied " + copied);
     }
 
     @Test(description = "Everyone with access reads columns and only finance changes them", testName = "8c3f63cf-3860-44e1-a28f-1b70784dc02a", priority = 47)

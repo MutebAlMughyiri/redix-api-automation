@@ -367,17 +367,6 @@ public class ManagePartnersTest {
         assertEquals(listed(other, Api.asAdmin()).getList("name"), List.of("Abdullah"));
     }
 
-    @Test(description = "A copied project starts with no partners", testName = "f95d1a4c-8d8b-49d0-8cb2-2c729077668f", priority = 29)
-    public void aCopiedProjectStartsWithNoPartners() {
-        final @NotNull String source = Projects.approved();
-        added(source, "Abdullah", "");
-        final @NotNull String copy = given(Api.asAdmin()).body(Map.of("name", "Copy " + UUID.randomUUID().toString().substring(0, 8), "startDate", LocalDate.now().toString(),
-                "units", List.of("A1"), "partners", List.of(), "structureSourceId", source)).post("/projects").then().statusCode(201).extract().path("id");
-        given(Api.asAdmin()).post("/projects/" + copy + "/approve").then().statusCode(200);
-        assertEquals(listed(copy, Api.asAdmin()).getList("name"), List.of());
-        assertEquals(capitalTables(copy), List.of());
-    }
-
     @Test(description = "A finished project refuses every change and stays readable", testName = "a7bdff70-1d1c-4c3e-a4c4-799aa65b7f8b", priority = 30)
     public void aFinishedProjectRefusesEveryChangeAndStaysReadable() {
         final @NotNull String project = Projects.approved();
