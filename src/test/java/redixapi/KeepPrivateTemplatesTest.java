@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
@@ -44,9 +45,9 @@ public class KeepPrivateTemplatesTest {
         return given(person.asked()).get("/templates").then().statusCode(200).extract().jsonPath();
     }
 
-    /** The names of the categories of the project or template projectId, read as person. */
-    private static @NotNull List<String> categoriesOf(final @NotNull Registered person, final @NotNull String projectId) {
-        return given(person.asked()).get("/projects/" + projectId + "/categories").then().statusCode(200).extract().path("name");
+    /** The names of the categories of the project or template projectId, read as asked gives. */
+    private static @NotNull List<String> categoriesOf(final @NotNull Supplier<RequestSpecification> asked, final @NotNull String projectId) {
+        return given(asked.get()).get("/projects/" + projectId + "/categories").then().statusCode(200).extract().path("name");
     }
 
     /** Asks for a new project whose structure starts from sourceId, as asked. */
@@ -77,20 +78,20 @@ public class KeepPrivateTemplatesTest {
         refusedAs(make(person.asked(), "   "), 400, "invalidName");
         refusedAs(make(person.asked(), "t".repeat(101)), 400, "invalidName");
         final @NotNull String id = made(person, "t".repeat(100));
-        assertEquals(categoriesOf(person, id), Structure.TEMPLATE_CATEGORIES);
+        assertEquals(categoriesOf(person::asked, id), Structure.TEMPLATE_CATEGORIES);
         refusedAs(make(person.asked(), "t".repeat(100)), 409, "templateNameTaken");
     }
 
     @Test(description = "Save as template copies the project's structure, with ManageStructure only", testName = "81d2aef0-fae9-463c-b781-d8ab901d120e", priority = 3)
     public void saveAsTemplateCopiesTheProjectsStructureWithManageStructureOnly() {
-        final @NotNull Registered person = Projects.registered();
-        given(person.asked()).body(Map.of("name", "Landscaping")).post("/projects/" + person.id() + "/categories").then().statusCode(201);
-        final @NotNull String saveAs = "/projects/" + person.id() + "/save-as-template";
-        final @NotNull String id = given(person.asked()).body(Map.of("name", "Saved")).post(saveAs).then().statusCode(201).extract().path("id");
-        assertEquals(categoriesOf(person, id), categoriesOf(person, person.id()));
-        given(person.asked()).body(Map.of("name", "Landscaping 2")).post("/projects/" + person.id() + "/categories").then().statusCode(201);
-        assertFalse(categoriesOf(person, id).contains("Landscaping 2"), "the template follows the project");
-        given(People.in(person.id(), "recordEntries").asked()).body(Map.of("name", "Theirs")).post(saveAs).then().statusCode(403);
+        final @NotNull String project = Projects.approved();
+        given(Api.asAdmin()).body(Map.of("name", "Landscaping")).post("/projects/" + project + "/categories").then().statusCode(201);
+        final @NotNull String saveAs = "/projects/" + project + "/save-as-template";
+        final @NotNull String id = given(Api.asAdmin()).body(Map.of("name", "Saved " + UUID.randomUUID())).post(saveAs).then().statusCode(201).extract().path("id");
+        assertEquals(categoriesOf(Api::asAdmin, id), categoriesOf(Api::asAdmin, project));
+        given(Api.asAdmin()).body(Map.of("name", "Landscaping 2")).post("/projects/" + project + "/categories").then().statusCode(201);
+        assertFalse(categoriesOf(Api::asAdmin, id).contains("Landscaping 2"), "the template follows the project");
+        given(People.in(project, "recordEntries").asked()).body(Map.of("name", "Theirs")).post(saveAs).then().statusCode(403);
     }
 
     @Test(description = "A template is its maker's alone", testName = "295c494a-1999-4a18-875a-b203472e24a2", priority = 4)
@@ -122,7 +123,7 @@ public class KeepPrivateTemplatesTest {
         final @NotNull String waiting = startFrom(person.asked(), id).then().statusCode(201).extract().path("id");
         refusedAs(given(person.asked()).delete("/templates/" + id), 409, "templateInUse");
         given(Api.asAdmin()).post("/projects/" + waiting + "/approve").then().statusCode(200);
-        assertEquals(categoriesOf(person, waiting), categoriesOf(person, id));
+        assertEquals(categoriesOf(person::asked, waiting), categoriesOf(person::asked, id));
         given(person.asked()).delete("/templates/" + id).then().statusCode(200);
     }
 
@@ -139,7 +140,7 @@ public class KeepPrivateTemplatesTest {
     @Test(description = "Everyone reads the default template and no manager shapes it", testName = "d4eaf7c5-c6e9-4e61-85c0-a6bdb1d53e8c", priority = 8)
     public void everyoneReadsTheDefaultTemplateAndNoManagerShapesIt() {
         final @NotNull Registered person = Projects.registered();
-        assertEquals(categoriesOf(person, Structure.TEMPLATE), Structure.TEMPLATE_CATEGORIES);
+        assertEquals(categoriesOf(person::asked, Structure.TEMPLATE), Structure.TEMPLATE_CATEGORIES);
         given(person.asked()).body(Map.of("name", "Theirs")).post("/projects/" + Structure.TEMPLATE + "/categories").then().statusCode(403);
         given(person.asked()).get("/projects").then().statusCode(200).body("id", not(hasItem(Structure.TEMPLATE)));
     }

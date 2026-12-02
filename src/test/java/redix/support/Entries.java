@@ -132,6 +132,9 @@ public final class Entries {
             given(Api.asAdmin()).body(Map.of("name", "Bank", "type", "bank")).post(project + "/accounts").then().statusCode(200);
         }
         final @NotNull String accountId = given(Api.asAdmin()).get(project + "/accounts").then().statusCode(200).extract().path("[0].id");
+        if (given(Api.asAdmin()).get(project + "/payment-methods").then().statusCode(200).extract().jsonPath().getList("$").isEmpty()) {
+            given(Api.asAdmin()).body(Map.of("name", "Transfer")).post(project + "/payment-methods").then().statusCode(200);
+        }
         final @NotNull String paymentMethodId = given(Api.asAdmin()).get(project + "/payment-methods").then().statusCode(200).extract().path("[0].id");
         final @NotNull Map<String, Object> values = new HashMap<>(Map.of("unitPrice", "100", "quantity", "2"));
         values.putAll(columns);

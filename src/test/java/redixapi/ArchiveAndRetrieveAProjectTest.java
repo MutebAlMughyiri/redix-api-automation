@@ -155,7 +155,8 @@ public class ArchiveAndRetrieveAProjectTest {
         retrieve(Api.asAdmin(), project, archived, true).then().statusCode(409).body("code", equalTo("projectFinished"));
     }
 
-    /** Release 11 came before the tables' sight (redix-api #106), whose two tables release 12 added; an archive of it holds neither. */
+    /** Release 11 came before the tables' sight (redix-api #106), whose two tables release 12 added; an archive of it holds neither, and kept
+     *  whether an item's column was hidden, which redix-api #111 D7 dropped. */
     @Test(description = "An archive of an earlier release is brought up and retrieves", testName = "c82e419d-4a45-4e3e-9546-6ea060a67fc5", priority = 8)
     public void anArchiveOfAnEarlierReleaseIsBroughtUpAndRetrieves() {
         final @NotNull String project = Projects.approved();
@@ -163,6 +164,7 @@ public class ArchiveAndRetrieveAProjectTest {
         final @NotNull String earlier = edited(archive(Api.asAdmin(), project), file -> {
             file.put("release", 11);
             ((ObjectNode) file.get("tables")).remove(List.of("unseen_groups", "unseen_contracts"));
+            file.get("tables").get("item_columns").forEach(column -> ((ObjectNode) column).put("is_hidden", 0));
         });
         final @NotNull String added = newSupplier(project);
 
