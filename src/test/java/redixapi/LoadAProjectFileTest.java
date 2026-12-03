@@ -112,7 +112,7 @@ public class LoadAProjectFileTest {
         assertEquals(answer.getInt("entries"), 8);
         assertEquals(answer.getInt("tables"), 6);
         assertEquals(answer.getInt("report"), 7);
-        assertTrue(answer.getList("adds.collect { it.part + ' ' + it.count }").containsAll(List.of("categories 3", "items 4", "tables 6", "columnSets 3", "lists 1", "choices 2", "suppliers 2")),
+        assertTrue(answer.getList("adds.collect { it.part + ' ' + it.count }").containsAll(List.of("categories 3", "items 4", "tables 6", "columnSets 4", "lists 2", "choices 4", "suppliers 2")),
                 answer.prettify());
     }
 

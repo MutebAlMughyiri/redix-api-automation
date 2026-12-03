@@ -4,6 +4,19 @@
  "project": "مشروع A",
  "lists": [
   {
+   "name": "نوع الحركة",
+   "choices": [
+    {
+     "name": "إضافة مبلغ",
+     "sign": "plus"
+    },
+    {
+     "name": "سحب مبلغ",
+     "sign": "minus"
+    }
+   ]
+  },
+  {
    "name": "نوع القيد",
    "choices": [
     {
@@ -18,6 +31,48 @@
   }
  ],
  "columnSets": [
+  {
+   "name": "أعمدة رأس المال",
+   "columns": [
+    {
+     "name": "نوع الحركة",
+     "holds": "list",
+     "list": "نوع الحركة",
+     "isRequired": false,
+     "showInReports": true
+    },
+    {
+     "name": "الوصف",
+     "holds": "description",
+     "isRequired": false,
+     "showInReports": true
+    },
+    {
+     "name": "التاريخ",
+     "holds": "entryDate",
+     "isRequired": true,
+     "showInReports": true
+    },
+    {
+     "name": "الحساب",
+     "holds": "account",
+     "isRequired": true,
+     "showInReports": true
+    },
+    {
+     "name": "المرفق",
+     "holds": "file",
+     "isRequired": false,
+     "showInReports": true
+    },
+    {
+     "name": "المبلغ",
+     "holds": "entryAmount",
+     "isRequired": true,
+     "showInReports": true
+    }
+   ]
+  },
   {
    "name": "أعمدة المشتريات",
    "columns": [

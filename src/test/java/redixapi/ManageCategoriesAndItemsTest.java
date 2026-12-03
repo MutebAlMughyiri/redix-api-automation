@@ -99,14 +99,13 @@ public class ManageCategoriesAndItemsTest {
         changeSide(project, capital, "expenses").then().statusCode(200);
     }
 
-    @Test(description = "A new project holds no item and has a list and a set to build ras al mal of", testName = "34c2ece3-c74b-4478-8c57-29ccb2ea52de", priority = 3)
-    public void aNewProjectHoldsNoItemAndHasAListAndASetToBuildRasAlMalOf() {
+    @Test(description = "A new project holds no item and no column set and no list", testName = "34c2ece3-c74b-4478-8c57-29ccb2ea52de", priority = 3)
+    public void aNewProjectHoldsNoItemAndNoColumnSetAndNoList() {
         final @NotNull String project = Projects.started();
         assertEquals(Structure.of(project).getList("$"), List.of());
-        assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/column-sets").then().statusCode(200).extract().path("name"), List.of(Structure.CAPITAL_SET));
-        assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/lists").then().statusCode(200).extract().path("collect { it.name + ' ' + it.choices.name }"),
-                List.of(Structure.MOVEMENT_TYPE + " [إضافة مبلغ, سحب مبلغ]"));
-        assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/payment-methods").then().statusCode(200).extract().jsonPath().getList("$"), List.of());
+        for (final @NotNull String part : List.of("column-sets", "lists", "payment-methods")) {
+            assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/" + part).then().statusCode(200).extract().jsonPath().getList("$"), List.of(), part);
+        }
     }
 
     @Test(description = "The tables of ras al mal show to whoever manages users and to anyone else those ticked for them", testName = "3ce63de0-c0fb-4f7c-b453-be5e08e5ae70", priority = 4)
@@ -629,5 +628,17 @@ public class ManageCategoriesAndItemsTest {
         assertNotEquals(listed.getString("[1].setId"), listed.getString("[0].setId"));
         given(Api.asAdmin()).post(tables(project, item) + "/" + table + "/own-columns").then().statusCode(200);
         assertTrue(given(Api.asAdmin()).get("/projects/" + project + "/column-sets").then().extract().jsonPath().getList("name").containsAll(List.of("Villa 1", "Villa 1 2")), "a name taken takes a number");
+    }
+
+    @Test(description = "A table needs a column set", testName = "1976f34e-e21c-4119-8322-a423a9fbb220", priority = 53)
+    public void aTableNeedsAColumnSet() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> table = Map.of("name", "Extra", "setId", "00000000-0000-0000-0000-000000000000");
+        final @NotNull Object before = Structure.of(project).getList("items.flatten().name");
+        Structure.addItem(Api.asAdmin(), project, "", "Extra", "expenses", List.of(table)).then().statusCode(400).body("code", equalTo("setNeeded"));
+        assertEquals(Structure.of(project).getList("items.flatten().name"), before);
+        final @NotNull String item = Structure.addCapital(project, "Partner One");
+        given(Api.asAdmin()).body(table).post("/projects/" + project + "/items/" + item + "/tables").then().statusCode(400).body("code", equalTo("setNeeded"));
+        assertEquals(Structure.tablesOf(project, item).getList("name"), List.of("Partner One"));
     }
 }

@@ -25,11 +25,11 @@ public final class Structure {
     /** Two expense items of projectfiles/tables.json with one table each, one with none, its revenue item of sales, and the item addCapital adds. */
     public static final @NotNull String ITEM = "الحديد", OTHER_ITEM = "الحفر", EMPTY_ITEM = "دفعات العظم", SALE = "البيع", CAPITAL = "رأس المال";
 
-    /** The column sets of projectfiles/tables.json, and the one a new project has for its capital (redix-api #193 D31). */
+    /** The column sets of projectfiles/tables.json. */
     public static final @NotNull String PURCHASES_SET = "أعمدة المشتريات", PAYMENTS_SET = "أعمدة العقود", REVENUE_SET = "أعمدة الإيرادات",
             CAPITAL_SET = "أعمدة رأس المال";
 
-    /** The list of projectfiles/tables.json, with its column of purchases, and the list a new project has for its capital (redix-api #193 D31). */
+    /** The lists of projectfiles/tables.json: of a column of purchases, and of one of the capital. */
     public static final @NotNull String ENTRY_TYPE = "نوع القيد", MOVEMENT_TYPE = "نوع الحركة";
 
     private Structure() {
