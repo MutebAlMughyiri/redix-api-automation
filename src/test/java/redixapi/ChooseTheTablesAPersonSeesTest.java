@@ -6,6 +6,7 @@ package redixapi;
 import io.restassured.path.json.JsonPath;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.model.users.NewPerson;
 import redix.support.Api;
 import redix.support.Contracts;
 import redix.support.Entries;
@@ -18,7 +19,6 @@ import redix.support.Structure;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
@@ -170,11 +170,8 @@ public class ChooseTheTablesAPersonSeesTest {
     }
 
     /** A new person's form, holding RecordEntries and unticked from unseen. */
-    private static @NotNull Map<String, Object> newPerson(final @NotNull String unseen) {
-        final @NotNull String tag = String.valueOf(ThreadLocalRandom.current().nextInt(10_000_000, 99_999_999));
-        return Map.of("displayName", "Person " + tag, "username", "person" + tag, "mobile", "", "email", "person" + tag + "@redix.test",
-                "temporaryPassword", People.TEMPORARY, "permissions", List.of("recordEntries"), "roleName", "", "partnerIds", List.of(),
-                "unseenTableIds", List.of(unseen));
+    private static @NotNull NewPerson newPerson(final @NotNull String unseen) {
+        return People.request("recordEntries").unseenTableIds(List.of(unseen)).build();
     }
 
     @Test(description = "The tables list holds every table for a manager and the seen ones for anyone else", testName = "7aba3afe-56ff-4e8c-bb3a-46bb92e1c041", priority = 7)

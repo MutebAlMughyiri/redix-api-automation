@@ -30,11 +30,6 @@ public final class Routes {
             return needs.find() ? Character.toLowerCase(needs.group(1).charAt(0)) + needs.group(1).substring(1) : "";
         }
 
-        /** Whether a session whose password is still temporary may use it: only the routes for any session, such as changing that password. */
-        public boolean takesATemporaryPassword() {
-            return description.contains("Access: any session");
-        }
-
         /** The path with projectId as its project, a new UUID for every other id and 1 for a number, as a request names it. */
         public @NotNull String in(final @NotNull String projectId) {
             return path.replace("{projectId}", projectId).replaceAll("\\{(number|language|link|permission)}", "1").replaceAll("\\{\\w+}", UUID.randomUUID().toString());

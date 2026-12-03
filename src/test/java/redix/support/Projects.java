@@ -6,15 +6,14 @@ package redix.support;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
-import redix.model.projects.StartRequest;
-import redix.model.projects.ProjectView;
+import redix.model.auth.Session;
+import redix.model.projects.Start;
+import redix.model.projects.View;
 
 import java.time.LocalDate;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.Supplier;
 
 import static io.restassured.RestAssured.given;
@@ -24,16 +23,22 @@ public final class Projects {
     private Projects() {
     }
 
-    /** The payment methods every test's project is given after its approval, which its entries pay with: the default template holds none, so a
-     *  project starts with none (redix-api #111 R10). */
+    /** The payment methods every test's project is given after its approval, which its entries pay with: a project starts with none
+     *  (redix-api #193 R12). */
     public static final @NotNull List<String> PAYMENT_METHODS = List.of("شبكة", "تحويل", "كاش");
 
-    /** A project the admin made and approved, with one unit, its structure copied from the default template (UC-006, UC-066), and
-     *  PAYMENT_METHODS; the admin manages it. */
-    public static @NotNull String approved() {
-        final @NotNull String id = pending();
-        given(Api.asAdmin()).post("/projects/" + id + "/approve").then().statusCode(200);
+    /** A project the admin made and approved, with one unit, its partners, the tables of projectfiles/tables.json and PAYMENT_METHODS; the admin manages it. */
+    public static @NotNull String approved(final @NotNull String... partners) {
+        final @NotNull String id = started(partners);
+        Structure.importTables(id, Api.asAdmin());
         givePaymentMethods(id, Api::asAdmin);
+        return id;
+    }
+
+    /** A project the admin made and approved, holding its partners and what a new project does: رأس المال alone (redix-api #193 R12). */
+    public static @NotNull String started(final @NotNull String... partners) {
+        final @NotNull String id = start(Api.asAdmin(), start(name(), List.of("A1")).partners(List.of(partners)).build()).then().statusCode(201).extract().as(View.class).id();
+        given(Api.asAdmin()).post("/projects/" + id + "/approve").then().statusCode(200);
         return id;
     }
 
@@ -44,40 +49,54 @@ public final class Projects {
         }
     }
 
-    /** A project someone with no account registered and the admin approved; they manage it alone (UC-066). */
-    public record Registered(@NotNull String id, @NotNull String username, @NotNull String token) {
-        /** A request as the one who registered it. */
+    /** A project someone whose first code made their account started, and the admin approved; they manage it alone (UC-066, redix-api #190 R19). */
+    public record Registered(@NotNull String id, @NotNull String userId, @NotNull String email, @NotNull String token) {
+        /** A request as the one who started it. */
         public @NotNull RequestSpecification asked() {
             return Api.as(token);
         }
     }
 
-    /** A registration of a project named name with units, by a new person with unique details whose password is People.PASSWORD. */
-    public static @NotNull Map<String, Object> registration(final @NotNull String name, final @NotNull List<String> units) {
-        final @NotNull String tag = String.valueOf(ThreadLocalRandom.current().nextInt(10_000_000, 99_999_999));
-        return new HashMap<>(Map.of("name", name, "startDate", LocalDate.now().toString(), "units", units, "partners", List.of(),
-                "displayName", "Manager " + tag, "username", "manager" + tag, "mobile", "05" + tag, "password", People.PASSWORD));
+    /** Someone with an account of their own and no project: their first code made it, and they gave their name and mobile. */
+    public static @NotNull Registered newcomer() {
+        final @NotNull String tag = People.tag();
+        final @NotNull Session session = People.signIn("manager" + tag + "@redix.test");
+        given(Api.as(session.accessToken())).body(Map.of("displayName", "Manager " + tag, "mobile", "05" + tag)).put("/me").then().statusCode(204);
+        return new Registered("", session.userId(), session.email(), session.accessToken());
     }
 
-    /** Sends registration, as anyone may. */
-    public static @NotNull Response register(final @NotNull Map<String, Object> registration) {
-        return given(Api.anonymous()).body(registration).post("/projects/register");
+    /** A project as someone starts it, named name with units, its start today. */
+    public static @NotNull Start.StartBuilder start(final @NotNull String name, final @NotNull List<String> units) {
+        return Start.builder().name(name).startDate(LocalDate.now().toString()).units(units).description("").partners(List.of());
     }
 
-    /** A project registered with one unit and approved, its registrant signed in, and given PAYMENT_METHODS. */
+    /** Starts a project as asked, whatever the API answers. */
+    public static @NotNull Response start(final @NotNull RequestSpecification asked, final @NotNull Start project) {
+        return given(asked).body(project).post("/projects");
+    }
+
+    /** A project a newcomer started with one unit, still waiting for the admin. */
+    public static @NotNull Registered waiting() {
+        final @NotNull Registered person = newcomer();
+        final @NotNull String id = start(person.asked(), start(name(), List.of("A1")).build()).then().statusCode(201).extract().as(View.class).id();
+        return new Registered(id, person.userId(), person.email(), person.token());
+    }
+
+    /** A project a newcomer started with one unit, approved, and given the tables of projectfiles/tables.json and PAYMENT_METHODS. */
     public static @NotNull Registered registered() {
-        final @NotNull Map<String, Object> body = registration("Project " + UUID.randomUUID().toString().substring(0, 8), List.of("A1"));
-        final @NotNull String id = register(body).then().statusCode(201).extract().path("id");
-        given(Api.asAdmin()).post("/projects/" + id + "/approve").then().statusCode(200);
-        final @NotNull Registered registered = new Registered(id, (String) body.get("username"), People.signIn((String) body.get("username"), People.PASSWORD).accessToken());
-        givePaymentMethods(id, registered::asked);
+        final @NotNull Registered registered = waiting();
+        given(Api.asAdmin()).post("/projects/" + registered.id() + "/approve").then().statusCode(200);
+        Structure.importTables(registered.id(), registered.asked());
+        givePaymentMethods(registered.id(), registered::asked);
         return registered;
     }
 
     /** A project the admin made, still waiting for approval. */
     public static @NotNull String pending() {
-        final @NotNull StartRequest request = StartRequest.builder().name("Project " + UUID.randomUUID().toString().substring(0, 8))
-                .startDate(LocalDate.now().toString()).units(List.of("A1")).description("").partners(List.of()).build();
-        return given(Api.asAdmin()).body(request).post("/projects").then().statusCode(201).extract().as(ProjectView.class).id();
+        return start(Api.asAdmin(), start(name(), List.of("A1")).build()).then().statusCode(201).extract().as(View.class).id();
+    }
+
+    private static @NotNull String name() {
+        return "Project " + UUID.randomUUID().toString().substring(0, 8);
     }
 }

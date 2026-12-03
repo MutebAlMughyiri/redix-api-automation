@@ -3,6 +3,7 @@
 
 package redixapi;
 
+import io.restassured.path.json.JsonPath;
 import io.restassured.response.Response;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
@@ -11,7 +12,6 @@ import redix.support.Entries;
 import redix.support.Projects;
 import redix.support.Structure;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -25,17 +25,8 @@ public class RecordACreditNoteOrADeductionTest {
     private static @NotNull Map<String, Object> typed(final @NotNull String projectId, final int amount, final @NotNull String choice) {
         final @NotNull String item = Structure.itemId(projectId, Structure.PURCHASES);
         final @NotNull Map<String, Object> body = Entries.purchaseOf(projectId, item);
-        final @NotNull Map<String, Object> values = new HashMap<>();
-        if (!choice.isEmpty()) {
-            values.put("entryType", choiceId(projectId, item, choice));
-        }
-        body.putAll(Map.of("amount", amount, "columnValues", values));
+        body.putAll(Map.of("amount", amount, "columnValues", choice.isEmpty() ? Map.of() : Structure.chosen(projectId, Structure.PURCHASES_SET, Structure.ENTRY_TYPE, choice)));
         return body;
-    }
-
-    private static @NotNull String choiceId(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String choice) {
-        return given(Api.asAdmin()).get("/projects/" + projectId + "/items/" + itemId + "/columns").then().statusCode(200).extract()
-                .path("find { it.key == 'entryType' }.choices.find { it.name == '" + choice + "' }.id");
     }
 
     private static @NotNull Response record(final @NotNull String projectId, final @NotNull Map<String, Object> body) {
@@ -67,13 +58,12 @@ public class RecordACreditNoteOrADeductionTest {
         assertEquals(itemTotal(project), 800.0);
     }
 
-    @Test(description = "A purchases naw al qayd is a list of shira plus and murtaja minus", testName = "88b1ac1b-2ec2-4518-ab01-c7b8208a1f3e", priority = 2)
-    public void aPurchasesNawAlQaydIsAListOfShiraPlusAndMurtajaMinus() {
-        final @NotNull String project = Projects.approved();
-        final @NotNull List<String> choices = given(Api.asAdmin()).get("/projects/" + project + "/default-columns/purchases").then().statusCode(200).extract()
-                .path("find { it.key == 'entryType' }.choices.collect { it.name + ' ' + it.sign }");
-        assertEquals(choices, List.of("شراء plus", "مرتجع minus"));
-        assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/default-columns/purchases").then().extract().path("find { it.key == 'entryType' }.isCore"), true);
+    @Test(description = "Naw al qayd is a column of a list of shira plus and murtaja minus", testName = "88b1ac1b-2ec2-4518-ab01-c7b8208a1f3e", priority = 2)
+    public void nawAlQaydIsAColumnOfAListOfShiraPlusAndMurtajaMinus() {
+        final @NotNull JsonPath columns = Structure.columns(Projects.approved(), Structure.PURCHASES_SET);
+        final @NotNull String entryType = "find { it.name == '" + Structure.ENTRY_TYPE + "' }";
+        assertEquals(columns.getString(entryType + ".holds"), "list");
+        assertEquals(columns.getList(entryType + ".choices.collect { it.name + ' ' + it.sign }"), List.of("شراء plus", "مرتجع minus"));
     }
 
     @Test(description = "The sign of the choice decides the totals direction and no choice counts it as typed", testName = "d50c1bf5-06b2-4288-9ca3-3692675543af", priority = 3)
@@ -88,8 +78,9 @@ public class RecordACreditNoteOrADeductionTest {
     public void aChoiceNotOfTheListIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = typed(project, 200, "");
-        body.put("columnValues", Map.of("entryType", UUID.randomUUID().toString()));
-        record(project, body).then().statusCode(400).body("code", equalTo("invalidColumnValue")).body("columnKey", equalTo("entryType"));
+        final @NotNull String key = Structure.key(project, Structure.PURCHASES_SET, Structure.ENTRY_TYPE);
+        body.put("columnValues", Map.of(key, UUID.randomUUID().toString()));
+        record(project, body).then().statusCode(400).body("code", equalTo("invalidColumnValue")).body("columnKey", equalTo(key));
     }
 
     @Test(description = "Entry type and movement type lists_every entry keeps its figure and takes the choice its sign says", testName = "4305b125-739e-4a78-8c73-38dde8268c4b", priority = 5, enabled = false)

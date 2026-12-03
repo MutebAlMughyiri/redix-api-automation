@@ -7,12 +7,14 @@ import io.restassured.path.json.JsonPath;
 import io.restassured.response.Response;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.model.projects.Start;
 import redix.support.Api;
 import redix.support.Entries;
 import redix.support.History;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
+import redix.support.Projects.Registered;
 
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -32,17 +34,12 @@ public class ManageProjectsAndUnitsTest {
         return "Project " + UUID.randomUUID().toString().substring(0, 8);
     }
 
-    private static @NotNull Map<String, Object> project(final @NotNull String name, final @NotNull List<String> units) {
-        final @NotNull Map<String, Object> body = new HashMap<>();
-        body.put("name", name);
-        body.put("startDate", LocalDate.now().toString());
-        body.put("units", units);
-        body.put("partners", List.of());
-        return body;
+    private static @NotNull Start project(final @NotNull String name, final @NotNull List<String> units) {
+        return Projects.start(name, units).build();
     }
 
-    private static @NotNull Response start(final @NotNull Map<String, Object> body) {
-        return given(Api.asAdmin()).body(body).post("/projects");
+    private static @NotNull Response start(final @NotNull Start project) {
+        return Projects.start(Api.asAdmin(), project);
     }
 
     /** A project the admin started with units and approved, which the admin manages, as starting it answered. */
@@ -108,18 +105,17 @@ public class ManageProjectsAndUnitsTest {
     @Test(description = "More_info_a project made with a description too long is not made", testName = "1e8d2a61-38c8-40ab-9b8d-5ae558aace54", priority = 4)
     public void moreInfoAProjectMadeWithADescriptionTooLongIsNotMade() {
         final @NotNull String name = uniqueName();
-        final @NotNull Map<String, Object> body = project(name, List.of("A1"));
-        body.put("description", "d".repeat(2001));
+        final @NotNull Start body = project(name, List.of("A1"));
+        body.setDescription("d".repeat(2001));
         refusedAs(start(body), 400, "invalidDescription");
         assertTrue(!projectNames().contains(name));
     }
 
-    @Test(description = "More_info_a registration with a description too long creates nothing", testName = "1991c670-7754-4902-90db-a1d5cb82a980", priority = 5)
-    public void moreInfoARegistrationWithADescriptionTooLongCreatesNothing() {
-        final @NotNull Map<String, Object> body = Projects.registration(uniqueName(), List.of("A1"));
-        body.put("description", "d".repeat(2001));
-        refusedAs(Projects.register(body), 400, "invalidDescription");
-        given(Api.anonymous()).body(Map.of("username", body.get("username"), "password", People.PASSWORD)).post("/auth/sign-in").then().statusCode(401);
+    @Test(description = "More_info_a newcomers project with a description too long creates nothing", testName = "1991c670-7754-4902-90db-a1d5cb82a980", priority = 5)
+    public void moreInfoANewcomersProjectWithADescriptionTooLongCreatesNothing() {
+        final @NotNull Registered person = Projects.newcomer();
+        refusedAs(Projects.start(person.asked(), Projects.start(uniqueName(), List.of("A1")).description("d".repeat(2001)).build()), 400, "invalidDescription");
+        given(person.asked()).get("/projects").then().statusCode(200).body("size()", equalTo(0));
     }
 
     @Test(description = "More_info_only whoever manages the project describes it", testName = "6ed94fdb-e94c-4065-9a79-1031af7a1292", priority = 6)
@@ -141,17 +137,16 @@ public class ManageProjectsAndUnitsTest {
 
     @Test(description = "More_info_a description written when the project is made is kept", testName = "4131d5f6-dc88-4448-81ea-453e1247c7c1", priority = 8)
     public void moreInfoADescriptionWrittenWhenTheProjectIsMadeIsKept() {
-        final @NotNull Map<String, Object> body = project(uniqueName(), List.of("A1"));
-        body.put("description", "Villas by the sea");
+        final @NotNull Start body = project(uniqueName(), List.of("A1"));
+        body.setDescription("Villas by the sea");
         final @NotNull String project = start(body).then().statusCode(201).body("description", equalTo("Villas by the sea")).extract().path("id");
         assertEquals(listed(project).getString("description"), "Villas by the sea");
     }
 
     @Test(description = "More_info_the admin reads the description before deciding", testName = "f2d5c59c-9964-41b1-b204-35dea758a733", priority = 9)
     public void moreInfoTheAdminReadsTheDescriptionBeforeDeciding() {
-        final @NotNull Map<String, Object> body = Projects.registration(uniqueName(), List.of("A1"));
-        body.put("description", "Villas by the sea");
-        final @NotNull String project = Projects.register(body).then().statusCode(201).extract().path("id");
+        final @NotNull String project = Projects.start(Projects.newcomer().asked(), Projects.start(uniqueName(), List.of("A1")).description("Villas by the sea").build()).then()
+                .statusCode(201).extract().path("id");
         given(Api.asAdmin()).get("/projects/registered").then().statusCode(200)
                 .body("find { it.id == '" + project + "' }.description", equalTo("Villas by the sea"));
     }
@@ -234,10 +229,10 @@ public class ManageProjectsAndUnitsTest {
 
     @Test(description = "Expenses and contracts belong to the project so a unit is deleted whatever they hold", testName = "67da9801-30ff-476e-aa72-10e3f892e3c3", priority = 20)
     public void expensesAndContractsBelongToTheProjectSoAUnitIsDeletedWhateverTheyHold() {
-        final @NotNull JsonPath created = approvedWith("A1", "B2");
-        final @NotNull String project = created.getString("id");
+        final @NotNull String project = Projects.approved();
+        addUnit(project, "B2").then().statusCode(200);
         Entries.approved(project);
-        given(Api.asAdmin()).delete("/projects/" + project + "/units/" + created.getString("units[0].id")).then().statusCode(200)
+        given(Api.asAdmin()).delete("/projects/" + project + "/units/" + listed(project).getString("units[0].id")).then().statusCode(200)
                 .body("units.name", equalTo(List.of("B2")));
     }
 
@@ -282,7 +277,7 @@ public class ManageProjectsAndUnitsTest {
 
     @Test(description = "A project with entries waiting for approval cannot be closed", testName = "00ec1d68-1b39-4658-9ab4-234e8fd0895a", priority = 25)
     public void aProjectWithEntriesWaitingForApprovalCannotBeClosed() {
-        final @NotNull String project = approvedWith("A1").getString("id");
+        final @NotNull String project = Projects.approved();
         Entries.waiting(project);
         refusedAs(close(project), 409, "pendingEntries");
         assertEquals(listed(project).getString("status"), "active");
@@ -290,7 +285,7 @@ public class ManageProjectsAndUnitsTest {
 
     @Test(description = "Only entries waiting for approval hold a project open", testName = "3a51c9fa-078f-4e74-9f28-f42804f19cfa", priority = 26)
     public void onlyEntriesWaitingForApprovalHoldAProjectOpen() {
-        final @NotNull String project = approvedWith("A1").getString("id");
+        final @NotNull String project = Projects.approved();
         Entries.draft(project);
         Entries.approved(project);
         Entries.rejected(project);
@@ -337,11 +332,11 @@ public class ManageProjectsAndUnitsTest {
         given(Api.asAdmin()).get("/projects").then().body("findAll { it.name == '" + name + "' }.size()", equalTo(2));
     }
 
-    @Test(description = "A registration cannot repeat a units name", testName = "08465e47-9b47-4f7f-a10b-b7fbbfe2e3d8", priority = 32)
-    public void aRegistrationCannotRepeatAUnitsName() {
-        final @NotNull Map<String, Object> body = Projects.registration(uniqueName(), List.of("A1", "A1 "));
-        refusedAs(Projects.register(body), 400, "unitNameTaken");
-        given(Api.anonymous()).body(Map.of("username", body.get("username"), "password", People.PASSWORD)).post("/auth/sign-in").then().statusCode(401);
+    @Test(description = "A newcomers project cannot repeat a units name", testName = "08465e47-9b47-4f7f-a10b-b7fbbfe2e3d8", priority = 32)
+    public void aNewcomersProjectCannotRepeatAUnitsName() {
+        final @NotNull Registered person = Projects.newcomer();
+        refusedAs(Projects.start(person.asked(), project(uniqueName(), List.of("A1", "A1 "))), 400, "unitNameTaken");
+        given(person.asked()).get("/projects").then().statusCode(200).body("size()", equalTo(0));
     }
 
     @Test(description = "A project or a unit needs a name of at most100 characters", testName = "5229df27-8dc9-455b-b35d-bbda0b155a1b", priority = 33)
@@ -358,12 +353,10 @@ public class ManageProjectsAndUnitsTest {
 
     @Test(description = "Whoever starts a project manages it", testName = "d7b8c6cc-4046-4cc7-ac65-a425e8c28cd1", priority = 34)
     public void whoeverStartsAProjectManagesIt() {
-        final @NotNull Map<String, Object> body = Projects.registration(uniqueName(), List.of("A1"));
-        final @NotNull String project = Projects.register(body).then().statusCode(201).extract().path("id");
-        given(Api.asAdmin()).post("/projects/" + project + "/approve").then().statusCode(200);
-        final @NotNull String token = People.signIn((String) body.get("username"), People.PASSWORD).accessToken();
-        given(Api.as(token)).get("/projects").then().statusCode(200).body("find { it.id == '" + project + "' }.permissions", hasItem("manageProject"));
-        given(Api.as(token)).body(Map.of("name", "B2")).post("/projects/" + project + "/units").then().statusCode(200);
+        final @NotNull Registered person = Projects.waiting();
+        given(Api.asAdmin()).post("/projects/" + person.id() + "/approve").then().statusCode(200);
+        given(person.asked()).get("/projects").then().statusCode(200).body("find { it.id == '" + person.id() + "' }.permissions", hasItem("manageProject"));
+        given(person.asked()).body(Map.of("name", "B2")).post("/projects/" + person.id() + "/units").then().statusCode(200);
     }
 
     @Test(description = "Creating a project is in the history with its name", testName = "83321662-f97a-4953-b17e-ef7836bfbb57", priority = 35)

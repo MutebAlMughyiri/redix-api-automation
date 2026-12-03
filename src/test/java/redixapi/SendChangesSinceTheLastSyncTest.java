@@ -43,7 +43,7 @@ public class SendChangesSinceTheLastSyncTest {
         for (final String address : LISTS) {
             assertTrue(synced.getMap("lists").containsKey("/projects/" + project + address), address + " is not among " + synced.getMap("lists").keySet());
         }
-        assertTrue(synced.getMap("lists").containsKey("/projects/" + project + "/items/" + Structure.itemId(project, Structure.PURCHASES) + "/columns"));
+        assertTrue(synced.getMap("lists").containsKey(Structure.columnsOf(project, Structure.PURCHASES_SET)));
     }
 
     @Test(description = "Each list holds what its own read answers", testName = "ff9f2df3-413c-49e3-8874-e6b96dfb7a67", priority = 2)
@@ -70,8 +70,7 @@ public class SendChangesSinceTheLastSyncTest {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = People.in(project, "recordEntries");
         final @NotNull String stamp = sync(field.asked(), project, "").getString("stamp");
-        given(Api.asAdmin()).body(Map.of("name", "Safety", "type", "purchases")).post("/projects/" + project + "/categories/" + Structure.categoryId(project, "الإشراف") + "/items")
-                .then().statusCode(201);
+        Structure.addItem(Api.asAdmin(), project, Structure.categoryId(project, "الإشراف"), "Safety", "purchases").then().statusCode(201);
         final @NotNull JsonPath next = sync(field.asked(), project, stamp);
         assertNotEquals(next.getString("stamp"), stamp);
         assertTrue(list(next, "/projects/" + project + "/categories/offered?itemType=purchases").contains("Safety"));

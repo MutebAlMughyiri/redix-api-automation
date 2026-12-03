@@ -7,7 +7,7 @@ import io.restassured.path.json.JsonPath;
 import io.restassured.response.Response;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
-import redix.model.users.CreateUserRequest;
+import redix.model.users.NewPerson;
 import redix.support.Api;
 import redix.support.History;
 import redix.support.People;
@@ -28,7 +28,7 @@ import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
 public class AddPeopleToAProjectAndTickTheirPermissionsTest {
-    private static @NotNull Response create(final @NotNull String projectId, final @NotNull CreateUserRequest request) {
+    private static @NotNull Response create(final @NotNull String projectId, final @NotNull NewPerson request) {
         return given(Api.asAdmin()).body(request).post("/projects/" + projectId + "/users");
     }
 
@@ -41,7 +41,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
     }
 
     private static void addExisting(final @NotNull String projectId, final @NotNull Person person) {
-        given(Api.asAdmin()).body(Map.of("username", person.username())).post("/projects/" + projectId + "/users/existing").then().statusCode(200);
+        People.addExisting(projectId, person.email()).then().statusCode(201);
     }
 
     private static @NotNull List<String> permissionsOf(final @NotNull Person person, final @NotNull String projectId) {
@@ -76,7 +76,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
 
     @Test(description = "Adding a person keeps the email the manager typed", testName = "1a41cc51-a3eb-4d6e-a61b-8e7e8c37e284", priority = 2)
     public void addingAPersonKeepsTheEmailTheManagerTyped() {
-        final @NotNull CreateUserRequest request = People.request().build();
+        final @NotNull NewPerson request = People.request().build();
         create(Projects.approved(), People.request().email("  " + request.getEmail() + "  ").build()).then().statusCode(201).body("email", equalTo(request.getEmail()));
     }
 
@@ -84,26 +84,26 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
     public void addingAPersonNeedsAWellFormedEmailAndCreatesNothingWithout() {
         final @NotNull String project = Projects.approved();
         for (final String email : List.of("", "no-at-sign", "two@@redix.test", "spaces in@redix.test")) {
-            final @NotNull CreateUserRequest request = People.request().email(email).build();
-            refusedAs(create(project, request), 400, "emailInvalid");
-            given(Api.anonymous()).body(Map.of("username", request.getUsername(), "password", People.TEMPORARY)).post("/auth/sign-in").then().statusCode(401);
+            refusedAs(create(project, People.request().email(email).build()), 400, "emailInvalid");
         }
     }
 
-    @Test(description = "An email another account holds is refused whatever its case", testName = "070d0873-d82f-401e-bd11-fe40d0386ef7", priority = 4)
-    public void anEmailAnotherAccountHoldsIsRefusedWhateverItsCase() {
-        final @NotNull String project = Projects.approved();
-        final @NotNull Person person = People.in(project);
-        refusedAs(create(project, People.request().email(person.email().toUpperCase()).build()), 409, "emailTaken");
-        refusedAs(create(Projects.approved(), People.request().email(person.email()).build()), 409, "emailTaken");
+    @Test(description = "Someone already in REDIX is added by their email with their own name and mobile", testName = "070d0873-d82f-401e-bd11-fe40d0386ef7", priority = 4)
+    public void someoneAlreadyInRedixIsAddedByTheirEmailWithTheirOwnNameAndMobile() {
+        final @NotNull NewPerson typed = People.request().build();
+        final @NotNull Person person = People.in(Projects.approved(), typed);
+        final @NotNull String other = Projects.approved();
+        create(other, People.request("recordEntries").email(person.email().toUpperCase()).build()).then().statusCode(201).body("id", equalTo(person.id()))
+                .body("displayName", equalTo(typed.getDisplayName())).body("mobile", equalTo(typed.getMobile()))
+                .body("projects.find { it.projectId == '" + other + "' }.permissions", equalTo(List.of("readProject", "recordEntries")));
     }
 
-    @Test(description = "An empty form names the username first and the email only after the other fields_as the form orders them", testName = "dae88848-3507-4539-baf4-ca9a7823ffbd", priority = 5)
-    public void anEmptyFormNamesTheUsernameFirstAndTheEmailOnlyAfterTheOtherFieldsAsTheFormOrdersThem() {
+    @Test(description = "A refused person names the first field wrong in the order the form has them", testName = "dae88848-3507-4539-baf4-ca9a7823ffbd", priority = 5)
+    public void aRefusedPersonNamesTheFirstFieldWrongInTheOrderTheFormHasThem() {
         final @NotNull String project = Projects.approved();
-        refusedAs(create(project, People.request().displayName("").username("").mobile("").email("").temporaryPassword("").build()), 400, "invalidUsername");
+        refusedAs(create(project, People.request().displayName("n".repeat(101)).mobile("05-x").email("").build()), 400, "invalidName");
         refusedAs(create(project, People.request().mobile("05-x").email("").build()), 400, "invalidMobile");
-        refusedAs(create(project, People.request().temporaryPassword("short").email("").build()), 400, "weakPassword");
+        refusedAs(create(project, People.request().email("").build()), 400, "emailInvalid");
     }
 
     @Test(description = "Permissions follow what is ticked in each project", testName = "70f857e4-72dd-4128-af5d-4c14e0711dd4", priority = 6)
@@ -131,36 +131,36 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         given(manager.asked()).get("/projects/" + other + "/users").then().statusCode(403);
     }
 
-    @Test(description = "A manager creates a login holding what was ticked and seeing the project who must change the password", testName = "af8d3ccf-63c9-4b23-a6d1-cb64a2847fa5", priority = 8)
-    public void aManagerCreatesALoginHoldingWhatWasTickedAndSeeingTheProjectWhoMustChangeThePassword() {
+    @Test(description = "A person added holds what was ticked and seeing the project", testName = "af8d3ccf-63c9-4b23-a6d1-cb64a2847fa5", priority = 8)
+    public void aPersonAddedHoldsWhatWasTickedAndSeeingTheProject() {
         final @NotNull String project = Projects.approved();
-        create(project, People.request("recordEntries", "seeReports").build()).then().statusCode(201).body("mustChangePassword", equalTo(true))
+        create(project, People.request("recordEntries", "seeReports").build()).then().statusCode(201)
                 .body("projects[0].permissions", equalTo(List.of("readProject", "recordEntries", "seeReports")));
     }
 
-    @Test(description = "A new login cannot be given the admins permission", testName = "02f52ad0-be1d-4eb7-bf25-33cdfc8746b4", priority = 9)
-    public void aNewLoginCannotBeGivenTheAdminsPermission() {
-        final @NotNull CreateUserRequest request = People.request("approveProjects").build();
+    @Test(description = "A new person cannot be given the admins permission", testName = "02f52ad0-be1d-4eb7-bf25-33cdfc8746b4", priority = 9)
+    public void aNewPersonCannotBeGivenTheAdminsPermission() {
+        final @NotNull NewPerson request = People.request("approveProjects").build();
         refusedAs(create(Projects.approved(), request), 400, "invalidPermission");
-        given(Api.anonymous()).body(Map.of("username", request.getUsername(), "password", People.TEMPORARY)).post("/auth/sign-in").then().statusCode(401);
+        given(Api.as(People.signIn(request.getEmail()).accessToken())).get("/projects").then().statusCode(200).body("size()", equalTo(0));
     }
 
-    @Test(description = "An existing user is added by username seeing the project", testName = "a665033f-e1db-4ae5-8119-ba44d7cfb3a3", priority = 10)
-    public void anExistingUserIsAddedByUsernameSeeingTheProject() {
+    @Test(description = "Someone already in REDIX added with only their email sees the project", testName = "a665033f-e1db-4ae5-8119-ba44d7cfb3a3", priority = 10)
+    public void someoneAlreadyInRedixAddedWithOnlyTheirEmailSeesTheProject() {
         final @NotNull Person person = People.in(Projects.approved());
         final @NotNull String other = Projects.approved();
-        given(Api.asAdmin()).body(Map.of("username", person.username())).post("/projects/" + other + "/users/existing").then().statusCode(200)
-                .body("projects.find { it.projectId == '" + other + "' }.permissions", equalTo(List.of("readProject")));
+        addExisting(other, person);
         assertEquals(permissionsOf(person, other), List.of("readProject"));
     }
 
-    @Test(description = "An unknown username says so", testName = "2a3b3538-4158-45bc-ba0e-e53e8721d966", priority = 11)
-    public void anUnknownUsernameSaysSo() {
-        final @NotNull Person person = People.in(Projects.approved());
-        final @NotNull String other = Projects.approved();
-        refusedAs(given(Api.asAdmin()).body(Map.of("username", "nobody" + person.username())).post("/projects/" + other + "/users/existing"), 404, "unknownUser");
-        final @NotNull String part = person.username().substring(0, person.username().length() - 1);
-        refusedAs(given(Api.asAdmin()).body(Map.of("username", part)).post("/projects/" + other + "/users/existing"), 404, "unknownUser");
+    @Test(description = "A person with no name typed goes by their email until they type one", testName = "2a3b3538-4158-45bc-ba0e-e53e8721d966", priority = 11)
+    public void aPersonWithNoNameTypedGoesByTheirEmailUntilTheyTypeOne() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String email = "unnamed" + People.tag() + "@redix.test";
+        final @NotNull Person person = People.in(project, People.request().displayName("").email(email).build());
+        assertEquals(user(project, person.id()).getString("displayName"), email);
+        given(person.asked()).body(Map.of("displayName", "Typed Name", "mobile", "")).put("/me").then().statusCode(204);
+        assertEquals(user(project, person.id()).getString("displayName"), "Typed Name");
     }
 
     @Test(description = "Ticking gives one permission and unticking takes one", testName = "f0a57567-b927-4327-8f8d-5dd9941a302d", priority = 12)
@@ -253,7 +253,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
     @Test(description = "The last who manages users cannot lose it", testName = "910a1c42-8a40-4d1c-922d-f9e82fc01612", priority = 21)
     public void theLastWhoManagesUsersCannotLoseIt() {
         final @NotNull Projects.Registered project = Projects.registered();
-        final @NotNull String managerId = People.signIn(project.username(), People.PASSWORD).userId();
+        final @NotNull String managerId = project.userId();
         refusedAs(given(project.asked()).delete("/projects/" + project.id() + "/users/" + managerId + "/permissions/manageUsers"), 409, "lastManager");
         refusedAs(given(project.asked()).delete("/projects/" + project.id() + "/users/" + managerId + "/permissions/readProject"), 409, "lastManager");
         given(project.asked()).get("/projects/" + project.id() + "/users").then().statusCode(200);
@@ -281,9 +281,9 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
     @Test(description = "The people of a project are listed those active there first by name", testName = "583a3916-4262-4c0a-8ada-9f240663bb3c", priority = 24)
     public void thePeopleOfAProjectAreListedThoseActiveThereFirstByName() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Person zed = People.newcomer(project, People.request().displayName("Zed " + System.nanoTime()).build());
-        final @NotNull Person amy = People.newcomer(project, People.request().displayName("Amy " + System.nanoTime()).build());
-        final @NotNull Person bob = People.newcomer(project, People.request().displayName("Bob " + System.nanoTime()).build());
+        final @NotNull Person zed = People.in(project, People.request().displayName("Zed " + System.nanoTime()).build());
+        final @NotNull Person amy = People.in(project, People.request().displayName("Amy " + System.nanoTime()).build());
+        final @NotNull Person bob = People.in(project, People.request().displayName("Bob " + System.nanoTime()).build());
         given(Api.asAdmin()).post("/projects/" + project + "/users/" + amy.id() + "/disable").then().statusCode(200);
         final @NotNull List<String> order = given(Api.asAdmin()).get("/projects/" + project + "/users").then().statusCode(200).extract().path("id");
         assertTrue(order.indexOf(bob.id()) < order.indexOf(zed.id()) && order.indexOf(zed.id()) < order.indexOf(amy.id()), "listed " + order);
@@ -300,5 +300,14 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         assertEquals(History.said(lines.get(0)), "taken permission approveEntries");
         assertEquals(History.said(lines.get(1)), "given permission approveEntries");
         assertEquals(lines.get(0).get("about"), History.nameOf(project, person.id()));
+    }
+
+    @Test(description = "Someone already in the project or the admin is refused", testName = "1cb111f2-357d-418d-a5b6-4a2e02b53f66", priority = 26)
+    public void someoneAlreadyInTheProjectOrTheAdminIsRefused() {
+        final @NotNull String project = Projects.approved();
+        refusedAs(People.addExisting(project, People.in(project).email()), 409, "alreadyInProject");
+        refusedAs(People.addExisting(Projects.registered().id(), System.getenv("REDIX_ADMIN_EMAIL")), 403, "forbidden");
+        final @NotNull Projects.Registered registered = Projects.registered();
+        refusedAs(given(registered.asked()).body(Map.of("email", System.getenv("REDIX_ADMIN_EMAIL"))).post("/projects/" + registered.id() + "/users"), 409, "adminNotAdded");
     }
 }

@@ -13,6 +13,7 @@ import redix.support.Entries;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
+import redix.support.Projects.Registered;
 import redix.support.Structure;
 
 import java.time.LocalDate;
@@ -185,7 +186,7 @@ public class ManagePartnersTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String other = Projects.approved();
         final @NotNull Person person = People.in(project);
-        given(Api.asAdmin()).body(Map.of("username", person.username())).post("/projects/" + other + "/users/existing").then().statusCode(200);
+        People.addExisting(other, person.email()).then().statusCode(201);
         added(project, "Abdullah", person.id());
         added(other, "Abdullah", person.id());
     }
@@ -228,21 +229,16 @@ public class ManagePartnersTest {
         assertEquals(listed(project, manager.asked()).getList("name"), List.of("Abdullah", "Mona"));
     }
 
-    @Test(description = "Partners declared with a new project become tables of its ras al mal in their order once approved", testName = "846810af-697b-4881-929b-c0ef7aed65db", priority = 18)
-    public void partnersDeclaredWithANewProjectBecomeTablesOfItsRasAlMalInTheirOrderOnceApproved() {
-        final @NotNull Map<String, Object> start = new HashMap<>(Map.of("name", "Partners " + UUID.randomUUID().toString().substring(0, 8), "startDate", LocalDate.now().toString(),
-                "units", List.of("A1"), "partners", List.of("Zaid", "Abdullah")));
-        final @NotNull String project = given(Api.asAdmin()).body(start).post("/projects").then().statusCode(201).extract().path("id");
-        given(Api.asAdmin()).post("/projects/" + project + "/approve").then().statusCode(200);
+    @Test(description = "Partners declared with a new project become tables of its ras al mal in their order", testName = "846810af-697b-4881-929b-c0ef7aed65db", priority = 18)
+    public void partnersDeclaredWithANewProjectBecomeTablesOfItsRasAlMalInTheirOrder() {
+        final @NotNull String project = Projects.approved("Zaid", "Abdullah");
         assertEquals(capitalTables(project), List.of("Zaid", "Abdullah"));
-        start.put("partners", List.of(" "));
-        refusedAs(given(Api.asAdmin()).body(start).post("/projects"), 400, "invalidName");
-        final @NotNull Map<String, Object> registration = Projects.registration("Registered " + UUID.randomUUID().toString().substring(0, 8), List.of("A1"));
-        registration.put("partners", List.of("Mona"));
-        final @NotNull String registered = Projects.register(registration).then().statusCode(201).extract().path("id");
+        refusedAs(Projects.start(Api.asAdmin(), Projects.start("Partners", List.of("A1")).partners(List.of(" ")).build()), 400, "invalidName");
+        final @NotNull Registered person = Projects.newcomer();
+        final @NotNull String registered = Projects.start(person.asked(), Projects.start("Registered", List.of("A1")).partners(List.of("Mona")).build()).then().statusCode(201)
+                .extract().path("id");
         given(Api.asAdmin()).post("/projects/" + registered + "/approve").then().statusCode(200);
-        final @NotNull String token = People.signIn((String) registration.get("username"), People.PASSWORD).accessToken();
-        assertEquals(given(Api.as(token)).get(partners(registered)).then().statusCode(200).extract().path("name"), List.of("Mona"));
+        assertEquals(given(person.asked()).get(partners(registered)).then().statusCode(200).extract().path("name"), List.of("Mona"));
     }
 
     @Test(description = "A partner is a table of the capital item last among its tables", testName = "d3d0fba0-7161-4352-b85b-902d46d662ca", priority = 19)
@@ -367,7 +363,7 @@ public class ManagePartnersTest {
         assertEquals(listed(other, Api.asAdmin()).getList("name"), List.of("Abdullah"));
     }
 
-    @Test(description = "A finished project refuses every change and stays readable", testName = "a7bdff70-1d1c-4c3e-a4c4-799aa65b7f8b", priority = 30)
+    @Test(description = "A finished project refuses every change and stays readable", testName = "a7bdff70-1d1c-4c3e-a4c4-799aa65b7f8b", priority = 29)
     public void aFinishedProjectRefusesEveryChangeAndStaysReadable() {
         final @NotNull String project = Projects.approved();
         final @NotNull String partner = added(project, "Abdullah", "");
@@ -378,7 +374,7 @@ public class ManagePartnersTest {
         assertEquals(listed(project, Api.asAdmin()).getList("name"), List.of("Abdullah"));
     }
 
-    @Test(description = "Row_199_someone elses draft holds the partner and says whose while the callers own drafts are deleted with them", testName = "7a5fc01c-fd29-463e-b6e3-ae4c2b841336", priority = 31)
+    @Test(description = "Row_199_someone elses draft holds the partner and says whose while the callers own drafts are deleted with them", testName = "7a5fc01c-fd29-463e-b6e3-ae4c2b841336", priority = 30)
     public void row199SomeoneElsesDraftHoldsThePartnerAndSaysWhoseWhileTheCallersOwnDraftsAreDeletedWithThem() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person someone = People.in(project, "recordEntries", "moveMoney", "chargeAnyAccount");
@@ -394,7 +390,7 @@ public class ManagePartnersTest {
         assertFalse(given(Api.asAdmin()).get("/projects/" + project + "/entries").then().statusCode(200).extract().jsonPath().getList("id").contains(draft));
     }
 
-    @Test(description = "Row_202_a delete that takes the callers own drafts needs delete entries too while one with no draft of theirs does not", testName = "67a4f7f7-8485-483e-9718-953c7366cee7", priority = 32)
+    @Test(description = "Row_202_a delete that takes the callers own drafts needs delete entries too while one with no draft of theirs does not", testName = "67a4f7f7-8485-483e-9718-953c7366cee7", priority = 31)
     public void row202ADeleteThatTakesTheCallersOwnDraftsNeedsDeleteEntriesTooWhileOneWithNoDraftOfTheirsDoesNot() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person manager = People.in(project, "manageSettings", "recordEntries", "moveMoney", "chargeAnyAccount");
@@ -406,7 +402,7 @@ public class ManagePartnersTest {
         given(manager.asked()).delete(partners(project) + "/" + withDraft).then().statusCode(200);
     }
 
-    @Test(description = "Row_203_whose draft names a partner is told only to whoever may delete partners", testName = "21cc97d7-b0c2-46cc-b22f-248f55aab997", priority = 33)
+    @Test(description = "Row_203_whose draft names a partner is told only to whoever may delete partners", testName = "21cc97d7-b0c2-46cc-b22f-248f55aab997", priority = 32)
     public void row203WhoseDraftNamesAPartnerIsToldOnlyToWhoeverMayDeletePartners() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person someone = People.in(project, "recordEntries", "moveMoney", "chargeAnyAccount");

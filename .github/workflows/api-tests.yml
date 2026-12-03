@@ -12,9 +12,7 @@ jobs:
   api:
     runs-on: ubuntu-latest
     env:
-      REDIX_ADMIN_USERNAME: ci-admin
-      REDIX_ADMIN_PASSWORD: Ci-admin-passw0rd
-      REDIX_ADMIN_NEW_PASSWORD: Ci-admin-chosen-1
+      REDIX_ADMIN_EMAIL: admin@redix.test
       # The Dev server keeps each email in this folder instead of sending it; the tests read the codes from it (redix.support.Emails).
       REDIX_EMAIL_FOLDER: ${{ github.workspace }}/emails
     steps:
@@ -34,11 +32,9 @@ jobs:
         run: |
           curl -sSfL https://github.com/typst/typst/releases/download/v0.15.1/typst-x86_64-unknown-linux-musl.tar.xz | tar -xJ -C "$RUNNER_TEMP"
           export REDIX_Typst__Path="$RUNNER_TEMP/typst-x86_64-unknown-linux-musl/typst"
-          # The admin's password is the environment's own, REDIX_Dev_Admin__Password (redix-api #118).
-          export REDIX_Environment=Dev REDIX_Admin__Username="$REDIX_ADMIN_USERNAME" REDIX_Dev_Admin__Password="$REDIX_ADMIN_PASSWORD"
+          export REDIX_Environment=Dev REDIX_Admin__Email="$REDIX_ADMIN_EMAIL"
           mkdir -p "$REDIX_EMAIL_FOLDER"
-          # Every test asks from this one address, so the per-caller limits are raised; the per-login limit stays, and is tested.
-          export REDIX_Email__Folder="$REDIX_EMAIL_FOLDER" REDIX_EmailCodes__PermitsPerHour=100000 REDIX_Registration__PermitsPerHour=100000
+          export REDIX_Email__Folder="$REDIX_EMAIL_FOLDER"
           export REDIX_Jwt__SigningKey="$(openssl rand -base64 64 | tr -d '\n')" REDIX_Database__Path="$RUNNER_TEMP/RedixDev.db"
           # A made-up Google client, so this instance offers Google sign-in as qa and prod do and the cases of redix-api #188 R1 and R7 run; no case
           # goes on to Google's own page, which would refuse it.

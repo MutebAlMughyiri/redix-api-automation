@@ -10,15 +10,14 @@ made when a test first needs one, from the type's component in the document.
 
 | Model | Go type | Used for |
 | --- | --- | --- |
-| `auth.Session` | `auth.session` | What signing in, refreshing the session and changing the password answer |
+| `auth.Session` | `auth.session` | What signing in and refreshing the session answer |
 | `auth.RefreshRequest` | `auth.refreshRequest` | Refreshing the session |
-| `auth.ChangePasswordRequest` | `auth.changePasswordRequest` | Changing the password |
-| `auth.ForgotPasswordRequest` | `auth.forgotPasswordRequest` | Asking for a reset code |
-| `auth.ResetWithCodeRequest` | `auth.resetWithCodeRequest` | Resetting the password with the code |
-| `projects.StartRequest` | `projects.startRequest` | Starting a project |
-| `projects.ProjectView`, its `UnitView` | `projects.projectView`, `projects.unitView` | A project, as every project route answers it |
-| `users.CreateUserRequest` | `users.createUserRequest` | Adding a person to a project |
-| `users.UserView`, its `ProjectView` | `users.userView`, `users.projectView` | A person, with each project they are in |
+| `auth.AskRequest` | `auth.askRequest` | Asking for the code that signs in |
+| `auth.SignInRequest` | `auth.signInRequest` | Signing in with the code |
+| `projects.Start` | `projects.Start` | Starting a project |
+| `projects.View`, its `Unit` | `projects.View`, `projects.Unit` | A project, as every project route answers it |
+| `users.NewPerson` | `users.NewPerson` | Adding a person to a project |
+| `users.View`, its `ProjectView` | `users.View`, `users.ProjectView` | A person, with each project they are in |
 
 A record has every field its Go type has. RestAssured's Jackson refuses a field the record does not know, so a field Go adds fails the test
 that reads it, naming the field: add it to the record then. A money field is a `BigDecimal`, exact to its four decimals (BR-13), never a

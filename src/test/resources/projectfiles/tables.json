@@ -1,0 +1,462 @@
+{
+ "format": "redix.project",
+ "version": 2,
+ "project": "مشروع A",
+ "lists": [
+  {
+   "name": "نوع القيد",
+   "choices": [
+    {
+     "name": "شراء",
+     "sign": "plus"
+    },
+    {
+     "name": "مرتجع",
+     "sign": "minus"
+    }
+   ]
+  }
+ ],
+ "columnSets": [
+  {
+   "name": "أعمدة المشتريات",
+   "columns": [
+    {
+     "name": "الوصف",
+     "holds": "description",
+     "isRequired": false,
+     "showInReports": true
+    },
+    {
+     "name": "المورد",
+     "holds": "supplier",
+     "isRequired": false,
+     "showInReports": true
+    },
+    {
+     "name": "التاريخ",
+     "holds": "entryDate",
+     "isRequired": true,
+     "showInReports": true
+    },
+    {
+     "name": "سعر الحبة",
+     "holds": "money",
+     "isRequired": false,
+     "showInReports": true
+    },
+    {
+     "name": "العدد",
+     "holds": "number",
+     "isRequired": false,
+     "showInReports": true
+    },
+    {
+     "name": "نوع القيد",
+     "holds": "list",
+     "list": "نوع القيد",
+     "isRequired": false,
+     "showInReports": true
+    },
+    {
+     "name": "الحساب",
+     "holds": "account",
+     "isRequired": true,
+     "showInReports": true
+    },
+    {
+     "name": "طريقة الدفع",
+     "holds": "paymentMethod",
+     "isRequired": false,
+     "showInReports": true
+    },
+    {
+     "name": "المرفق",
+     "holds": "file",
+     "isRequired": false,
+     "showInReports": true
+    },
+    {
+     "name": "التكلفة",
+     "holds": "entryAmount",
+     "isRequired": true,
+     "showInReports": true
+    }
+   ]
+  },
+  {
+   "name": "أعمدة العقود",
+   "columns": [
+    {
+     "name": "الوصف",
+     "holds": "description",
+     "isRequired": false,
+     "showInReports": true
+    },
+    {
+     "name": "التاريخ",
+     "holds": "entryDate",
+     "isRequired": true,
+     "showInReports": true
+    },
+    {
+     "name": "الاتفاق",
+     "holds": "agreement",
+     "isRequired": false,
+     "showInReports": true
+    },
+    {
+     "name": "الحساب",
+     "holds": "account",
+     "isRequired": true,
+     "showInReports": true
+    },
+    {
+     "name": "طريقة الدفع",
+     "holds": "paymentMethod",
+     "isRequired": false,
+     "showInReports": true
+    },
+    {
+     "name": "المرفق",
+     "holds": "file",
+     "isRequired": false,
+     "showInReports": true
+    },
+    {
+     "name": "الدفعة",
+     "holds": "entryAmount",
+     "isRequired": true,
+     "showInReports": true
+    }
+   ]
+  },
+  {
+   "name": "أعمدة الإيرادات",
+   "columns": [
+    {
+     "name": "الوصف",
+     "holds": "description",
+     "isRequired": false,
+     "showInReports": true
+    },
+    {
+     "name": "التاريخ",
+     "holds": "entryDate",
+     "isRequired": true,
+     "showInReports": true
+    },
+    {
+     "name": "الحساب",
+     "holds": "account",
+     "isRequired": true,
+     "showInReports": false
+    },
+    {
+     "name": "المرفق",
+     "holds": "file",
+     "isRequired": false,
+     "showInReports": false
+    },
+    {
+     "name": "المبلغ",
+     "holds": "entryAmount",
+     "isRequired": true,
+     "showInReports": true
+    }
+   ]
+  }
+ ],
+ "categories": [
+  {
+   "name": "تكلفة الأراضي",
+   "isRevenue": false,
+   "items": [
+    {
+     "name": "تكلفة الأرض",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    }
+   ]
+  },
+  {
+   "name": "الرسوم والفواتير",
+   "isRevenue": false,
+   "items": [
+    {
+     "name": "المكتب الهندسي",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "رسوم الأمانة",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "المكتب المشرف",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "التأمين",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "المحاسب",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "أخرى",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    }
+   ]
+  },
+  {
+   "name": "العظم",
+   "isRevenue": false,
+   "items": [
+    {
+     "name": "الحفر",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "الحديد",
+     "type": "purchases",
+     "columnSet": "أعمدة المشتريات",
+     "tables": []
+    },
+    {
+     "name": "الخرسانة",
+     "type": "purchases",
+     "columnSet": "أعمدة المشتريات",
+     "tables": []
+    },
+    {
+     "name": "البناء",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "دفعات العظم",
+     "type": "contractorPayments",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "الكهرباء",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "السباكة",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "ردود الماء",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "أغراض الموقع",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    }
+   ]
+  },
+  {
+   "name": "التشطيب",
+   "isRevenue": false,
+   "items": [
+    {
+     "name": "السباكة",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "الكهرباء",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "أبواب خارجية",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "لياسة",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "جبس",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "بلاط",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "بويه",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "ألمنيوم",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "درابزين",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "حجر الواجهة",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "أبواب داخلية",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "العوازل",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "معدات تشطيب",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "رواتب الحارس",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    }
+   ]
+  },
+  {
+   "name": "الإشراف",
+   "isRevenue": false,
+   "items": [
+    {
+     "name": "إشراف مالي",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    },
+    {
+     "name": "إشراف ميداني",
+     "type": "both",
+     "columnSet": "أعمدة المشتريات",
+     "contractsColumnSet": "أعمدة العقود",
+     "tables": []
+    }
+   ]
+  },
+  {
+   "name": "استرجاع ضرائب",
+   "isRevenue": true,
+   "items": [
+    {
+     "name": "استرجاع الضرائب",
+     "type": "vatRefund",
+     "columnSet": "أعمدة الإيرادات",
+     "tables": []
+    }
+   ]
+  },
+  {
+   "name": "إيرادات أخرى",
+   "isRevenue": true,
+   "items": [
+    {
+     "name": "إيرادات أخرى",
+     "type": "otherRevenue",
+     "columnSet": "أعمدة الإيرادات",
+     "tables": []
+    }
+   ]
+  },
+  {
+   "name": "فلوس البيع المودعة بالحساب",
+   "isRevenue": true,
+   "items": [
+    {
+     "name": "البيع",
+     "type": "sale",
+     "columnSet": "أعمدة الإيرادات",
+     "tables": []
+    }
+   ]
+  }
+ ],
+ "accounts": [],
+ "paymentMethods": [],
+ "suppliers": []
+}

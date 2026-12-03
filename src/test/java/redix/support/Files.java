@@ -7,6 +7,9 @@ import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.concurrent.ThreadLocalRandom;
@@ -18,6 +21,18 @@ public final class Files {
     private static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1a, '\n'};
 
     private Files() {
+    }
+
+    /** The project file kept under src/test/resources/projectfiles as name. */
+    public static @NotNull String kept(final @NotNull String name) {
+        try (final InputStream kept = Files.class.getResourceAsStream("/projectfiles/" + name + ".json")) {
+            if (kept == null) {
+                throw new AssertionError("no project file " + name);
+            }
+            return new String(kept.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (final IOException reading) {
+            throw new UncheckedIOException(reading);
+        }
     }
 
     /** A PNG of size bytes: its signature, then random bytes. */

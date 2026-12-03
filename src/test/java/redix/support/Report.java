@@ -93,7 +93,7 @@ public final class Report implements ISuiteListener, ITestListener {
 
     /**
      * Writes each request and the API's answer into the running test's page. A route under /auth/ shows only its method, path and status:
-     * its bodies hold passwords, codes and tokens, and the report is shared.
+     * its bodies hold codes and tokens, and the report is shared.
      */
     static final class Exchange implements Filter {
         @Override

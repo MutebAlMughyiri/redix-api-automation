@@ -12,6 +12,7 @@ import redix.support.Entries;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
+import redix.support.Projects.Registered;
 
 import java.util.List;
 import java.util.Map;
@@ -96,11 +97,9 @@ public class TellPeopleWhatHappenedTest {
 
     @Test(description = "The admins decision tells the manager of the project", testName = "77cd614d-e7f5-42f7-8379-15e3b8b543cb", priority = 7)
     public void theAdminsDecisionTellsTheManagerOfTheProject() {
-        final @NotNull Map<String, Object> registration = Projects.registration("Told " + System.nanoTime(), List.of("A1"));
-        final @NotNull String project = Projects.register(registration).then().statusCode(201).extract().path("id");
-        given(Api.asAdmin()).post("/projects/" + project + "/approve").then().statusCode(200);
-        final @NotNull String token = People.signIn((String) registration.get("username"), People.PASSWORD).accessToken();
-        assertEquals(told(Api.as(token)).getList("findAll { it.projectId == '" + project + "' }.kind"), List.of("projectApproved"));
+        final @NotNull Registered person = Projects.waiting();
+        given(Api.asAdmin()).post("/projects/" + person.id() + "/approve").then().statusCode(200);
+        assertEquals(told(person.asked()).getList("findAll { it.projectId == '" + person.id() + "' }.kind"), List.of("projectApproved"));
     }
 
     @Test(description = "Marking one read changes only your own", testName = "905c7320-0e16-488c-8836-a37273566f68", priority = 8)

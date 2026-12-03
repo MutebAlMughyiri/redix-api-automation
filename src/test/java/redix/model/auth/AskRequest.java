@@ -9,15 +9,14 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
+/** Asking for the code that signs in: the API's auth.askRequest. */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @Accessors(chain = true)
-public class ResetWithCodeRequest {
+public class AskRequest {
     private String login;
 
-    private String code;
-
-    private String newPassword;
+    private String install;
 }

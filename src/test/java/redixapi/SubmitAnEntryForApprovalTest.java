@@ -23,6 +23,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
@@ -86,11 +87,7 @@ public class SubmitAnEntryForApprovalTest {
     public void everyRequiredColumnLeftEmptyIsNamed() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
-        final @NotNull String columns = "/projects/" + project + "/items/" + body.get("itemId") + "/columns";
-        for (final String name : List.of("Truck number", "Driver")) {
-            given(Api.asAdmin()).body(Map.of("name", name, "dataType", "text", "isRequired", true, "showInReports", false, "choices", List.of())).post(columns).then().statusCode(200);
-        }
-        final @NotNull List<String> keys = given(Api.asAdmin()).get(columns).then().extract().path("findAll { it.isCustom }.key");
+        final @NotNull List<String> keys = Stream.of("Truck number", "Driver").map(name -> Structure.addColumn(project, Structure.PURCHASES_SET, name, "text", true)).toList();
         final @NotNull String id = recorded(Api.asAdmin(), project, body).getString("id");
         submit(Api.asAdmin(), project, id).then().statusCode(400).body("code", equalTo("entryIncomplete")).body("missing", hasItems(keys.toArray()));
     }
@@ -99,11 +96,7 @@ public class SubmitAnEntryForApprovalTest {
     public void whatADraftHoldsIsWhatAnswersItsColumns() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
-        final @NotNull String columns = "/projects/" + project + "/items/" + body.get("itemId") + "/columns";
-        given(Api.asAdmin()).body(Map.of("name", "Truck number", "dataType", "text", "isRequired", true, "showInReports", false, "choices", List.of())).post(columns).then().statusCode(200);
-        final @NotNull String key = given(Api.asAdmin()).get(columns).then().extract().path("find { it.isCustom }.key");
-        final @NotNull Map<String, Object> values = new HashMap<>(Map.of("unitPrice", "100", "quantity", "2", key, "Truck 7"));
-        body.put("columnValues", values);
+        body.put("columnValues", Map.of(Structure.addColumn(project, Structure.PURCHASES_SET, "Truck number", "text", true), "Truck 7"));
         submit(Api.asAdmin(), project, recorded(Api.asAdmin(), project, body).getString("id")).then().statusCode(200);
     }
 
@@ -314,7 +307,7 @@ public class SubmitAnEntryForApprovalTest {
         final @NotNull JsonPath draft = read(Api.asAdmin(), project, recorded(Api.asAdmin(), project, body).getString("id"));
         assertEquals(draft.getString("entry.status"), "draft");
         assertEquals(draft.getString("expense.itemId"), body.get("itemId"));
-        assertEquals(draft.getString("purchase.supplierId"), NOBODY);
+        assertEquals(draft.getString("entry.supplierId"), null);
         assertEquals(draft.getString("contractorPayment.contractId"), NOBODY);
         assertEquals(draft.getList("attachments"), List.of());
     }
@@ -324,9 +317,7 @@ public class SubmitAnEntryForApprovalTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.PURCHASES);
         final @NotNull Map<String, Object> credit = Entries.purchaseOf(project, item);
-        final @NotNull String returned = given(Api.asAdmin()).get("/projects/" + project + "/items/" + item + "/columns").then().extract()
-                .path("find { it.key == 'entryType' }.choices.find { it.name == 'مرتجع' }.id");
-        credit.putAll(Map.of("amount", 200, "columnValues", Map.of("entryType", returned)));
+        credit.putAll(Map.of("amount", 200, "columnValues", Structure.chosen(project, Structure.PURCHASES_SET, Structure.ENTRY_TYPE, "مرتجع")));
         final @NotNull JsonPath read = read(Api.asAdmin(), project, recorded(Api.asAdmin(), project, credit).getString("id"));
         assertEquals(read.getDouble("entry.amount"), -200.0);
         assertEquals(read.getString("expense.itemId"), item);
@@ -359,5 +350,4 @@ public class SubmitAnEntryForApprovalTest {
         People.seeTables(project, manager.id(), false, partner).then().statusCode(200);
         read(manager.asked(), project, movement);
     }
-
 }

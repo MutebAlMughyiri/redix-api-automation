@@ -45,20 +45,16 @@ public class KeepAPhoneWithFingerprintOrFaceSignedInTest {
     @Test(description = "Biometrics do not outlive a revoked phone", testName = "2cdd53ee-53f0-4c67-83c1-d17aab66ef9f", priority = 3)
     public void biometricsDoNotOutliveARevokedPhone() {
         final @NotNull Person person = People.in(Projects.approved());
-        final @NotNull JsonPath signedOut = biometrics(People.signIn(person.username(), People.PASSWORD).accessToken(), true);
+        final @NotNull JsonPath signedOut = biometrics(People.signIn(person.email()).accessToken(), true);
         given(Api.as(signedOut.getString("accessToken"))).post("/auth/sign-out").then().statusCode(204);
         renew(signedOut.getString("refreshToken")).then().statusCode(401);
-        final @NotNull JsonPath other = biometrics(People.signIn(person.username(), People.PASSWORD).accessToken(), true);
-        given(person.asked()).body(Map.of("currentPassword", People.PASSWORD, "newPassword", "Changed-passw0rd-2")).post("/auth/change-password").then()
-                .statusCode(200);
-        renew(other.getString("refreshToken")).then().statusCode(401);
     }
 
     @Test(description = "Biometrics belong to one phone", testName = "6e858bbb-9be6-4bb0-ae88-89a8b75ca533", priority = 4)
     public void biometricsBelongToOnePhone() {
         final @NotNull Person person = People.in(Projects.approved());
         biometrics(person.token(), true);
-        final @NotNull Session otherPhone = People.signIn(person.username(), People.PASSWORD);
+        final @NotNull Session otherPhone = People.signIn(person.email());
         assertFalse(otherPhone.usesBiometrics());
         renew(otherPhone.refreshToken()).then().statusCode(200).body("usesBiometrics", equalTo(false));
     }
@@ -68,7 +64,7 @@ public class KeepAPhoneWithFingerprintOrFaceSignedInTest {
         final @NotNull Person person = People.in(Projects.approved());
         final @NotNull JsonPath on = biometrics(person.token(), true);
         given(Api.as(on.getString("accessToken"))).post("/auth/sign-out").then().statusCode(204);
-        assertFalse(People.signIn(person.username(), People.PASSWORD).usesBiometrics());
+        assertFalse(People.signIn(person.email()).usesBiometrics());
     }
 
     @Test(description = "Turning biometrics on is answered", testName = "0b2feacf-b39f-4b1a-926e-5421f774949b", priority = 6)
@@ -83,22 +79,7 @@ public class KeepAPhoneWithFingerprintOrFaceSignedInTest {
         renew(off.getString("refreshToken")).then().statusCode(200).body("usesBiometrics", equalTo(false));
     }
 
-    @Test(description = "Changing the password keeps biometrics on this phone", testName = "2a3b5f6f-4a18-45cf-acfd-a69813d660db", priority = 7)
-    public void changingThePasswordKeepsBiometricsOnThisPhone() {
-        final @NotNull Person person = People.in(Projects.approved());
-        final @NotNull JsonPath on = biometrics(person.token(), true);
-        given(Api.as(on.getString("accessToken"))).body(Map.of("currentPassword", People.PASSWORD, "newPassword", "Changed-passw0rd-2"))
-                .post("/auth/change-password").then().statusCode(200).body("usesBiometrics", equalTo(true));
-    }
-
-    @Test(description = "A temporary password cannot turn biometrics on", testName = "3fe1d1cf-e76e-49ff-adc4-f7536dc1e8eb", priority = 8)
-    public void aTemporaryPasswordCannotTurnBiometricsOn() {
-        final @NotNull Person newcomer = People.newcomer(Projects.approved());
-        given(newcomer.asked()).body(Map.of("on", true)).post("/auth/biometrics").then().statusCode(403);
-        assertFalse(People.signIn(newcomer.username(), People.TEMPORARY).usesBiometrics());
-    }
-
-    @Test(description = "Turning biometrics on and off is in history", testName = "0b45b195-52ec-4410-af6f-54ccda7ac05d", priority = 9)
+    @Test(description = "Turning biometrics on and off is in history", testName = "0b45b195-52ec-4410-af6f-54ccda7ac05d", priority = 7)
     public void turningBiometricsOnAndOffIsInHistory() {
         final @NotNull Person person = People.in(Projects.approved());
         biometrics(person.token(), true);

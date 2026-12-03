@@ -16,7 +16,7 @@ import java.util.UUID;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.hasItem;
 
-/** Entries a test needs in a project: a purchase of two units at 100 into its first table, paid by its first method from a bank account (UC-022). */
+/** Entries a test needs in a project: a purchase of 200 into its first table, paid by its first method from a bank account (UC-022). */
 public final class Entries {
     private Entries() {
     }
@@ -36,7 +36,7 @@ public final class Entries {
         return draftIn(projectId, itemId, tableId, Map.of()).then().statusCode(201).extract().path("id");
     }
 
-    /** What recording a purchase into one table of an item answers, its columns' values beside unit price and quantity those columns names. */
+    /** What recording a purchase into one table of an item answers, holding the values columns names. */
     public static @NotNull Response draftIn(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String tableId, final @NotNull Map<String, Object> columns) {
         return send(projectId, Api.asAdmin(), false, itemId, tableId, columns);
     }
@@ -48,14 +48,12 @@ public final class Entries {
     public static @NotNull String capital(final @NotNull String projectId, final @NotNull String partnerId, final @NotNull RequestSpecification recordedBy, final boolean takeOut, final int amount) {
         final @NotNull String project = "/projects/" + projectId;
         final @NotNull String capital = Structure.itemId(projectId, Structure.CAPITAL);
-        final @NotNull String movement = given(Api.asAdmin()).get(project + "/items/" + capital + "/columns").then().statusCode(200).extract()
-                .path("find { it.key == 'movementType' }.choices[" + (takeOut ? 1 : 0) + "].id");
         if (given(Api.asAdmin()).get(project + "/accounts").then().statusCode(200).extract().jsonPath().getList("$").isEmpty()) {
             given(Api.asAdmin()).body(Map.of("name", "Bank", "type", "bank")).post(project + "/accounts").then().statusCode(200);
         }
         final @NotNull String accountId = given(Api.asAdmin()).get(project + "/accounts").then().statusCode(200).extract().path("[0].id");
         return given(recordedBy).body(Map.of("id", UUID.randomUUID().toString(), "tableId", partnerId, "itemId", capital, "accountId", accountId, "date", LocalDate.now().toString(),
-                "description", "Capital", "amount", amount, "columnValues", Map.of("movementType", movement))).post(project + "/entries").then().statusCode(201).extract().path("id");
+                "description", "Capital", "amount", amount, "columnValues", Structure.chosen(projectId, Structure.CAPITAL_SET, Structure.MOVEMENT_TYPE, takeOut ? "سحب مبلغ" : "إضافة مبلغ"))).post(project + "/entries").then().statusCode(201).extract().path("id");
     }
 
     /**
@@ -68,10 +66,10 @@ public final class Entries {
         return record(Api.asAdmin(), projectId, body).then().statusCode(201).extract().path("id");
     }
 
-    /** A contractor payment's body of amount on a contract, as a purchase's is, with no columns of a purchase; a draft inside the contract. */
+    /** A contractor payment's body of amount on a contract, as a purchase's is; a draft inside the contract. */
     public static @NotNull Map<String, Object> paymentOf(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String contractId, final int amount) {
         final @NotNull Map<String, Object> body = purchaseInto(projectId, itemId, contractId, Map.of());
-        body.putAll(Map.of("amount", amount, "columnValues", Map.of(), "description", "Payment"));
+        body.putAll(Map.of("amount", amount, "description", "Payment"));
         return body;
     }
 
@@ -111,7 +109,7 @@ public final class Entries {
     }
 
     /**
-     * A purchase of two units at 100 as recordedBy would send it into the general table of itemId: paid by the project's first method from its first
+     * A purchase of 200 as recordedBy would send it into the general table of itemId: paid by the project's first method from its first
      * account, a bank made for it when it has none; a draft, with no supplier and no file. A test changes what it is about.
      */
     public static @NotNull Map<String, Object> purchaseOf(final @NotNull String projectId, final @NotNull String itemId) {
@@ -136,10 +134,8 @@ public final class Entries {
             given(Api.asAdmin()).body(Map.of("name", "Transfer")).post(project + "/payment-methods").then().statusCode(200);
         }
         final @NotNull String paymentMethodId = given(Api.asAdmin()).get(project + "/payment-methods").then().statusCode(200).extract().path("[0].id");
-        final @NotNull Map<String, Object> values = new HashMap<>(Map.of("unitPrice", "100", "quantity", "2"));
-        values.putAll(columns);
         return new HashMap<>(Map.of("id", UUID.randomUUID().toString(), "tableId", tableId, "itemId", itemId, "paymentMethodId", paymentMethodId, "accountId", accountId,
-                "date", LocalDate.now().toString(), "description", "Cement", "columnValues", values, "submit", false));
+                "date", LocalDate.now().toString(), "description", "Cement", "amount", 200, "columnValues", columns, "submit", false));
     }
 
     private static @NotNull Response send(final @NotNull String projectId, final @NotNull RequestSpecification recordedBy, final boolean submit, final @NotNull String itemId, final @NotNull String tableId, final @NotNull Map<String, Object> columns) {

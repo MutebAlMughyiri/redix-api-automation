@@ -24,47 +24,36 @@ import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
 
 public class SetTheDefaultProjectTest {
-    private static final @NotNull String NEW_PASSWORD = "Reset-passw0rd-2";
-
     private static @NotNull Response makeDefault(final @NotNull Person person, final @NotNull String projectId) {
         return given(person.asked()).post("/projects/" + projectId + "/default");
     }
 
     private static @NotNull String defaultOf(final @NotNull Person person) {
-        return People.signIn(person.username(), People.PASSWORD).defaultProjectId();
+        return People.signIn(person.email()).defaultProjectId();
     }
 
-    private static @NotNull String emailOf(final @NotNull Person person) {
-        return People.signIn(person.username(), People.PASSWORD).email();
+    /** The email person's account holds, as a member of projectId is listed. */
+    private static @NotNull String emailOf(final @NotNull String projectId, final @NotNull Person person) {
+        return given(Api.asAdmin()).get("/projects/" + projectId + "/users").then().statusCode(200).extract().path("find { it.id == '" + person.id() + "' }.email");
     }
 
     private static void addExisting(final @NotNull String projectId, final @NotNull Person person) {
-        given(Api.asAdmin()).body(Map.of("username", person.username())).post("/projects/" + projectId + "/users/existing").then().statusCode(200);
+        People.addExisting(projectId, person.email()).then().statusCode(201);
     }
 
     /** The code sent to address once person asks for it, in language. */
     private static @NotNull String confirmationTo(final @NotNull Person person, final @NotNull String address, final @NotNull String language) {
-        final int before = Emails.to(address).size();
+        final @NotNull String last = Emails.last();
         given(person.asked()).header("Accept-Language", language).body(Map.of("email", address)).post("/me/email").then().statusCode(202);
-        return Emails.next(address, before);
+        return Emails.next(address, last);
     }
 
-    private static @NotNull Response confirm(final @NotNull Person person, final @NotNull String code) {
-        return given(person.asked()).body(Map.of("code", code)).post("/me/email/confirm");
-    }
-
-    private static @NotNull String resetCodeFor(final @NotNull Person person) {
-        final int before = Emails.to(person.email()).size();
-        given(Api.anonymous()).body(Map.of("login", person.username())).post("/auth/forgot-password").then().statusCode(202);
-        return Emails.codeIn(Emails.next(person.email(), before));
-    }
-
-    private static @NotNull Response reset(final @NotNull Person person, final @NotNull String code) {
-        return given(Api.anonymous()).body(Map.of("login", person.username(), "code", code, "newPassword", NEW_PASSWORD)).post("/auth/reset-with-code");
+    private static @NotNull Response confirm(final @NotNull Person person, final @NotNull String address, final @NotNull String code) {
+        return given(person.asked()).body(Map.of("email", address, "code", code)).post("/me/email/confirm");
     }
 
     private static @NotNull String wrongCode(final @NotNull String code) {
-        return code.equals("000000") ? "111111" : "000000";
+        return code.equals("0000") ? "1111" : "0000";
     }
 
     @Test(description = "A default project is kept for the next session which opens it", testName = "151fc630-8ed4-4bdf-bf43-978cbebcde66", priority = 1)
@@ -105,13 +94,9 @@ public class SetTheDefaultProjectTest {
 
     @Test(description = "A waiting project cannot be the default", testName = "b87a89ed-d511-4785-84b5-0460d9c99500", priority = 5)
     public void aWaitingProjectCannotBeTheDefault() {
-        final @NotNull Projects.Registered approved = Projects.registered();
-        final @NotNull Map<String, Object> waiting = Projects.registration("Waiting " + System.nanoTime(), List.of("A1"));
-        final @NotNull String waitingId = Projects.register(waiting).then().statusCode(201).extract().path("id");
-        final @NotNull String token = People.signIn((String) waiting.get("username"), People.PASSWORD).accessToken();
-        given(Api.as(token)).post("/projects/" + waitingId + "/default").then().statusCode(403);
-        assertEquals(People.signIn((String) waiting.get("username"), People.PASSWORD).defaultProjectId(), "");
-        given(approved.asked()).post("/projects/" + approved.id() + "/default").then().statusCode(200);
+        final @NotNull Projects.Registered waiting = Projects.waiting();
+        given(waiting.asked()).post("/projects/" + waiting.id() + "/default").then().statusCode(403);
+        assertEquals(People.signIn(waiting.email()).defaultProjectId(), "");
     }
 
     @Test(description = "A finished project can be the default", testName = "0cc0f9fb-5307-4daa-9c4e-a4e25d87732a", priority = 6)
@@ -179,60 +164,50 @@ public class SetTheDefaultProjectTest {
 
     @Test(description = "A new address holds only once its code is entered and the old one until then", testName = "4143d142-bc3f-449d-ac37-153770dadb1f", priority = 13)
     public void aNewAddressHoldsOnlyOnceItsCodeIsEnteredAndTheOldOneUntilThen() {
-        final @NotNull Person person = People.in(Projects.approved());
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person person = People.in(project);
         final @NotNull String address = "new." + person.email();
         final @NotNull String code = Emails.codeIn(confirmationTo(person, address, "en"));
-        assertEquals(emailOf(person), person.email());
-        confirm(person, code).then().statusCode(204);
-        assertEquals(emailOf(person), address);
+        assertEquals(emailOf(project, person), person.email());
+        confirm(person, address, code).then().statusCode(204);
+        assertEquals(emailOf(project, person), address);
+        assertEquals(People.signIn(address).userId(), person.id());
     }
 
     @Test(description = "A wrong code leaves the old address", testName = "703e89c7-6f34-464e-8413-5f4db1a1adff", priority = 14)
     public void aWrongCodeLeavesTheOldAddress() {
-        final @NotNull Person person = People.in(Projects.approved());
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person person = People.in(project);
+        final @NotNull String address = "new." + person.email();
+        final @NotNull String code = Emails.codeIn(confirmationTo(person, address, "en"));
+        confirm(person, address, wrongCode(code)).then().statusCode(400).body("code", equalTo("codeWrong"));
+        confirm(person, address, "").then().statusCode(400).body("code", equalTo("codeWrong"));
+        assertEquals(emailOf(project, person), person.email());
+    }
+
+    @Test(description = "A code confirms only the address it was sent to", testName = "bab0a270-9151-4a28-96fc-571f8e3e48b5", priority = 15)
+    public void aCodeConfirmsOnlyTheAddressItWasSentTo() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person person = People.in(project);
         final @NotNull String code = Emails.codeIn(confirmationTo(person, "new." + person.email(), "en"));
-        confirm(person, wrongCode(code)).then().statusCode(400).body("code", equalTo("codeWrong"));
-        assertEquals(emailOf(person), person.email());
+        confirm(person, "other." + person.email(), code).then().statusCode(400).body("code", equalTo("codeWrong"));
+        assertEquals(emailOf(project, person), person.email());
     }
 
-    @Test(description = "A new address holding ends the reset code sent to the old one", testName = "bab0a270-9151-4a28-96fc-571f8e3e48b5", priority = 15)
-    public void aNewAddressHoldingEndsTheResetCodeSentToTheOldOne() {
-        final @NotNull Person person = People.in(Projects.approved());
-        final @NotNull String resetCode = resetCodeFor(person);
-        confirm(person, Emails.codeIn(confirmationTo(person, "new." + person.email(), "en"))).then().statusCode(204);
-        reset(person, resetCode).then().statusCode(400).body("code", equalTo("codeWrong"));
-    }
-
-    @Test(description = "A code asked for a new address ends no reset code while the old address holds", testName = "81a36580-e916-42e4-9fc9-4c153450a457", priority = 16)
-    public void aCodeAskedForANewAddressEndsNoResetCodeWhileTheOldAddressHolds() {
-        final @NotNull Person person = People.in(Projects.approved());
-        final @NotNull String resetCode = resetCodeFor(person);
-        confirmationTo(person, "new." + person.email(), "en");
-        reset(person, resetCode).then().statusCode(204);
-    }
-
-    @Test(description = "A reset code confirms no address and no code confirms nothing", testName = "7a5da571-6b11-4231-948c-446f90a01d81", priority = 17)
-    public void aResetCodeConfirmsNoAddressAndNoCodeConfirmsNothing() {
-        final @NotNull Person person = People.in(Projects.approved());
-        confirm(person, "123456").then().statusCode(400).body("code", equalTo("codeWrong"));
-        confirm(person, resetCodeFor(person)).then().statusCode(400).body("code", equalTo("codeWrong"));
-        assertEquals(emailOf(person), person.email());
-    }
-
-    @Test(description = "An address another account holds or one not well formed is refused and nothing is sent", testName = "14277f25-6fea-46a5-8322-4b8420c85fb2", priority = 18)
+    @Test(description = "An address another account holds or one not well formed is refused and nothing is sent", testName = "14277f25-6fea-46a5-8322-4b8420c85fb2", priority = 16)
     public void anAddressAnotherAccountHoldsOrOneNotWellFormedIsRefusedAndNothingIsSent() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
         final @NotNull Person other = People.in(project);
-        final int sent = Emails.to(other.email()).size();
+        final @NotNull String last = Emails.last();
         given(person.asked()).body(Map.of("email", other.email().toUpperCase())).post("/me/email").then().statusCode(409).body("code", equalTo("emailTaken"));
         given(person.asked()).body(Map.of("email", "not-an-email")).post("/me/email").then().statusCode(400).body("code", equalTo("emailInvalid"));
         Emails.settle();
-        assertEquals(Emails.to(other.email()).size(), sent);
+        assertEquals(Emails.to(other.email(), last).size(), 0);
         assertEquals(Emails.to("not-an-email").size(), 0);
     }
 
-    @Test(description = "An address another account took before its code was entered is refused", testName = "06b2739c-5547-4294-a137-96efddea494a", priority = 19)
+    @Test(description = "An address another account took before its code was entered is refused", testName = "06b2739c-5547-4294-a137-96efddea494a", priority = 17)
     public void anAddressAnotherAccountTookBeforeItsCodeWasEnteredIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
@@ -240,16 +215,11 @@ public class SetTheDefaultProjectTest {
         final @NotNull String address = "wanted." + person.email();
         final @NotNull String code = Emails.codeIn(confirmationTo(person, address, "en"));
         given(Api.asAdmin()).body(Map.of("displayName", "Other", "mobile", "", "email", address)).put("/users/" + other.id()).then().statusCode(200);
-        confirm(person, code).then().statusCode(409).body("code", equalTo("emailTaken"));
-        assertEquals(emailOf(person), person.email());
+        confirm(person, address, code).then().statusCode(409).body("code", equalTo("emailTaken"));
+        assertEquals(emailOf(project, person), person.email());
     }
 
-    @Test(description = "The admin sets his email in settings and then resets with it", testName = "99528fcf-2dfb-4e0b-a1f5-c0a13b44a2c8", priority = 20, enabled = false)
-    public void theAdminSetsHisEmailInSettingsAndThenResetsWithIt() {
-        throw new AssertionError("resetting the admin's password ends every admin session the run signs its requests with");
-    }
-
-    @Test(description = "The confirmation is in the language the phone asked in", testName = "df70aa4e-0cbf-420b-9137-3aa6a34da08e", priority = 21)
+    @Test(description = "The confirmation is in the language the phone asked in", testName = "df70aa4e-0cbf-420b-9137-3aa6a34da08e", priority = 18)
     public void theConfirmationIsInTheLanguageThePhoneAskedIn() {
         final @NotNull Person english = People.in(Projects.approved());
         assertEquals(Emails.subjectOf(confirmationTo(english, "new." + english.email(), "en")), Words.of("en", "email.confirmSubject"));
@@ -259,15 +229,28 @@ public class SetTheDefaultProjectTest {
         assertTrue(!Words.of("ar", "email.confirmSubject").equals(Words.of("en", "email.confirmSubject")));
     }
 
-    @Test(description = "A confirmed address is in the history by the person with the old and the new", testName = "df8eaa6b-82a4-4356-82c5-49f4d34dc24e", priority = 22)
+    @Test(description = "A confirmed address is in the history by the person with the old and the new", testName = "df8eaa6b-82a4-4356-82c5-49f4d34dc24e", priority = 19)
     public void aConfirmedAddressIsInTheHistoryByThePersonWithTheOldAndTheNew() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
         final @NotNull String address = "confirmed" + UUID.randomUUID().toString().substring(0, 6) + "@redix.test";
-        confirm(person, Emails.codeIn(confirmationTo(person, address, "en"))).then().statusCode(204);
+        confirm(person, address, Emails.codeIn(confirmationTo(person, address, "en"))).then().statusCode(204);
         final @NotNull Map<String, Object> line = History.mine(person.asked()).get(0);
         assertEquals(line.get("kind"), "changed");
         assertEquals(line.get("by"), History.nameOf(project, person.id()));
         assertTrue(line.get("about").toString().contains(address), line.toString());
+    }
+
+    @Test(description = "A person keeps their own name and mobile and a mobile another account holds is refused", testName = "66034773-322e-4493-94e5-1e75ec499379", priority = 20)
+    public void aPersonKeepsTheirOwnNameAndMobileAndAMobileAnotherAccountHoldsIsRefused() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person person = People.in(project);
+        final @NotNull String mobile = "05" + People.tag();
+        given(person.asked()).body(Map.of("displayName", "Own Name", "mobile", mobile)).put("/me").then().statusCode(204);
+        assertEquals(History.nameOf(project, person.id()), "Own Name");
+        final @NotNull Person other = People.in(project);
+        given(other.asked()).body(Map.of("displayName", "Other", "mobile", mobile)).put("/me").then().statusCode(409).body("code", equalTo("mobileTaken"));
+        given(other.asked()).body(Map.of("displayName", "n".repeat(101), "mobile", "")).put("/me").then().statusCode(400).body("code", equalTo("invalidName"));
+        given(other.asked()).body(Map.of("displayName", "", "mobile", "")).put("/me").then().statusCode(204);
     }
 }

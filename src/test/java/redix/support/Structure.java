@@ -4,26 +4,84 @@
 package redix.support;
 
 import io.restassured.path.json.JsonPath;
+import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 
+import java.nio.charset.StandardCharsets;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 
-/** A project's categories and items as the admin reads them (UC-012), found by their names, which a new project copies from the template. */
+/** A project's main categories and items as the admin reads them (UC-012), found by their names, which projectfiles/tables.json gives every project. */
 public final class Structure {
-    /** The template every project starts from; it is no project anyone sees (00004_template.sql). */
-    public static final @NotNull String TEMPLATE = "f11ea9ed-0623-ebf7-abff-3f4e8714248a";
-
-    /** The template's categories, in the order of the report (BRS section 3). */
-    public static final @NotNull List<String> TEMPLATE_CATEGORIES = List.of("تكلفة الأراضي", "الرسوم والفواتير", "العظم", "التشطيب", "الإشراف", "رأس المال",
+    /** The main categories of projectfiles/tables.json and رأس المال, which stands alone, in the order of the report: the expenses, then the revenue. */
+    public static final @NotNull List<String> LINES = List.of("تكلفة الأراضي", "الرسوم والفواتير", "العظم", "التشطيب", "الإشراف", "رأس المال",
             "استرجاع ضرائب", "إيرادات أخرى", "فلوس البيع المودعة بالحساب");
 
-    /** An item of purchases, of contractor payments, of both, and the one رأس المال, in the template. */
+    /** An item of purchases, of contractor payments, of both, the one رأس المال, and of sales, in projectfiles/tables.json. */
     public static final @NotNull String PURCHASES = "الحديد", CONTRACTOR_PAYMENTS = "دفعات العظم", BOTH = "الحفر", CAPITAL = "رأس المال", SALE = "البيع";
 
+    /** The column sets of projectfiles/tables.json, and the one a new project has for its capital (redix-api #193 R11, R12). */
+    public static final @NotNull String PURCHASES_SET = "أعمدة المشتريات", PAYMENTS_SET = "أعمدة العقود", REVENUE_SET = "أعمدة الإيرادات",
+            CAPITAL_SET = "أعمدة رأس المال";
+
+    /** The list of projectfiles/tables.json, with its column of purchases, and the list a new project has for its capital (redix-api #193 R9). */
+    public static final @NotNull String ENTRY_TYPE = "نوع القيد", MOVEMENT_TYPE = "نوع الحركة";
+
     private Structure() {
+    }
+
+    /** Imports projectfiles/tables.json into the project, as asked (UC-071): every set, list, category and item the tests record in. */
+    static void importTables(final @NotNull String projectId, final @NotNull RequestSpecification asked) {
+        Files.upload(asked, "/projects/" + projectId + "/project-file", "tables.json", Files.kept("tables").getBytes(StandardCharsets.UTF_8), "application/json").then()
+                .statusCode(200);
+    }
+
+    /** The id of the column set named name. */
+    public static @NotNull String setId(final @NotNull String projectId, final @NotNull String name) {
+        return given(Api.asAdmin()).get("/projects/" + projectId + "/column-sets").then().statusCode(200).extract().path("find { it.name == '" + name + "' }.id");
+    }
+
+    /** The address of the columns of the set named name. */
+    public static @NotNull String columnsOf(final @NotNull String projectId, final @NotNull String name) {
+        return "/projects/" + projectId + "/column-sets/" + setId(projectId, name) + "/columns";
+    }
+
+    /** The columns of the set named name, in order. */
+    public static @NotNull JsonPath columns(final @NotNull String projectId, final @NotNull String name) {
+        return given(Api.asAdmin()).get(columnsOf(projectId, name)).then().statusCode(200).extract().jsonPath();
+    }
+
+    /** The key an entry keeps the value of the column named column under, of the set named name. */
+    public static @NotNull String key(final @NotNull String projectId, final @NotNull String name, final @NotNull String column) {
+        return columns(projectId, name).getString("find { it.name == '" + column + "' }.key");
+    }
+
+    /** Adds a column holding holds to the set named name, and answers its key. */
+    public static @NotNull String addColumn(final @NotNull String projectId, final @NotNull String name, final @NotNull String column, final @NotNull String holds, final boolean required) {
+        given(Api.asAdmin()).body(Map.of("name", column, "holds", holds, "isRequired", required, "showInReports", false)).post(columnsOf(projectId, name)).then().statusCode(200);
+        return key(projectId, name, column);
+    }
+
+    /** What an entry keeps for choosing choice in the column named column of the set named name: its key and the choice's id. */
+    public static @NotNull Map<String, Object> chosen(final @NotNull String projectId, final @NotNull String name, final @NotNull String column, final @NotNull String choice) {
+        final @NotNull String found = "find { it.name == '" + column + "' }";
+        final @NotNull JsonPath columns = columns(projectId, name);
+        return Map.of(columns.getString(found + ".key"), columns.getString(found + ".choices.find { it.name == '" + choice + "' }.id"));
+    }
+
+    /** Asks for the item name of type in categoryId, "" to stand alone, with the column sets of projectfiles/tables.json its type needs, as asked. */
+    public static @NotNull Response addItem(final @NotNull RequestSpecification asked, final @NotNull String projectId, final @NotNull String categoryId, final @NotNull String name, final @NotNull String type) {
+        final boolean isRevenue = List.of("sale", "vatRefund", "otherRevenue", "capital").contains(type);
+        final @NotNull Map<String, Object> body = new HashMap<>(Map.of("name", name, "type", type, "setId", setId(projectId, isRevenue ? REVENUE_SET : PURCHASES_SET),
+                "contractsSetId", setId(projectId, PAYMENTS_SET)));
+        if (!categoryId.isEmpty()) {
+            body.put("categoryId", categoryId);
+        }
+        return given(asked).body(body).post("/projects/" + projectId + "/items");
     }
 
     /** Every category and item of the project, disabled ones included. */

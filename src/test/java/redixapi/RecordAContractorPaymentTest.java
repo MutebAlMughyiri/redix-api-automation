@@ -238,9 +238,7 @@ public class RecordAContractorPaymentTest {
     @Test(description = "A required custom column is asked of a payment when sending", testName = "6d60f54e-ad74-4c59-8371-74f77020d6d8", priority = 16)
     public void aRequiredCustomColumnIsAskedOfAPaymentWhenSending() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String columns = "/projects/" + project + "/items/" + item(project) + "/columns";
-        given(Api.asAdmin()).body(Map.of("name", "Stage", "dataType", "text", "isRequired", true, "showInReports", false, "choices", List.of())).post(columns).then().statusCode(200);
-        final @NotNull String key = given(Api.asAdmin()).get(columns).then().extract().path("find { it.name == 'Stage' }.key");
+        final @NotNull String key = Structure.addColumn(project, Structure.PAYMENTS_SET, "Stage", "text", true);
         final @NotNull Map<String, Object> body = Entries.paymentOf(project, item(project), contract(project, item(project), 10000), 1000);
         body.put("submit", true);
         record(project, body).then().statusCode(400).body("code", equalTo("requiredColumnMissing")).body("columnKey", equalTo(key));
@@ -252,9 +250,7 @@ public class RecordAContractorPaymentTest {
     public void whatOnlyAPurchaseHoldsIsNeverAskedOfAPayment() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.BOTH);
-        final @NotNull String columns = "/projects/" + project + "/items/" + item + "/columns";
-        final @NotNull String quantity = given(Api.asAdmin()).get(columns).then().extract().path("find { it.key == 'quantity' }.id");
-        given(Api.asAdmin()).body(Map.of("name", "العدد", "isRequired", true, "showInReports", true)).put(columns + "/" + quantity).then().statusCode(200);
+        Structure.addColumn(project, Structure.PURCHASES_SET, "Truck number", "text", true);
         final @NotNull Map<String, Object> body = Entries.paymentOf(project, item, contract(project, item, 10000), 1000);
         body.put("submit", true);
         record(project, body).then().statusCode(201);

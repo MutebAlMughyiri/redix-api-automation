@@ -5,8 +5,8 @@ package redix.model.projects;
 
 import java.util.List;
 
-/** A project as the API answers it: its projects.projectView, whichever route answered (findings row 272). */
-public record ProjectView(
+/** A project as the API answers it: its projects.View, whichever route answered (findings row 272). */
+public record View(
         String id,
 
         String name,
@@ -19,7 +19,7 @@ public record ProjectView(
 
         String description,
 
-        List<UnitView> units,
+        List<Unit> units,
 
         List<String> permissions,
 
@@ -27,15 +27,13 @@ public record ProjectView(
 
         Boolean isInactive,
 
-        Boolean holdsEntries,
-
         String timeZone,
 
         Integer utcOffsetMinutes,
 
         List<String> unseenTables) {
 
-    public record UnitView(
+    public record Unit(
             String id,
 
             String name) {

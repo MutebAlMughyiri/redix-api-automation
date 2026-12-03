@@ -111,9 +111,9 @@ public class ArchiveAndRetrieveAProjectTest {
 
     @Test(description = "A retrieve keeps the history the issued reports and the members", testName = "7d70019b-26f6-431b-bcf0-4a5b15c42964", priority = 4)
     public void aRetrieveKeepsTheHistoryTheIssuedReportsAndTheMembers() {
-        final @NotNull String project = Projects.approved();
+        final @NotNull String project = Projects.started();
         final @NotNull String archived = archive(Api.asAdmin(), project);
-        final @NotNull Person joined = People.newcomer(project);
+        final @NotNull Person joined = People.in(project);
         final int lines = History.of(Api.asAdmin(), project, "").size();
 
         retrieve(Api.asAdmin(), project, archived, false).then().statusCode(200);
@@ -155,23 +155,16 @@ public class ArchiveAndRetrieveAProjectTest {
         retrieve(Api.asAdmin(), project, archived, true).then().statusCode(409).body("code", equalTo("projectFinished"));
     }
 
-    /** Release 11 came before the tables' sight (redix-api #106), whose two tables release 12 added; an archive of it holds neither, and kept
-     *  whether an item's column was hidden, which redix-api #111 D7 dropped. */
-    @Test(description = "An archive of an earlier release is brought up and retrieves", testName = "c82e419d-4a45-4e3e-9546-6ea060a67fc5", priority = 8)
-    public void anArchiveOfAnEarlierReleaseIsBroughtUpAndRetrieves() {
+
+    @Test(description = "An archive of a release before the projects own columns does not fit and nothing is saved", testName = "c82e419d-4a45-4e3e-9546-6ea060a67fc5", priority = 8)
+    public void anArchiveOfAReleaseBeforeTheProjectsOwnColumnsDoesNotFitAndNothingIsSaved() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String kept = newSupplier(project);
-        final @NotNull String earlier = edited(archive(Api.asAdmin(), project), file -> {
-            file.put("release", 11);
-            ((ObjectNode) file.get("tables")).remove(List.of("unseen_groups", "unseen_contracts"));
-            file.get("tables").get("item_columns").forEach(column -> ((ObjectNode) column).put("is_hidden", 0));
-        });
+        final @NotNull String earlier = edited(archive(Api.asAdmin(), project), file -> file.put("release", 40));
         final @NotNull String added = newSupplier(project);
 
-        retrieve(Api.asAdmin(), project, earlier, false).then().statusCode(200);
+        retrieve(Api.asAdmin(), project, earlier, false).then().statusCode(409).body("code", equalTo("archiveDoesNotFit"));
 
-        assertTrue(suppliers(project).contains(kept), "the earlier archive's supplier is gone");
-        assertFalse(suppliers(project).contains(added), "a supplier added after the archive stayed");
+        assertTrue(suppliers(project).contains(added), "a refused file changed the project");
     }
 
     @Test(description = "Without ManageProjectFiles neither the archive nor the retrieve answers", testName = "9cacd05f-6366-43ab-95d0-388a2d1fd22c", priority = 9)

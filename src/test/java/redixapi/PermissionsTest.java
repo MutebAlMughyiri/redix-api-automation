@@ -34,9 +34,8 @@ public class PermissionsTest {
             "manageStructure", "manageSettings", "addSupplier", "chargeAnyAccount", "recordEntries", "manageAnyEntry", "deleteEntries", "removeApprovedEntries",
             "attachFiles", "approveEntries", "moveMoney", "seeReports", "generateReports", "seeProjectHistory", "manageProjectFiles");
 
-    /** The routes that change something open to anyone: signing in, renewing, the forgotten password, registering a project, Google's last step. */
-    private static final @NotNull Set<String> OPEN_CHANGES = Set.of("POST /auth/sign-in", "POST /auth/refresh", "POST /auth/forgot-password",
-            "POST /auth/reset-with-code", "POST /projects/register", "POST /auth/google/finish");
+    /** The routes that change something open to anyone: asking for a code, signing in with it, renewing, Google's last step. */
+    private static final @NotNull Set<String> OPEN_CHANGES = Set.of("POST /auth/email-code", "POST /auth/email-code/finish", "POST /auth/refresh", "POST /auth/google/finish");
 
     private static @NotNull List<String> permissionsOf(final @NotNull String token, final @NotNull String projectId) {
         return given(Api.as(token)).get("/projects").then().statusCode(200).extract().path("find { it.id == '" + projectId + "' }.permissions");
@@ -127,7 +126,7 @@ public class PermissionsTest {
             }
         }
         if (permission.equals("readProject")) {
-            given(Api.asAdmin()).body(Map.of("username", person.username())).post("/projects/" + project + "/users/existing").then().statusCode(200);
+            People.addExisting(project, person.email()).then().statusCode(201);
         } else {
             tick(project, person.id(), permission).then().statusCode(200);
         }
@@ -176,7 +175,7 @@ public class PermissionsTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String other = Projects.approved();
         final @NotNull Person person = People.in(project, "manageSettings");
-        given(Api.asAdmin()).body(Map.of("username", person.username())).post("/projects/" + other + "/users/existing").then().statusCode(200);
+        People.addExisting(other, person.email()).then().statusCode(201);
         given(person.asked()).body(Map.of("name", "Bank", "type", "bank")).post("/projects/" + project + "/accounts").then().statusCode(200);
         given(person.asked()).body(Map.of("name", "Bank", "type", "bank")).post("/projects/" + other + "/accounts").then().statusCode(403);
     }

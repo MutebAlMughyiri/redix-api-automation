@@ -1,7 +1,7 @@
 // Copyright 2026 Tech Details. All rights reserved.
 // Use of this file is governed by the LICENSE file at the root of this repository.
 
-package redix.model.users;
+package redix.model.projects;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -11,25 +11,20 @@ import lombok.experimental.Accessors;
 
 import java.util.List;
 
+/** A project as someone starts it: the API's projects.Start. */
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @Accessors(chain = true)
-public class CreateUserRequest {
-    private String displayName;
+public class Start {
+    private String name;
 
-    private String username;
+    private String startDate;
 
-    private String mobile;
+    private List<String> units;
 
-    private String email;
+    private String description;
 
-    private String temporaryPassword;
-
-    private List<String> permissions;
-
-    private String roleName;
-
-    private List<String> partnerIds;
+    private List<String> partners;
 }

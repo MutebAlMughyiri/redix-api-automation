@@ -153,6 +153,6 @@ public class ApproveOrRejectEntriesTest {
         Entries.rejected(project);
         final @NotNull JsonPath lines = given(Api.asAdmin()).get("/projects/" + project + "/approvals/history").then().statusCode(200).extract().jsonPath();
         assertTrue(lines.getList("kind").size() >= 2, "lines " + lines.prettify());
-        assertEquals(lines.getString("find { it.reason == 'Wrong supplier' }.by"), People.admin().username());
+        assertEquals(lines.getString("find { it.reason == 'Wrong supplier' }.by"), People.admin().displayName());
     }
 }

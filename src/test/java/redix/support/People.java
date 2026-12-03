@@ -6,10 +6,11 @@ package redix.support;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
-import redix.model.auth.ChangePasswordRequest;
+import redix.model.auth.AskRequest;
 import redix.model.auth.Session;
-import redix.model.users.CreateUserRequest;
-import redix.model.users.UserView;
+import redix.model.auth.SignInRequest;
+import redix.model.users.NewPerson;
+import redix.model.users.View;
 
 import java.util.List;
 import java.util.Map;
@@ -19,31 +20,29 @@ import static io.restassured.RestAssured.given;
 
 /** The people a test signs in as: each made fresh in a project by its manager, the admin, so no test leans on another's login (UC-007). */
 public final class People {
-    /** The password every person made here signs in with once their temporary one is changed. */
-    public static final @NotNull String PASSWORD = "Chosen-passw0rd-1";
+    /** The install every test signs in on, unless it is about installs (redix-api #190 D14). */
+    public static final @NotNull String INSTALL = "api-automation";
 
     private People() {
     }
 
     /** A person made in a project, signed in. */
-    public record Person(@NotNull String id, @NotNull String username, @NotNull String email, @NotNull String token) {
+    public record Person(@NotNull String id, @NotNull String email, @NotNull String token) {
         /** A request as this person. */
         public @NotNull RequestSpecification asked() {
             return Api.as(token);
         }
     }
 
-    /** The temporary password the manager gives every person made here (UC-007), which they must change at their first sign-in (AC-02.1). */
-    public static final @NotNull String TEMPORARY = "Temporary-passw0rd-1";
+    /** Eight digits no other person of the run has, to make a name, an email and a mobile of. */
+    public static @NotNull String tag() {
+        return String.valueOf(ThreadLocalRandom.current().nextInt(10_000_000, 99_999_999));
+    }
 
-    /**
-     * A new person as the manager types them, holding ReadProject and permissions: every field unique, a username of letters and digits, so the
-     * password policy can only refuse one that is the username for being it, and the temporary password TEMPORARY.
-     */
-    public static @NotNull CreateUserRequest.CreateUserRequestBuilder request(final @NotNull String... permissions) {
-        final @NotNull String tag = String.valueOf(ThreadLocalRandom.current().nextInt(10_000_000, 99_999_999));
-        return CreateUserRequest.builder().displayName("Person " + tag).username("person" + tag).mobile("05" + ThreadLocalRandom.current().nextInt(10_000_000, 99_999_999))
-                .email("person" + tag + "@redix.test").temporaryPassword(TEMPORARY).permissions(List.of(permissions)).roleName("").partnerIds(List.of());
+    /** A new person as the manager types them, holding ReadProject and permissions: every field unique. */
+    public static @NotNull NewPerson.NewPersonBuilder request(final @NotNull String... permissions) {
+        final @NotNull String tag = tag();
+        return NewPerson.builder().displayName("Person " + tag).mobile("05" + tag()).email("person" + tag + "@redix.test").permissions(List.of(permissions)).roleName("");
     }
 
     /**
@@ -54,35 +53,46 @@ public final class People {
         return given(Api.asAdmin()).body(Map.of("seen", seen, "tableIds", List.of(tableIds))).post("/projects/" + projectId + "/users/" + userId + "/tables");
     }
 
-    /** A person made in projectId as request says, signed in with their temporary password, which is all such a session may change. */
-    public static @NotNull Person newcomer(final @NotNull String projectId, final @NotNull CreateUserRequest request) {
-        final @NotNull String id = given(Api.asAdmin()).body(request).post("/projects/" + projectId + "/users").then().statusCode(201).extract()
-                .as(UserView.class).id();
-        return new Person(id, request.getUsername(), request.getEmail(), signIn(request.getUsername(), TEMPORARY).accessToken());
+    /** A person made in projectId as request says, signed in. */
+    public static @NotNull Person in(final @NotNull String projectId, final @NotNull NewPerson request) {
+        final @NotNull String id = given(Api.asAdmin()).body(request).post("/projects/" + projectId + "/users").then().statusCode(201).extract().as(View.class).id();
+        return new Person(id, request.getEmail(), signIn(request.getEmail()).accessToken());
     }
 
-    /** A person made in projectId holding ReadProject and permissions, signed in with their temporary password. */
-    public static @NotNull Person newcomer(final @NotNull String projectId, final @NotNull String... permissions) {
-        return newcomer(projectId, request(permissions).build());
-    }
-
-    /** A person in projectId holding ReadProject and permissions, their temporary password already changed to PASSWORD, signed in. */
+    /** A person in projectId holding ReadProject and permissions, signed in. */
     public static @NotNull Person in(final @NotNull String projectId, final @NotNull String... permissions) {
-        final @NotNull Person newcomer = newcomer(projectId, permissions);
-        given(newcomer.asked()).body(ChangePasswordRequest.builder().currentPassword(TEMPORARY).newPassword(PASSWORD).build()).post("/auth/change-password")
-                .then().statusCode(200);
-        return new Person(newcomer.id(), newcomer.username(), newcomer.email(), signIn(newcomer.username(), PASSWORD).accessToken());
+        return in(projectId, request(permissions).build());
     }
 
-    /** The admin, signed in on a device of their own once the run's first sign-in has changed the password the API was started with. */
+    /** Adds someone already in REDIX to projectId by their email, as the admin, whatever the API answers (UC-008). */
+    public static @NotNull Response addExisting(final @NotNull String projectId, final @NotNull String email) {
+        return given(Api.asAdmin()).body(Map.of("email", email)).post("/projects/" + projectId + "/users");
+    }
+
+    /** The admin, signed in on a device of their own. */
     public static @NotNull Session admin() {
-        Admin.token();
-        return signIn(System.getenv("REDIX_ADMIN_USERNAME"), System.getenv("REDIX_ADMIN_NEW_PASSWORD"));
+        return signIn(Admin.email());
     }
 
-    /** Signs username in with password, wanting 200. */
-    public static @NotNull Session signIn(final @NotNull String username, final @NotNull String password) {
-        return given(Api.anonymous()).body(Map.of("username", username, "password", password)).post("/auth/sign-in").then().statusCode(200).extract()
-                .as(Session.class);
+    /** Asks for the code of login on install, as anyone may. */
+    public static @NotNull Response askForCode(final @NotNull String login, final @NotNull String install) {
+        return given(Api.anonymous()).body(AskRequest.builder().login(login).install(install).build()).post("/auth/email-code");
+    }
+
+    /** The code mailed to email once it is asked for, as its login. */
+    public static @NotNull String codeFor(final @NotNull String email) {
+        final @NotNull String last = Emails.last();
+        askForCode(email, INSTALL).then().statusCode(202);
+        return Emails.codeIn(Emails.next(email, last));
+    }
+
+    /** Signs login in with code on INSTALL, whatever the API answers. */
+    public static @NotNull Response finish(final @NotNull String login, final @NotNull String code) {
+        return given(Api.anonymous()).body(SignInRequest.builder().login(login).install(INSTALL).code(code).build()).post("/auth/email-code/finish");
+    }
+
+    /** Signs email in with the code mailed to it, making its account when none holds it (redix-api #190 R19). */
+    public static @NotNull Session signIn(final @NotNull String email) {
+        return finish(email, codeFor(email)).then().statusCode(200).extract().as(Session.class);
     }
 }

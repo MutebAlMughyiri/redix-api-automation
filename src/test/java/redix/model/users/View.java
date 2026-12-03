@@ -5,19 +5,15 @@ package redix.model.users;
 
 import java.util.List;
 
-/** A person as the API answers them: its users.userView (findings row 272). */
-public record UserView(
+/** A person as the API answers them: its users.View (findings row 272). */
+public record View(
         String id,
-
-        String username,
 
         String displayName,
 
         String mobile,
 
         String email,
-
-        Boolean mustChangePassword,
 
         String lastSeenAt,
 
@@ -29,8 +25,6 @@ public record UserView(
             List<String> permissions,
 
             String roleName,
-
-            List<String> partnerIds,
 
             Boolean isInactive,
 

@@ -1,0 +1,434 @@
+// Copyright 2026 Tech Details. All rights reserved.
+// Use of this file is governed by the LICENSE file at the root of this repository.
+
+package redixapi;
+
+import io.restassured.response.Response;
+import org.jetbrains.annotations.NotNull;
+import org.testng.annotations.Test;
+import redix.model.auth.AskRequest;
+import redix.model.auth.RefreshRequest;
+import redix.model.auth.Session;
+import redix.support.Api;
+import redix.support.Emails;
+import redix.support.History;
+import redix.support.People;
+import redix.support.People.Person;
+import redix.support.Projects;
+import redix.support.Words;
+
+import java.net.URI;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.anyOf;
+import static org.hamcrest.Matchers.equalTo;
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNotEquals;
+import static org.testng.Assert.assertTrue;
+
+public class SignInWithACodeSentToTheEmailTest {
+    private static @NotNull Person person() {
+        return People.in(Projects.approved());
+    }
+
+    /** Asks for the code of login in language, on the run's install. */
+    private static @NotNull Response askForCode(final @NotNull String login, final @NotNull String language) {
+        return given(Api.anonymous()).header("Accept-Language", language).body(AskRequest.builder().login(login).install(People.INSTALL).build()).post("/auth/email-code");
+    }
+
+    /** The email that reached address once the code of login was asked for in language. */
+    private static @NotNull String emailAfterAsking(final @NotNull String address, final @NotNull String login, final @NotNull String language) {
+        final @NotNull String last = Emails.last();
+        askForCode(login, language).then().statusCode(202);
+        return Emails.next(address, last);
+    }
+
+    private static @NotNull String wrongCode(final @NotNull String code) {
+        return code.equals("0000") ? "1111" : "0000";
+    }
+
+    /** An email no account holds. */
+    private static @NotNull String newcomer() {
+        return "newcomer" + People.tag() + "@redix.test";
+    }
+
+    private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
+        answer.then().statusCode(status).body("code", equalTo(code));
+    }
+
+    /** The verifier the app keeps while Google's page is open, which only it shows at the end (redix-api #188 R8). */
+    private static final @NotNull String VERIFIER = "the-app-keeps-this-verifier-and-shows-it-only-at-the-end-0123";
+
+    /** The PKCE challenge of verifier: its SHA-256, base64url without padding, as the app sends it (RFC 7636, S256). */
+    private static @NotNull String challengeOf(final @NotNull String verifier) {
+        try {
+            return Base64.getUrlEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.UTF_8)));
+        } catch (final @NotNull NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The app's first step of signing in with Google, as it opens the phone's browser, the redirect not followed. */
+    private static @NotNull Response googleStart(final @NotNull String app, final @NotNull String challenge, final @NotNull String language) {
+        return given(Api.anonymous()).redirects().follow(false).queryParam("app", app).queryParam("challenge", challenge).queryParam("language", language)
+            .get("/auth/google/start");
+    }
+
+    /** The query of address, each name with its decoded value. */
+    private static @NotNull Map<String, String> queryOf(final @NotNull String address) {
+        final @NotNull Map<String, String> query = new HashMap<>();
+        for (final @NotNull String pair : URI.create(address).getRawQuery().split("&")) {
+            final @NotNull String[] parts = pair.split("=", 2);
+            query.put(URLDecoder.decode(parts[0], StandardCharsets.UTF_8), parts.length > 1 ? URLDecoder.decode(parts[1], StandardCharsets.UTF_8) : "");
+        }
+        return query;
+    }
+
+    @Test(description = "The code sent to the email opens a session with a 15 minute access token", testName = "30e7ec12-32cd-4572-a4ac-9e241e087486", priority = 1)
+    public void theCodeSentToTheEmailOpensASessionWithA15MinuteAccessToken() {
+        final @NotNull Person person = person();
+        final @NotNull Session session = People.signIn(person.email());
+        final @NotNull Duration left = Duration.between(Instant.now(), Instant.parse(session.accessTokenExpiresAt()));
+        assertEquals(session.userId(), person.id());
+        assertFalse(session.accessToken().isEmpty());
+        assertFalse(session.refreshToken().isEmpty());
+        assertTrue(left.compareTo(Duration.ofMinutes(14)) > 0 && left.compareTo(Duration.ofMinutes(16)) < 0, "the token works " + left);
+    }
+
+    @Test(description = "Someone inactive in every project signs in and renews as anyone does", testName = "9f1d19a5-5f5b-4a29-b8a4-3885859a1c2f", priority = 2)
+    public void someoneInactiveInEveryProjectSignsInAndRenewsAsAnyoneDoes() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person person = People.in(project);
+        given(Api.asAdmin()).post("/projects/" + project + "/users/" + person.id() + "/disable").then().statusCode(200);
+        final @NotNull Session session = People.signIn(person.email());
+        given(Api.anonymous()).body(RefreshRequest.builder().refreshToken(session.refreshToken()).build()).post("/auth/refresh").then().statusCode(200);
+    }
+
+    @Test(description = "An access token works for15 minutes by the servers clock", testName = "780bb397-efc3-4fea-b324-89e44150c9f9", priority = 3, enabled = false)
+    public void anAccessTokenWorksFor15MinutesByTheServersClock() {
+        throw new AssertionError("needs the server's clock moved 15 minutes; Go's TestReplayDotNetsAnswers proves it");
+    }
+
+    @Test(description = "A session says when its access token expires at sign in and at each renewal", testName = "90322d93-99a3-488b-ba44-052a2f419538", priority = 4)
+    public void aSessionSaysWhenItsAccessTokenExpiresAtSignInAndAtEachRenewal() {
+        final @NotNull Person person = person();
+        final @NotNull Session session = People.signIn(person.email());
+        final @NotNull Session renewed = given(Api.anonymous()).body(RefreshRequest.builder().refreshToken(session.refreshToken()).build())
+                .post("/auth/refresh").then().statusCode(200).extract().as(Session.class);
+        assertTrue(Instant.parse(session.accessTokenExpiresAt()).isAfter(Instant.now()));
+        assertTrue(!Instant.parse(renewed.accessTokenExpiresAt()).isBefore(Instant.parse(session.accessTokenExpiresAt())));
+    }
+
+    @Test(description = "An access token is refused once the moment its session named has passed", testName = "bd7d9f50-2ec6-434f-a838-6b5b776cba63", priority = 5, enabled = false)
+    public void anAccessTokenIsRefusedOnceTheMomentItsSessionNamedHasPassed() {
+        throw new AssertionError("needs the server's clock moved past the token's end");
+    }
+
+    @Test(description = "A refresh replaces the refresh token", testName = "49e3afff-0324-4616-9ac3-1eea9684d840", priority = 6)
+    public void aRefreshReplacesTheRefreshToken() {
+        final @NotNull Person person = person();
+        final @NotNull String first = People.signIn(person.email()).refreshToken();
+        final @NotNull String second = given(Api.anonymous()).body(RefreshRequest.builder().refreshToken(first).build()).post("/auth/refresh").then()
+                .statusCode(200).extract().as(Session.class).refreshToken();
+        assertNotEquals(second, first);
+        refusedAs(given(Api.anonymous()).body(RefreshRequest.builder().refreshToken(first).build()).post("/auth/refresh"), 401, "sessionExpired");
+    }
+
+    @Test(description = "A session used within12 hours stays open and one unused for12 hours ends", testName = "99b554d2-021b-4457-912c-b4c53f3c1f33", priority = 7, enabled = false)
+    public void aSessionUsedWithin12HoursStaysOpenAndOneUnusedFor12HoursEnds() {
+        throw new AssertionError("needs the server's clock moved 12 hours");
+    }
+
+    @Test(description = "A migration that stops before the users table seeds nothing and succeeds_as a rollback does", testName = "e7e11692-91a6-4f9d-ab00-a5d81e83a13a", priority = 8, enabled = false)
+    public void aMigrationThatStopsBeforeTheUsersTableSeedsNothingAndSucceedsAsARollbackDoes() {
+        throw new AssertionError("about the database's migrations, inside the server; Go's internal/auth tests prove it");
+    }
+
+    @Test(description = "A sign in is in the history with the user and the time", testName = "484ac12d-59e9-48da-8d0d-645c515d9df5", priority = 9)
+    public void aSignInIsInTheHistoryWithTheUserAndTheTime() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person person = People.in(project);
+        final @NotNull Map<String, Object> line = History.mine(person.asked()).get(0);
+        assertEquals(line.get("kind"), "signIn");
+        assertEquals(line.get("by"), History.nameOf(project, person.id()));
+        assertFalse(line.get("at").toString().isEmpty());
+    }
+
+    @Test(description = "A session says what its user holds everywhere", testName = "63740293-33e6-4379-85fc-8f7567e50178", priority = 10)
+    public void aSessionSaysWhatItsUserHoldsEverywhere() {
+        final @NotNull Person person = person();
+        assertTrue(People.signIn(person.email()).permissions().isEmpty());
+    }
+
+    @Test(description = "An unknown email gets the same answer as a known one", testName = "9b176248-d928-4618-83f6-9b07e3b87ea1", priority = 11)
+    public void anUnknownEmailGetsTheSameAnswerAsAKnownOne() {
+        final @NotNull Person person = person();
+        final @NotNull String known = askForCode(person.email(), "en").then().statusCode(202).extract().asString();
+        assertEquals(askForCode(newcomer(), "en").then().statusCode(202).extract().asString(), known);
+        refusedAs(People.finish(newcomer(), "0000"), 400, "codeWrong");
+    }
+
+    @Test(description = "The answer leaves before the code is sent so how long it takes says nothing", testName = "d16904f4-d974-4346-9680-99c7e5723b87", priority = 12)
+    public void theAnswerLeavesBeforeTheCodeIsSentSoHowLongItTakesSaysNothing() {
+        for (final @NotNull String login : List.of(person().email(), newcomer(), "05" + People.tag())) {
+            final @NotNull Response answer = askForCode(login, "en");
+            answer.then().statusCode(202);
+            assertTrue(answer.time() < 2000, login + " took " + answer.time() + " ms");
+        }
+    }
+
+    @Test(description = "A code of four digits works once", testName = "42e5660e-1c2c-444e-909e-b118463b2ae2", priority = 13)
+    public void aCodeOfFourDigitsWorksOnce() {
+        final @NotNull Person person = person();
+        final @NotNull String code = People.codeFor(person.email());
+        assertEquals(code.length(), 4);
+        People.finish(person.email(), code).then().statusCode(200);
+        refusedAs(People.finish(person.email(), code), 400, "codeWrong");
+    }
+
+    @Test(description = "A code works within15 minutes and not after", testName = "1e5be367-2ba0-4374-9c54-9199de729a75", priority = 14, enabled = false)
+    public void aCodeWorksWithin15MinutesAndNotAfter() {
+        throw new AssertionError("needs the server's clock moved 15 minutes; Go's TestR190_R6_B6_ACodeHasFiveTriesAndFifteenMinutes proves it");
+    }
+
+    @Test(description = "Five wrong codes end it so the right one is refused after them but not with a try left", testName = "ce1491b0-bc39-48fc-86a7-744dfb15cf4f", priority = 15)
+    public void fiveWrongCodesEndItSoTheRightOneIsRefusedAfterThemButNotWithATryLeft() {
+        final @NotNull Person ended = person();
+        final @NotNull String code = People.codeFor(ended.email());
+        for (int i = 0; i < 5; i++) {
+            refusedAs(People.finish(ended.email(), wrongCode(code)), 400, "codeWrong");
+        }
+        refusedAs(People.finish(ended.email(), code), 400, "codeWrong");
+        final @NotNull Person tried = person();
+        final @NotNull String kept = People.codeFor(tried.email());
+        for (int i = 0; i < 4; i++) {
+            refusedAs(People.finish(tried.email(), wrongCode(kept)), 400, "codeWrong");
+        }
+        People.finish(tried.email(), kept).then().statusCode(200);
+    }
+
+    @Test(description = "A new code ends the earlier one", testName = "7edf9b69-3c10-4d03-98fc-c813196109bd", priority = 16)
+    public void aNewCodeEndsTheEarlierOne() {
+        final @NotNull Person person = person();
+        final @NotNull String earlier = People.codeFor(person.email());
+        final @NotNull String later = People.codeFor(person.email());
+        if (!earlier.equals(later)) {
+            refusedAs(People.finish(person.email(), earlier), 400, "codeWrong");
+        }
+        People.finish(person.email(), later).then().statusCode(200);
+    }
+
+    @Test(description = "Asking again within a minute or past an emails hours and days codes is refused", testName = "794e0c6d-1f91-4fd0-a212-e132db223799", priority = 17, enabled = false)
+    public void askingAgainWithinAMinuteOrPastAnEmailsHoursAndDaysCodesIsRefused() {
+        throw new AssertionError("needs a server with its rations as they are outside Dev, which lifts them so that the tests' sign-ins never meet them; Go's TestR190_B1_OneLiveCodeAndAMinuteBetweenTwo proves it");
+    }
+
+    @Test(description = "A caller asks for five codes an hour", testName = "9e13a0b4-0b79-4a8d-a650-d928d02d4fc5", priority = 18, enabled = false)
+    public void aCallerAsksForFiveCodesAnHour() {
+        throw new AssertionError("needs a server with its rations as they are outside Dev, which lifts them so that the tests' sign-ins never meet them; Go's TestR190_B3_ACallerAsksForFiveCodesAnHour proves it");
+    }
+
+    @Test(description = "A device that asks with six logins in an hour is blocked for an hour", testName = "97997a5c-c7a6-4897-bce9-e867fe937c86", priority = 19, enabled = false)
+    public void aDeviceThatAsksWithSixLoginsInAnHourIsBlockedForAnHour() {
+        throw new AssertionError("needs a server with its rations as they are outside Dev, which lifts them so that the tests' sign-ins never meet them; Go's TestR190_B7_ADeviceThatAsksWithSixLoginsIsBlockedForAnHour proves it");
+    }
+
+    @Test(description = "Only the codes hash is kept", testName = "291b1a89-f457-4dfc-820d-f3f6bad02d3c", priority = 20, enabled = false)
+    public void onlyTheCodesHashIsKept() {
+        throw new AssertionError("about what the database keeps, inside the server; Go's internal/auth tests prove it");
+    }
+
+    @Test(description = "The email is in the language the phone asked in and arabic for any other", testName = "0b5c8555-1bd3-4561-9c89-a62661058d1d", priority = 21)
+    public void theEmailIsInTheLanguageThePhoneAskedInAndArabicForAnyOther() {
+        final @NotNull Person person = person();
+        assertEquals(Emails.subjectOf(emailAfterAsking(person.email(), person.email(), "en")), Words.of("en", "email.signInSubject"));
+        assertEquals(Emails.subjectOf(emailAfterAsking(person.email(), person.email(), "fr")), Words.of("ar", "email.signInSubject"));
+    }
+
+    @Test(description = "An emails subject and body are the translations words in the language asked with its code", testName = "2c8d84b3-3acf-488e-b33e-b620d57252d0", priority = 22)
+    public void anEmailsSubjectAndBodyAreTheTranslationsWordsInTheLanguageAskedWithItsCode() {
+        final @NotNull Person person = person();
+        final @NotNull String email = emailAfterAsking(person.email(), person.email(), "ar");
+        assertEquals(Emails.subjectOf(email), Words.of("ar", "email.signInSubject"));
+        assertTrue(email.contains(Words.of("ar", "email.signInBody").split("\\{")[0].lines().findFirst().orElseThrow()), email);
+    }
+
+    @Test(description = "Development keeps each email as a file in its folder and sends nothing", testName = "1916d3c7-fb37-4b1c-8c0a-f48554d7039e", priority = 23)
+    public void developmentKeepsEachEmailAsAFileInItsFolderAndSendsNothing() {
+        final @NotNull Person person = person();
+        final @NotNull String email = emailAfterAsking(person.email(), person.email(), "en");
+        assertTrue(email.startsWith("To: " + person.email() + "\nSubject: "), email);
+    }
+
+    @Test(description = "The code opens the account whatever the case of the emails letters", testName = "56e4976b-f2e2-4ccf-9e87-6f3b5dc3aaba", priority = 24)
+    public void theCodeOpensTheAccountWhateverTheCaseOfTheEmailsLetters() {
+        final @NotNull Person person = person();
+        for (final @NotNull String login : List.of(person.email().toUpperCase(), " " + person.email() + " ")) {
+            final @NotNull String code = Emails.codeIn(emailAfterAsking(person.email(), login, "en"));
+            People.finish(login, code).then().statusCode(200).body("userId", equalTo(person.id()));
+        }
+    }
+
+    @Test(description = "An instance set up for Google offers it and its start sends the browser to Google", testName = "87c88f9f-8902-4cdc-98e0-c6716c59636c", priority = 25)
+    public void anInstanceSetUpForGoogleOffersItAndItsStartSendsTheBrowserToGoogle() {
+        given(Api.anonymous()).get("/config").then().statusCode(200).body("googleSignIn", equalTo("1"));
+        final @NotNull Response started = googleStart("com.techdetails.redix.dev", challengeOf(VERIFIER), "ar");
+        started.then().statusCode(303);
+        final @NotNull String location = started.header("Location");
+        assertTrue(location.startsWith("https://accounts.google.com/o/oauth2/v2/auth?"), location);
+        final @NotNull Map<String, String> asked = queryOf(location);
+        assertFalse(asked.get("client_id").isEmpty());
+        assertEquals(asked.get("redirect_uri"), Api.URL + "/auth/google/callback");
+        assertEquals(asked.get("scope"), "openid email");
+        assertEquals(asked.get("code_challenge_method"), "S256");
+        assertEquals(asked.get("code_challenge").length(), 43);
+        assertNotEquals(asked.get("code_challenge"), challengeOf(VERIFIER), "Google is sent the server's own challenge, never the app's");
+        assertEquals(asked.get("hl"), "ar");
+        assertFalse(asked.get("state").isEmpty());
+    }
+
+    @Test(description = "Google's start refuses an app that is not REDIX or a challenge that is no S256 one", testName = "066d8f47-81d9-44c1-9395-c22700582f7a", priority = 26)
+    public void googlesStartRefusesAnAppThatIsNotRedixOrAChallengeThatIsNoS256One() {
+        googleStart("com.other.app", challengeOf(VERIFIER), "ar").then().statusCode(400);
+        googleStart("com.techdetails.redix.dev", "short", "ar").then().statusCode(400);
+        googleStart("com.techdetails.redix.dev", challengeOf(VERIFIER), "fr").then().statusCode(400);
+    }
+
+    @Test(description = "Google's return that no start began has nowhere to go and opens nothing", testName = "2ec708f6-e355-4182-b70a-c11fef2e9ccd", priority = 27)
+    public void googlesReturnThatNoStartBeganHasNowhereToGoAndOpensNothing() {
+        final @NotNull String page = given(Api.anonymous()).redirects().follow(false).get("/auth/google/callback?code=some-code&state=some-state")
+            .then().statusCode(200).extract().asString();
+        assertTrue(page.contains(Words.of("ar", "signIn.googleFailed")), page);
+        assertFalse(page.contains("signIn.googleOpenApp"), page);
+        assertFalse(page.contains("http-equiv"), page);
+    }
+
+    @Test(description = "A code the app was not handed opens no session", testName = "70dc8696-9070-495d-adec-7a36f6a45d81", priority = 28)
+    public void aCodeTheAppWasNotHandedOpensNoSession() {
+        refusedAs(given(Api.anonymous()).body(Map.of("code", "123456", "verifier", VERIFIER, "install", People.INSTALL)).post("/auth/google/finish"), 401, "googleFailed");
+    }
+
+    @Test(description = "A Google account signs in the account holding its verified email", testName = "89345b41-c05f-4d6c-a3b7-a2b88a5cd14c", priority = 29, enabled = false)
+    public void aGoogleAccountSignsInTheAccountHoldingItsVerifiedEmail() {
+        throw new AssertionError("needs a real Google account on Google's own page; Go's internal/auth tests prove it against a fake Google (TestR188_R1_AGoogleAccountSignsInTheAccountHoldingItsEmail)");
+    }
+
+    @Test(description = "A hand-off code opens once and only with the verifier the app began with", testName = "6c5a417d-8e5f-4e14-adb7-db70f6b67cb1", priority = 30, enabled = false)
+    public void aHandOffCodeOpensOnceAndOnlyWithTheVerifierTheAppBeganWith() {
+        throw new AssertionError("needs a real Google account on Google's own page; Go's internal/auth tests prove it against a fake Google (TestR188_R8_TheHandOffCodeOpensOnceAndOnlyForTheAppThatBegan)");
+    }
+
+    @Test(description = "A code serves once even when requests carry it at the same moment", testName = "95206271-4669-40de-9d69-f8fd4ae82e55", priority = 31)
+    public void aCodeServesOnceEvenWhenRequestsCarryItAtTheSameMoment() throws Exception {
+        final @NotNull Person person = person();
+        final @NotNull String code = People.codeFor(person.email());
+        final @NotNull CountDownLatch ready = new CountDownLatch(1);
+        final @NotNull List<Future<Integer>> answers = new ArrayList<>();
+        try (final @NotNull ExecutorService five = Executors.newFixedThreadPool(5)) {
+            for (int i = 0; i < 5; i++) {
+                answers.add(five.submit(() -> {
+                    ready.await();
+                    return People.finish(person.email(), code).statusCode();
+                }));
+            }
+            ready.countDown();
+            int opened = 0;
+            for (final @NotNull Future<Integer> answer : answers) {
+                opened += answer.get() == 200 ? 1 : 0;
+            }
+            assertEquals(opened, 1, "sessions from one code");
+        }
+    }
+
+    @Test(description = "The first user is the admin from configuration who approves projects", testName = "6025b888-ab17-4ba3-9db4-f025e10370b1", priority = 32)
+    public void theFirstUserIsTheAdminFromConfigurationWhoApprovesProjects() {
+        final @NotNull Session admin = People.admin();
+        assertTrue(admin.permissions().contains("approveProjects"), "the admin holds " + admin.permissions());
+    }
+
+    @Test(description = "No other route signs anyone in", testName = "de8a5cb4-73b7-4369-80c4-179ebfe7a4da", priority = 33)
+    public void noOtherRouteSignsAnyoneIn() {
+        final @NotNull Person person = person();
+        for (final @NotNull String path : List.of("/auth/sign-in", "/auth/forgot-password", "/auth/reset-with-code", "/auth/change-password", "/users/" + person.id() + "/reset-password",
+                "/projects/register")) {
+            given(person.asked()).body(Map.of("username", person.email(), "password", "Redix-passw0rd-1")).post(path).then().statusCode(anyOf(equalTo(404), equalTo(405)));
+        }
+    }
+
+    @Test(description = "A wrong code opens nothing", testName = "20a467ea-4470-4d97-8367-d855eb242aaf", priority = 34)
+    public void aWrongCodeOpensNothing() {
+        final @NotNull Person person = person();
+        final @NotNull String code = People.codeFor(person.email());
+        refusedAs(People.finish(person.email(), wrongCode(code)), 400, "codeWrong");
+        refusedAs(People.finish(person.email(), ""), 400, "codeWrong");
+        People.finish(person.email(), code).then().statusCode(200);
+    }
+
+    @Test(description = "An email no account holds becomes one as its code is typed and never before", testName = "05dfabe9-c351-487a-bcd4-aee116d658cb", priority = 35)
+    public void anEmailNoAccountHoldsBecomesOneAsItsCodeIsTypedAndNeverBefore() {
+        final @NotNull String email = newcomer();
+        final @NotNull String code = People.codeFor(email);
+        final @NotNull Session session = People.finish(email, code).then().statusCode(200).extract().as(Session.class);
+        assertEquals(session.email(), email);
+        given(Api.as(session.accessToken())).get("/projects").then().statusCode(200).body("size()", equalTo(0));
+    }
+
+    @Test(description = "A code of one email opens no other", testName = "55e74d95-4475-421b-91a7-c333d0d0a953", priority = 36)
+    public void aCodeOfOneEmailOpensNoOther() {
+        final @NotNull Person person = person();
+        final @NotNull Person other = person();
+        final @NotNull String code = People.codeFor(person.email());
+        final @NotNull String theirs = People.codeFor(other.email());
+        if (!code.equals(theirs)) {
+            refusedAs(People.finish(other.email(), code), 400, "codeWrong");
+        }
+        People.finish(other.email(), theirs).then().statusCode(200);
+    }
+
+    @Test(description = "A mobile signs in once its account keeps it and its code goes to the email", testName = "bd38ae4b-51a0-4f91-b10c-13257b2ec43b", priority = 37)
+    public void aMobileSignsInOnceItsAccountKeepsItAndItsCodeGoesToTheEmail() {
+        final @NotNull Person person = person();
+        final @NotNull String mobile = "05" + People.tag();
+        given(person.asked()).body(Map.of("displayName", "Person", "mobile", mobile)).put("/me").then().statusCode(204);
+        final @NotNull String code = Emails.codeIn(emailAfterAsking(person.email(), mobile, "en"));
+        People.finish(mobile, code).then().statusCode(200).body("userId", equalTo(person.id())).body("mobile", equalTo(mobile));
+    }
+
+    @Test(description = "A mobile no account holds gets no code and makes no account", testName = "6f77e33c-a7be-4a69-afb2-c3838b7a274f", priority = 38)
+    public void aMobileNoAccountHoldsGetsNoCodeAndMakesNoAccount() {
+        final @NotNull String mobile = "05" + People.tag();
+        final int before = Emails.total();
+        askForCode(mobile, "en").then().statusCode(202);
+        Emails.settle();
+        assertEquals(Emails.total(), before, "a mobile no account holds is sent nothing");
+        refusedAs(People.finish(mobile, "0000"), 400, "codeWrong");
+    }
+
+    @Test(description = "Only an email or a mobile asks for a code", testName = "73cade4a-d4c9-415b-a994-fe5d29efc8b8", priority = 39)
+    public void onlyAnEmailOrAMobileAsksForACode() {
+        for (final @NotNull String login : List.of("", " ", "muteb", "no-at-sign.redix.test", "05-12", "two@@redix.test")) {
+            refusedAs(askForCode(login, "en"), 400, "invalidLogin");
+        }
+    }
+
+    @Test(description = "An email Google proved that no account holds makes its account", testName = "e74ecb12-1a64-4df9-9dc2-c7338ad795ac", priority = 40, enabled = false)
+    public void anEmailGoogleProvedThatNoAccountHoldsMakesItsAccount() {
+        throw new AssertionError("needs a real Google account on Google's own page; Go's TestR190_R20_AnEmailGoogleProvedMakesItsAccount proves it against a fake Google");
+    }
+}

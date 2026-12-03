@@ -5,15 +5,13 @@ package redix.model.auth;
 
 import java.util.List;
 
-/** What signing in, refreshing the session and changing the password answer: the API's auth.session, one record for the three (findings row 272). */
+/** What signing in and refreshing the session answer: the API's auth.session, one record for both (findings row 272). */
 public record Session(
         String accessToken,
 
         String accessTokenExpiresAt,
 
         String refreshToken,
-
-        Boolean mustChangePassword,
 
         List<String> permissions,
 
@@ -23,9 +21,9 @@ public record Session(
 
         String userId,
 
-        String username,
-
         String displayName,
 
-        String email) {
+        String email,
+
+        String mobile) {
 }
