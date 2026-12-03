@@ -46,8 +46,7 @@ public final class People {
     }
 
     /**
-     * What ticking tables for userId in projectId, when seen, or unticking them answers the admin, all in one request (findings row 280): a partner's
-     * table is the partner, so this is also who sees which partner (redix-api #184).
+     * What ticking tables for userId in projectId, when seen, or unticking them answers the admin, all in one request (findings row 280).
      */
     public static @NotNull Response seeTables(final @NotNull String projectId, final @NotNull String userId, final boolean seen, final @NotNull String... tableIds) {
         return given(Api.asAdmin()).body(Map.of("seen", seen, "tableIds", List.of(tableIds))).post("/projects/" + projectId + "/users/" + userId + "/tables");

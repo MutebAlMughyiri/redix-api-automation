@@ -33,7 +33,7 @@ import static org.testng.Assert.assertTrue;
 
 public class RecordAPurchaseExpenseTest {
     private static @NotNull Map<String, Object> purchase(final @NotNull String projectId) {
-        return Entries.purchaseOf(projectId, Structure.itemId(projectId, Structure.PURCHASES));
+        return Entries.purchaseOf(projectId, Structure.itemId(projectId, Structure.ITEM));
     }
 
     private static @NotNull Map<String, Object> columns(final @NotNull Map<String, Object> body) {
@@ -86,7 +86,7 @@ public class RecordAPurchaseExpenseTest {
         body.putAll(Map.of("supplierId", supplier, "submit", true));
         final @NotNull String id = record(project, body).then().statusCode(201).body("status", equalTo("pendingApproval")).body("amount", equalTo(200)).extract().path("id");
         final @NotNull JsonPath entry = read(project, id);
-        assertEquals(entry.getString("expense.itemId"), body.get("itemId"));
+        assertEquals(entry.getString("itemId"), body.get("itemId"));
         assertEquals(entry.getString("entry.supplierId"), supplier);
         assertEquals(entry.getString("entry.paymentMethodId"), body.get("paymentMethodId"));
         assertEquals(entry.getString("entry.accountId"), body.get("accountId"));
@@ -125,7 +125,7 @@ public class RecordAPurchaseExpenseTest {
     @Test(description = "A contracts table is refused a column of its items purchases", testName = "ef836b23-a9df-45fd-b88c-83661ccfb3cc", priority = 5)
     public void aContractsTableIsRefusedAColumnOfItsItemsPurchases() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String item = Structure.itemId(project, Structure.BOTH);
+        final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
         final @NotNull String price = Structure.key(project, Structure.PURCHASES_SET, "سعر الحبة");
         final @NotNull Map<String, Object> body = Entries.paymentOf(project, item, Contracts.add(project, item, "Contractor Co"), 3000);
         body.put("columnValues", Map.of(price, "100"));
@@ -250,14 +250,14 @@ public class RecordAPurchaseExpenseTest {
     public void anItemThatTakesNoPurchasesOrIsDisabledOrOfAnotherProjectIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> payments = purchase(project);
-        payments.put("itemId", Structure.itemId(project, Structure.CONTRACTOR_PAYMENTS));
+        payments.put("itemId", Structure.itemId(project, Structure.EMPTY_ITEM));
         refusedAs(record(project, payments), 400, "unknownTable");
         final @NotNull Map<String, Object> disabled = purchase(project);
         given(Api.asAdmin()).post("/projects/" + project + "/items/" + disabled.get("itemId") + "/disable").then().statusCode(200);
         refusedAs(record(project, disabled), 400, "unknownTable");
         final @NotNull String other = Projects.approved();
         final @NotNull Map<String, Object> theirs = purchase(Projects.approved());
-        final @NotNull Map<String, Object> body = Entries.purchaseOf(other, Structure.itemId(other, Structure.BOTH));
+        final @NotNull Map<String, Object> body = Entries.purchaseOf(other, Structure.itemId(other, Structure.OTHER_ITEM));
         body.putAll(Map.of("itemId", theirs.get("itemId"), "tableId", theirs.get("tableId")));
         refusedAs(record(other, body), 400, "unknownTable");
     }
@@ -280,7 +280,7 @@ public class RecordAPurchaseExpenseTest {
         final @NotNull Map<String, Object> sameSet = Entries.purchaseOf(project, Structure.itemId(project, "الخرسانة"));
         sameSet.put("submit", true);
         refusedOver(record(project, sameSet), "requiredColumnMissing", key);
-        final @NotNull String item = Structure.itemId(project, Structure.CONTRACTOR_PAYMENTS);
+        final @NotNull String item = Structure.itemId(project, Structure.EMPTY_ITEM);
         final @NotNull Map<String, Object> payment = Entries.paymentOf(project, item, Contracts.add(project, item, "Contractor Co"), 3000);
         payment.put("submit", true);
         record(project, payment).then().statusCode(201);

@@ -29,7 +29,7 @@ import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
 
 public class PermissionsTest {
-    /** Every permission someone may hold in a project, in the order the API lists them; SeeAllCapital and SeeChosenCapital exclude each other. */
+    /** Every permission someone may hold in a project, in the order the API lists them. */
     private static final @NotNull List<String> IN_A_PROJECT = List.of("manageUsers", "readProject", "manageProject",
             "manageStructure", "manageSettings", "addSupplier", "chargeAnyAccount", "recordEntries", "manageAnyEntry", "deleteEntries", "removeApprovedEntries",
             "attachFiles", "approveEntries", "moveMoney", "seeReports", "generateReports", "seeProjectHistory", "manageProjectFiles");

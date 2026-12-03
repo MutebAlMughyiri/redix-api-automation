@@ -27,17 +27,17 @@ public final class Projects {
      *  (redix-api #193 R12). */
     public static final @NotNull List<String> PAYMENT_METHODS = List.of("شبكة", "تحويل", "كاش");
 
-    /** A project the admin made and approved, with one unit, its partners, the tables of projectfiles/tables.json and PAYMENT_METHODS; the admin manages it. */
-    public static @NotNull String approved(final @NotNull String... partners) {
-        final @NotNull String id = started(partners);
+    /** A project the admin made and approved, with one unit, the tables of projectfiles/tables.json and PAYMENT_METHODS; the admin manages it. */
+    public static @NotNull String approved() {
+        final @NotNull String id = started();
         Structure.importTables(id, Api.asAdmin());
         givePaymentMethods(id, Api::asAdmin);
         return id;
     }
 
-    /** A project the admin made and approved, holding its partners and what a new project does: رأس المال alone (redix-api #193 R12). */
-    public static @NotNull String started(final @NotNull String... partners) {
-        final @NotNull String id = start(Api.asAdmin(), start(name(), List.of("A1")).partners(List.of(partners)).build()).then().statusCode(201).extract().as(View.class).id();
+    /** A project the admin made and approved, holding what a new project does: a column set and a list of movements, and no item (redix-api #193 R34, D31). */
+    public static @NotNull String started() {
+        final @NotNull String id = start(Api.asAdmin(), start(name(), List.of("A1")).build()).then().statusCode(201).extract().as(View.class).id();
         given(Api.asAdmin()).post("/projects/" + id + "/approve").then().statusCode(200);
         return id;
     }
@@ -67,7 +67,7 @@ public final class Projects {
 
     /** A project as someone starts it, named name with units, its start today. */
     public static @NotNull Start.StartBuilder start(final @NotNull String name, final @NotNull List<String> units) {
-        return Start.builder().name(name).startDate(LocalDate.now().toString()).units(units).description("").partners(List.of());
+        return Start.builder().name(name).startDate(LocalDate.now().toString()).units(units).description("");
     }
 
     /** Starts a project as asked, whatever the API answers. */

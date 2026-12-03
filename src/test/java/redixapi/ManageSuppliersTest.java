@@ -68,14 +68,14 @@ public class ManageSuppliersTest {
     @Test(description = "Finance adds a supplier with all its details", testName = "a8d4b80a-f035-45c6-949b-0b900b1d685d", priority = 1)
     public void financeAddsASupplierWithAllItsDetails() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String item = Structure.itemId(project, Structure.PURCHASES);
+        final @NotNull String item = Structure.itemId(project, Structure.ITEM);
         final @NotNull String id = add(project, Map.of("name", "  Cement Co  ", "vatNumber", "300000000000003", "mobile", "+966512345678", "defaultItemId", item)).then()
                 .statusCode(201).body("name", equalTo("Cement Co")).extract().path("id");
         final @NotNull JsonPath kept = one(project, id);
         assertEquals(kept.getString("vatNumber"), "300000000000003");
         assertEquals(kept.getString("mobile"), "+966512345678");
         assertEquals(kept.getString("defaultItemId"), item);
-        assertEquals(kept.getString("defaultItemName"), Structure.PURCHASES);
+        assertEquals(kept.getString("defaultItemName"), Structure.ITEM);
         assertEquals(kept.getString("status"), "approved");
     }
 
@@ -148,7 +148,7 @@ public class ManageSuppliersTest {
     @Test(description = "An edit can take the default item and the VAT number away", testName = "27140631-fa69-47ed-b5b2-7be5b4062aa2", priority = 12)
     public void anEditCanTakeTheDefaultItemAndTheVatNumberAway() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String id = added(project, Map.of("name", "Cement Co", "vatNumber", "300000000000003", "defaultItemId", Structure.itemId(project, Structure.PURCHASES)));
+        final @NotNull String id = added(project, Map.of("name", "Cement Co", "vatNumber", "300000000000003", "defaultItemId", Structure.itemId(project, Structure.ITEM)));
         edit(project, id, supplier("Cement Co", "")).then().statusCode(200);
         assertEquals(one(project, id).getString("vatNumber"), "");
         assertEquals(one(project, id).getString("defaultItemId"), "");
@@ -182,7 +182,7 @@ public class ManageSuppliersTest {
     @Test(description = "A default item must be in the project", testName = "4783a9e4-e57e-46ae-b14d-2a7d9fa5fa8d", priority = 16)
     public void aDefaultItemMustBeInTheProject() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String theirs = Structure.itemId(Projects.approved(), Structure.PURCHASES);
+        final @NotNull String theirs = Structure.itemId(Projects.approved(), Structure.ITEM);
         refusedAs(add(project, Map.of("name", "Cement Co", "defaultItemId", theirs)), 400, "unknownItem");
         refusedAs(edit(project, added(project, supplier("Steel Co", "")), Map.of("name", "Steel Co", "defaultItemId", theirs)), 400, "unknownItem");
     }

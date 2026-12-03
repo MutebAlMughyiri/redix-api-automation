@@ -29,13 +29,13 @@ import static org.testng.Assert.assertTrue;
 
 public class RecordAContractorPaymentTest {
     private static @NotNull String item(final @NotNull String projectId) {
-        return Structure.itemId(projectId, Structure.CONTRACTOR_PAYMENTS);
+        return Structure.itemId(projectId, Structure.EMPTY_ITEM);
     }
 
-    /** A contract of value on the template's item of contractor payments, or an open one for a value of 0. */
+    /** A contract of value on an item, or an open one for a value of 0. */
     private static @NotNull String contract(final @NotNull String projectId, final @NotNull String itemId, final int value) {
         final @NotNull String supplier = Suppliers.add(projectId, "Contractor " + UUID.randomUUID().toString().substring(0, 6));
-        given(Api.asAdmin()).body(Map.of("itemId", itemId, "supplierId", supplier, "value", value, "isOpenValue", value == 0)).post("/projects/" + projectId + "/contracts").then()
+        given(Api.asAdmin()).body(Map.of("itemId", itemId, "supplierId", supplier, "setId", Structure.setId(projectId, Structure.PAYMENTS_SET), "value", value, "isOpenValue", value == 0)).post("/projects/" + projectId + "/contracts").then()
                 .statusCode(200);
         return given(Api.asAdmin()).get("/projects/" + projectId + "/contracts").then().statusCode(200).extract().path("find { it.supplierId == '" + supplier + "' }.id");
     }
@@ -70,31 +70,27 @@ public class RecordAContractorPaymentTest {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/reports/items/" + itemId).then().statusCode(200).extract().jsonPath().getDouble("total");
     }
 
-    private static @NotNull String generalSubgroupOf(final @NotNull String projectId, final @NotNull String itemId) {
-        return Structure.of(projectId).getString("collectMany { it.items }.find { it.id == '" + itemId + "' }.subgroups.find { it.name == '' }.id");
-    }
-
     private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
         answer.then().statusCode(status).body("code", equalTo(code));
     }
 
-    @Test(description = "A payment goes under its items general subgroup even when the item has named ones", testName = "e0f45690-43cc-4a7a-aa66-881d9d64b7f6", priority = 1)
-    public void aPaymentGoesUnderItsItemsGeneralSubgroupEvenWhenTheItemHasNamedOnes() {
+    @Test(description = "A payment goes into its contracts table even when the item has others", testName = "e0f45690-43cc-4a7a-aa66-881d9d64b7f6", priority = 1)
+    public void aPaymentGoesIntoItsContractsTableEvenWhenTheItemHasOthers() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String item = Structure.itemId(project, Structure.BOTH);
-        Structure.addSubgroup(project, item, "Villa 1");
-        final @NotNull String payment = record(project, Entries.paymentOf(project, item, contract(project, item, 10000), 1000)).then().statusCode(201).extract().path("id");
-        assertEquals(read(project, payment).getString("expense.subgroupId"), generalSubgroupOf(project, item));
+        final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
+        Structure.addTable(project, item, "Villa 1");
+        final @NotNull String contract = contract(project, item, 10000);
+        final @NotNull String payment = record(project, Entries.paymentOf(project, item, contract, 1000)).then().statusCode(201).extract().path("id");
+        assertEquals(read(project, payment).getString("tableId"), contract);
     }
 
-    @Test(description = "The payment takes its item and unit from the contract in the items general subgroup", testName = "022c0c7f-771f-46b8-b4ee-fff0b7235f97", priority = 2)
-    public void thePaymentTakesItsItemAndUnitFromTheContractInTheItemsGeneralSubgroup() {
+    @Test(description = "The payment takes its item from the contract", testName = "022c0c7f-771f-46b8-b4ee-fff0b7235f97", priority = 2)
+    public void thePaymentTakesItsItemFromTheContract() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 10000);
         final @NotNull JsonPath entry = read(project, record(project, Entries.paymentOf(project, item(project), contract, 1000)).then().statusCode(201).extract().path("id"));
-        assertEquals(entry.getString("expense.itemId"), item(project));
-        assertEquals(entry.getString("contractorPayment.contractId"), contract);
-        assertEquals(entry.getString("expense.subgroupId"), generalSubgroupOf(project, item(project)));
+        assertEquals(entry.getString("itemId"), item(project));
+        assertEquals(entry.getString("tableId"), contract);
     }
 
     @Test(description = "The payments of A34000 contract leave its remaining and one more overruns it with an alert and is saved", testName = "15ef742f-c0dd-4813-a350-465eba9fb80f", priority = 3)
@@ -249,7 +245,7 @@ public class RecordAContractorPaymentTest {
     @Test(description = "What only a purchase holds is never asked of a payment", testName = "baa865a7-3560-4611-8176-925308194c57", priority = 17)
     public void whatOnlyAPurchaseHoldsIsNeverAskedOfAPayment() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String item = Structure.itemId(project, Structure.BOTH);
+        final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
         Structure.addColumn(project, Structure.PURCHASES_SET, "Truck number", "text", true);
         final @NotNull Map<String, Object> body = Entries.paymentOf(project, item, contract(project, item, 10000), 1000);
         body.put("submit", true);

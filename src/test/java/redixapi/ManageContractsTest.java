@@ -32,10 +32,10 @@ public class ManageContractsTest {
         return "/projects/" + projectId + "/contracts";
     }
 
-    /** A contract's terms and parties: a value of 10,000 on the template's item of contractor payments, with a new contractor. */
+    /** A contract's terms and parties: a value of 10,000 on an item of expenses, with a new contractor. */
     private static @NotNull Map<String, Object> terms(final @NotNull String projectId) {
         return new HashMap<>(Map.of("supplierId", Suppliers.add(projectId, "Contractor " + UUID.randomUUID().toString().substring(0, 6)), "itemId",
-                Structure.itemId(projectId, Structure.CONTRACTOR_PAYMENTS), "value", 10000, "isOpenValue", false));
+                Structure.itemId(projectId, Structure.EMPTY_ITEM), "setId", Structure.setId(projectId, Structure.PAYMENTS_SET), "value", 10000, "isOpenValue", false));
     }
 
     private static @NotNull Response add(final @NotNull String projectId, final @NotNull Map<String, Object> body) {
@@ -48,7 +48,9 @@ public class ManageContractsTest {
     }
 
     private static @NotNull Response amend(final @NotNull String projectId, final @NotNull String contractId, final @NotNull Map<String, Object> body) {
-        return given(Api.asAdmin()).body(body).put(contracts(projectId) + "/" + contractId);
+        final @NotNull Map<String, Object> asked = new HashMap<>(body);
+        asked.putIfAbsent("setId", Structure.setId(projectId, Structure.PAYMENTS_SET));
+        return given(Api.asAdmin()).body(asked).put(contracts(projectId) + "/" + contractId);
     }
 
     private static @NotNull JsonPath listed(final @NotNull String projectId) {
@@ -60,7 +62,7 @@ public class ManageContractsTest {
     }
 
     private static void paid(final @NotNull String projectId, final @NotNull String contractId, final int amount, final boolean outside) {
-        final @NotNull String entry = Entries.payment(projectId, Structure.itemId(projectId, Structure.CONTRACTOR_PAYMENTS), contractId, amount, outside);
+        final @NotNull String entry = Entries.payment(projectId, Structure.itemId(projectId, Structure.EMPTY_ITEM), contractId, amount, outside);
         Entries.submit(projectId, entry);
         Entries.approve(projectId, entry);
     }
@@ -75,7 +77,7 @@ public class ManageContractsTest {
         final @NotNull Map<String, Object> body = terms(project);
         body.putAll(Map.of("unitPrice", 250, "quantity", 40, "notes", "Excavation of the plot"));
         final @NotNull JsonPath contract = one(project, added(project, body));
-        assertEquals(contract.getString("itemName"), Structure.CONTRACTOR_PAYMENTS);
+        assertEquals(contract.getString("itemName"), Structure.EMPTY_ITEM);
         assertTrue(contract.getString("supplierName").startsWith("Contractor "));
         assertEquals(contract.getDouble("value"), 10000.0);
         assertEquals(contract.getDouble("unitPrice"), 250.0);
@@ -184,20 +186,20 @@ public class ManageContractsTest {
         refusedAs(add(project, disabled), 400, "unknownSupplier");
     }
 
-    @Test(description = "The item takes contractor payments", testName = "438b80e1-f487-4311-8f46-9d22f408198b", priority = 11)
-    public void theItemTakesContractorPayments() {
+    @Test(description = "An item of expenses takes contracts and one of revenue takes none", testName = "438b80e1-f487-4311-8f46-9d22f408198b", priority = 11)
+    public void anItemOfExpensesTakesContractsAndOneOfRevenueTakesNone() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
-        body.put("itemId", Structure.itemId(project, Structure.PURCHASES));
+        body.put("itemId", Structure.itemId(project, Structure.SALE));
         refusedAs(add(project, body), 400, "itemNotOffered");
-        body.put("itemId", Structure.itemId(project, Structure.BOTH));
+        body.put("itemId", Structure.itemId(project, Structure.ITEM));
         add(project, body).then().statusCode(200);
     }
 
     @Test(description = "A disabled item takes no new contract", testName = "ee7b6532-78fb-4abd-9b41-8aadce525e6f", priority = 12)
     public void aDisabledItemTakesNoNewContract() {
         final @NotNull String project = Projects.approved();
-        given(Api.asAdmin()).post("/projects/" + project + "/items/" + Structure.itemId(project, Structure.CONTRACTOR_PAYMENTS) + "/disable").then().statusCode(200);
+        given(Api.asAdmin()).post("/projects/" + project + "/items/" + Structure.itemId(project, Structure.EMPTY_ITEM) + "/disable").then().statusCode(200);
         refusedAs(add(project, terms(project)), 400, "itemNotOffered");
     }
 
@@ -246,7 +248,7 @@ public class ManageContractsTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = added(project, terms(project));
         final @NotNull String contractor = Suppliers.add(project, "New Contractor");
-        final @NotNull String item = Structure.itemId(project, Structure.BOTH);
+        final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
         amend(project, contract, Map.of("value", 10000, "isOpenValue", false, "supplierId", contractor, "itemId", item)).then().statusCode(200);
         assertEquals(one(project, contract).getString("supplierId"), contractor);
         assertEquals(one(project, contract).getString("itemId"), item);
@@ -258,7 +260,7 @@ public class ManageContractsTest {
         final @NotNull String contract = added(project, terms(project));
         refusedAs(amend(project, contract, Map.of("value", 10000, "isOpenValue", false, "supplierId", Suppliers.add(Projects.approved(), "Elsewhere Co"))), 400,
                 "unknownSupplier");
-        refusedAs(amend(project, contract, Map.of("value", 10000, "isOpenValue", false, "itemId", Structure.itemId(project, Structure.PURCHASES))), 400, "itemNotOffered");
+        refusedAs(amend(project, contract, Map.of("value", 10000, "isOpenValue", false, "itemId", Structure.itemId(project, Structure.SALE))), 400, "itemNotOffered");
     }
 
     @Test(description = "A contract with any payment keeps its parties and changes nothing", testName = "b7fe778b-d7ea-4f35-b985-4d0d293117e0", priority = 19)
@@ -266,7 +268,7 @@ public class ManageContractsTest {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
         final @NotNull String contract = added(project, body);
-        Entries.payment(project, Structure.itemId(project, Structure.CONTRACTOR_PAYMENTS), contract, 1000, false);
+        Entries.payment(project, Structure.itemId(project, Structure.EMPTY_ITEM), contract, 1000, false);
         assertTrue(one(project, contract).getBoolean("hasPayments"));
         refusedAs(amend(project, contract, Map.of("value", 20000, "isOpenValue", false, "supplierId", Suppliers.add(project, "New Contractor"))), 409, "contractHasPayments");
         assertEquals(one(project, contract).getString("supplierId"), body.get("supplierId"));
@@ -334,7 +336,7 @@ public class ManageContractsTest {
         given(Api.asAdmin()).post(contracts(project) + "/" + theirs + "/disable").then().statusCode(404);
     }
 
-    @Test(description = "A finished project refuses every change and stays readable", testName = "f46b4498-8370-4b1d-9dfd-154135aaf5ba", priority = 27)
+    @Test(description = "A finished project refuses every change and stays readable", testName = "f46b4498-8370-4b1d-9dfd-154135aaf5ba", priority = 26)
     public void aFinishedProjectRefusesEveryChangeAndStaysReadable() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = added(project, terms(project));
@@ -346,18 +348,18 @@ public class ManageContractsTest {
         assertEquals(listed(project).getList("id"), List.of(contract));
     }
 
-    @Test(description = "A contract answers what remains once its waiting payments are approved", testName = "f77e52e6-7e46-47cd-83ea-e8e7875dd207", priority = 28)
+    @Test(description = "A contract answers what remains once its waiting payments are approved", testName = "f77e52e6-7e46-47cd-83ea-e8e7875dd207", priority = 27)
     public void aContractAnswersWhatRemainsOnceItsWaitingPaymentsAreApproved() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = added(project, terms(project));
         paid(project, contract, 3000, false);
-        Entries.submit(project, Entries.payment(project, Structure.itemId(project, Structure.CONTRACTOR_PAYMENTS), contract, 1500, false));
+        Entries.submit(project, Entries.payment(project, Structure.itemId(project, Structure.EMPTY_ITEM), contract, 1500, false));
         final @NotNull JsonPath counted = one(project, contract);
         assertEquals(counted.getDouble("pending"), 1500.0);
         assertEquals(counted.getDouble("remainingAfterApproval"), 5500.0);
     }
 
-    @Test(description = "A contract answers the word of how it stands", testName = "f8550576-f527-4fbb-a52d-e1c30ccc7b37", priority = 29)
+    @Test(description = "A contract answers the word of how it stands", testName = "f8550576-f527-4fbb-a52d-e1c30ccc7b37", priority = 28)
     public void aContractAnswersTheWordOfHowItStands() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = added(project, terms(project));

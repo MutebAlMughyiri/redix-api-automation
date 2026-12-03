@@ -45,13 +45,13 @@ public class AttachASharedFileToARecordedEntryTest {
     }
 
     private static @NotNull String purchaseWith(final @NotNull String projectId, final @NotNull Map<String, Object> changes) {
-        final @NotNull Map<String, Object> body = Entries.purchaseOf(projectId, Structure.itemId(projectId, Structure.PURCHASES));
+        final @NotNull Map<String, Object> body = Entries.purchaseOf(projectId, Structure.itemId(projectId, Structure.ITEM));
         body.putAll(changes);
         return Entries.record(Api.asAdmin(), projectId, body).then().statusCode(201).extract().path("id");
     }
 
     private static @NotNull String payment(final @NotNull String projectId) {
-        final @NotNull String item = Structure.itemId(projectId, Structure.CONTRACTOR_PAYMENTS);
+        final @NotNull String item = Structure.itemId(projectId, Structure.EMPTY_ITEM);
         return Entries.payment(projectId, item, Contracts.add(projectId, item, "Contractor " + System.nanoTime()), 1000, false);
     }
 

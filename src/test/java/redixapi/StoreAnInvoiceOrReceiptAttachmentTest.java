@@ -56,8 +56,8 @@ public class StoreAnInvoiceOrReceiptAttachmentTest {
     }
 
     private static @NotNull Map<String, Object> contract(final @NotNull String projectId, final @NotNull List<String> attachmentIds) {
-        return new HashMap<>(Map.of("supplierId", Suppliers.add(projectId, "Contractor " + System.nanoTime()), "itemId", Structure.itemId(projectId, Structure.CONTRACTOR_PAYMENTS),
-                "value", 10000, "isOpenValue", false, "attachmentIds", attachmentIds));
+        return new HashMap<>(Map.of("supplierId", Suppliers.add(projectId, "Contractor " + System.nanoTime()), "itemId", Structure.itemId(projectId, Structure.EMPTY_ITEM),
+                "setId", Structure.setId(projectId, Structure.PAYMENTS_SET), "value", 10000, "isOpenValue", false, "attachmentIds", attachmentIds));
     }
 
     private static @NotNull JsonPath contracts(final @NotNull String projectId) {

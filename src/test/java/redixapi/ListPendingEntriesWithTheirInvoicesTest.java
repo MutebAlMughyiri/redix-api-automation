@@ -34,7 +34,7 @@ public class ListPendingEntriesWithTheirInvoicesTest {
     public void theInboxIsOldestFirstWithTheFileWhenThereIsOne() {
         final @NotNull String project = Projects.approved();
         final @NotNull String first = Entries.waiting(project);
-        final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.PURCHASES));
+        final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM));
         final @NotNull String file = Files.upload(Api.asAdmin(), "/projects/" + project + "/attachments", "invoice.png", Files.png(2048), "image/png").then().statusCode(201)
                 .extract().path("id");
         body.putAll(Map.of("attachmentId", file, "submit", true));

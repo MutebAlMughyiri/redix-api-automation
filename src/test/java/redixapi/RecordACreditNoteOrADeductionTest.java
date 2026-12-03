@@ -23,7 +23,7 @@ import static org.testng.Assert.assertEquals;
 public class RecordACreditNoteOrADeductionTest {
     /** A purchase into the template's item of purchases, typed as amount with the entry type named choice, شراء or مرتجع, or none for "". */
     private static @NotNull Map<String, Object> typed(final @NotNull String projectId, final int amount, final @NotNull String choice) {
-        final @NotNull String item = Structure.itemId(projectId, Structure.PURCHASES);
+        final @NotNull String item = Structure.itemId(projectId, Structure.ITEM);
         final @NotNull Map<String, Object> body = Entries.purchaseOf(projectId, item);
         body.putAll(Map.of("amount", amount, "columnValues", choice.isEmpty() ? Map.of() : Structure.chosen(projectId, Structure.PURCHASES_SET, Structure.ENTRY_TYPE, choice)));
         return body;
@@ -41,7 +41,7 @@ public class RecordACreditNoteOrADeductionTest {
     }
 
     private static double itemTotal(final @NotNull String projectId) {
-        return given(Api.asAdmin()).get("/projects/" + projectId + "/reports/items/" + Structure.itemId(projectId, Structure.PURCHASES)).then().statusCode(200).extract()
+        return given(Api.asAdmin()).get("/projects/" + projectId + "/reports/items/" + Structure.itemId(projectId, Structure.ITEM)).then().statusCode(200).extract()
                 .jsonPath().getDouble("total");
     }
 

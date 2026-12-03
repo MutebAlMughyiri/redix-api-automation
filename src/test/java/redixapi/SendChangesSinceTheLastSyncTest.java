@@ -24,7 +24,7 @@ import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertTrue;
 
 public class SendChangesSinceTheLastSyncTest {
-    private static final @NotNull List<String> LISTS = List.of("/categories/offered?itemType=purchases", "/categories/offered?itemType=contractorPayments", "/entry-tables",
+    private static final @NotNull List<String> LISTS = List.of("/categories/offered?itemType=expenses", "/entry-tables",
             "/suppliers", "/suppliers/search?text=", "/contracts", "/accounts", "/accounts/offered", "/payment-methods", "/payment-methods/offered", "/entries/mine");
 
     private static @NotNull JsonPath sync(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String since) {
@@ -70,10 +70,10 @@ public class SendChangesSinceTheLastSyncTest {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = People.in(project, "recordEntries");
         final @NotNull String stamp = sync(field.asked(), project, "").getString("stamp");
-        Structure.addItem(Api.asAdmin(), project, Structure.categoryId(project, "الإشراف"), "Safety", "purchases").then().statusCode(201);
+        Structure.addItem(Api.asAdmin(), project, Structure.categoryId(project, "الإشراف"), "Safety", "expenses").then().statusCode(201);
         final @NotNull JsonPath next = sync(field.asked(), project, stamp);
         assertNotEquals(next.getString("stamp"), stamp);
-        assertTrue(list(next, "/projects/" + project + "/categories/offered?itemType=purchases").contains("Safety"));
+        assertTrue(list(next, "/projects/" + project + "/categories/offered?itemType=expenses").contains("Safety"));
         assertTrue(list(next, "/projects/" + project + "/entry-tables").contains("Safety"));
     }
 
@@ -81,10 +81,10 @@ public class SendChangesSinceTheLastSyncTest {
     public void aRowThatLeftAListChangesTheStampToo() {
         final @NotNull String project = Projects.approved();
         final @NotNull String stamp = sync(Api.asAdmin(), project, "").getString("stamp");
-        given(Api.asAdmin()).post("/projects/" + project + "/items/" + Structure.itemId(project, Structure.PURCHASES) + "/disable").then().statusCode(200);
+        given(Api.asAdmin()).post("/projects/" + project + "/items/" + Structure.itemId(project, Structure.ITEM) + "/disable").then().statusCode(200);
         final @NotNull JsonPath next = sync(Api.asAdmin(), project, stamp);
         assertNotEquals(next.getString("stamp"), stamp);
-        assertFalse(list(next, "/projects/" + project + "/entry-tables").contains(Structure.itemId(project, Structure.PURCHASES)));
+        assertFalse(list(next, "/projects/" + project + "/entry-tables").contains(Structure.itemId(project, Structure.ITEM)));
     }
 
     @Test(description = "The field keeps only the accounts they may charge", testName = "8b7904ed-cbdc-440e-b2af-58303d0fc0c1", priority = 6)

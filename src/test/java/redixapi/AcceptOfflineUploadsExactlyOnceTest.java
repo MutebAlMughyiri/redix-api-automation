@@ -28,7 +28,7 @@ public class AcceptOfflineUploadsExactlyOnceTest {
     @Test(description = "An upload sent again lands once and answers the entry", testName = "1e5ad396-3336-4a19-836a-ee4ce10c6fff", priority = 1)
     public void anUploadSentAgainLandsOnceAndAnswersTheEntry() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.PURCHASES));
+        final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM));
         body.put("submit", true);
         final @NotNull String id = Entries.record(Api.asAdmin(), project, body).then().statusCode(201).extract().path("id");
         Entries.record(Api.asAdmin(), project, body).then().statusCode(200).body("id", equalTo(id)).body("status", equalTo("pendingApproval"));
@@ -38,8 +38,8 @@ public class AcceptOfflineUploadsExactlyOnceTest {
     @Test(description = "A payment sent again lands once", testName = "bb1a359d-acda-4ac2-97fa-b222182fb47a", priority = 2)
     public void aPaymentSentAgainLandsOnce() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String item = Structure.itemId(project, Structure.CONTRACTOR_PAYMENTS);
-        final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.BOTH));
+        final @NotNull String item = Structure.itemId(project, Structure.EMPTY_ITEM);
+        final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.OTHER_ITEM));
         body.putAll(Map.of("itemId", item, "tableId", Contracts.add(project, item, "Contractor Co"), "amount", 3000, "columnValues", Map.of()));
         Entries.record(Api.asAdmin(), project, body).then().statusCode(201);
         Entries.record(Api.asAdmin(), project, body).then().statusCode(200).body("id", equalTo(body.get("id")));
@@ -49,7 +49,7 @@ public class AcceptOfflineUploadsExactlyOnceTest {
     @Test(description = "An ID someone else used is refused and tells them nothing of it", testName = "4fb8189e-96fb-4380-b6f6-03c206fbf7e5", priority = 3)
     public void anIdSomeoneElseUsedIsRefusedAndTellsThemNothingOfIt() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.PURCHASES));
+        final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM));
         Entries.record(Api.asAdmin(), project, body).then().statusCode(201);
         final @NotNull String refused = Entries.record(People.in(project, "recordEntries", "chargeAnyAccount").asked(), project, body).then().statusCode(409)
                 .body("code", equalTo("entryExists")).extract().asString();

@@ -1,6 +1,6 @@
 {
  "format": "redix.project",
- "version": 2,
+ "version": 3,
  "project": "مشروع الاختبار",
  "report": {
   "number": 7,
@@ -179,13 +179,11 @@
    "items": [
     {
      "name": "بلاط",
-     "type": "both",
-     "columnSet": "أعمدة المشتريات",
-     "contractsColumnSet": "أعمدة العقود",
+     "side": "expenses",
      "tables": [
       {
        "name": "بلاط",
-       "kind": "purchases",
+       "columnSet": "أعمدة المشتريات",
        "rows": [
         {
          "الوصف": "بلاط أرضي",
@@ -209,7 +207,7 @@
       },
       {
        "name": "مواد الاختبار",
-       "kind": "purchases",
+       "columnSet": "أعمدة المشتريات",
        "rows": [
         {
          "الوصف": "مواد",
@@ -226,7 +224,8 @@
       },
       {
        "name": "دفعات مقاول الاختبار",
-       "kind": "contractorPayments",
+       "kind": "contract",
+       "columnSet": "أعمدة العقود",
        "contractAmount": 1000,
        "rows": [
         {
@@ -249,12 +248,11 @@
    "items": [
     {
      "name": "بند الاختبار",
-     "type": "purchases",
-     "columnSet": "أعمدة المشتريات",
+     "side": "expenses",
      "tables": [
       {
        "name": "بند الاختبار",
-       "kind": "purchases",
+       "columnSet": "أعمدة المشتريات",
        "rows": [
         {
          "الوصف": "صنف",
@@ -277,11 +275,12 @@
    "items": [
     {
      "name": "رأس المال",
-     "type": "capital",
+     "side": "revenue",
+     "showsTablePercentages": true,
      "tables": [
       {
        "name": "شريك الاختبار",
-       "kind": "capital",
+       "columnSet": "أعمدة رأس المال",
        "rows": [
         {
          "نوع الحركة": "إضافة مبلغ",
@@ -309,12 +308,11 @@
    "items": [
     {
      "name": "استرجاع الضرائب",
-     "type": "vatRefund",
-     "columnSet": "أعمدة الإيرادات",
+     "side": "revenue",
      "tables": [
       {
        "name": "استرجاع الضرائب",
-       "kind": "vatRefund",
+       "columnSet": "أعمدة الإيرادات",
        "rows": [
         {
          "الوصف": "استرجاع",

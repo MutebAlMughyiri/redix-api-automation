@@ -13,6 +13,7 @@ import redix.support.History;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
+import redix.support.Structure;
 
 import java.util.List;
 import java.util.Map;
@@ -53,9 +54,8 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
                 .setRootPath("find { it.id == '" + userId + "' }");
     }
 
-    private static @NotNull String partnerIn(final @NotNull String projectId) {
-        given(Api.asAdmin()).body(Map.of("name", "Partner " + System.nanoTime())).post("/projects/" + projectId + "/partners").then().statusCode(200);
-        return given(Api.asAdmin()).get("/projects/" + projectId + "/partners").then().statusCode(200).extract().path("[-1].id");
+    private static @NotNull String tableIn(final @NotNull String projectId) {
+        return Structure.addTable(projectId, Structure.itemId(projectId, Structure.ITEM), "Table " + System.nanoTime());
     }
 
     private static @NotNull List<Integer> atOnce(final @NotNull Supplier<Response> request) {
@@ -225,9 +225,9 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
     public void row190AChangeToARowNoLongerThereIsStillRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
-        final @NotNull String partner = partnerIn(project);
-        given(Api.asAdmin()).delete("/projects/" + project + "/partners/" + partner).then().statusCode(200);
-        assertEquals(atOnce(() -> given(Api.asAdmin()).post("/projects/" + project + "/users/" + person.id() + "/partners/" + partner)), List.of(404));
+        final @NotNull String table = tableIn(project);
+        given(Api.asAdmin()).delete("/projects/" + project + "/items/" + Structure.itemId(project, Structure.ITEM) + "/tables/" + table).then().statusCode(200);
+        assertEquals(atOnce(() -> People.seeTables(project, person.id(), false, table)), List.of(404));
         untick(project, person.id(), "readProject").then().statusCode(200);
         assertEquals(atOnce(() -> tick(project, person.id(), "recordEntries")), List.of(404));
     }
@@ -236,9 +236,9 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
     public void row190ManyUnticksOfOneTableAtTheSameMomentAllAnswerAsDoneAndLeaveItUnticked() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
-        final @NotNull String partner = partnerIn(project);
-        assertEquals(atOnce(() -> People.seeTables(project, person.id(), false, partner)), List.of(200));
-        assertEquals(user(project, person.id()).getList("projects[0].unseenTables"), List.of(partner));
+        final @NotNull String table = tableIn(project);
+        assertEquals(atOnce(() -> People.seeTables(project, person.id(), false, table)), List.of(200));
+        assertEquals(user(project, person.id()).getList("projects[0].unseenTables"), List.of(table));
     }
 
     @Test(description = "The admins permission or an unknown name is refused", testName = "324b869f-d80e-4471-8f4c-3f775fd49990", priority = 20)

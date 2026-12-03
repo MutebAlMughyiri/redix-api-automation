@@ -50,27 +50,16 @@ public class RegisterAProjectAndApproveItTest {
         given(newcomer.asked()).get("/projects").then().statusCode(200).body("size()", equalTo(0));
     }
 
-    @Test(description = "The declared partners are kept in their order and a blank one creates nothing", testName = "36c90ba8-9feb-41bf-b78f-6994a12f7d5e", priority = 3)
-    public void theDeclaredPartnersAreKeptInTheirOrderAndABlankOneCreatesNothing() {
-        final @NotNull Registered newcomer = Projects.newcomer();
-        final @NotNull String project = Projects.start(newcomer.asked(), Projects.start(uniqueName(), List.of("A1")).partners(List.of("Zaid", "Abdullah")).build()).then()
-                .statusCode(201).extract().path("id");
-        given(Api.asAdmin()).post("/projects/" + project + "/approve").then().statusCode(200);
-        assertEquals(given(newcomer.asked()).get("/projects/" + project + "/partners").then().statusCode(200).extract().path("name"), List.of("Zaid", "Abdullah"));
-        Projects.start(newcomer.asked(), Projects.start(uniqueName(), List.of("A1")).partners(List.of("Zaid", " ")).build()).then().statusCode(400).body("code", equalTo("invalidName"));
-        given(newcomer.asked()).get("/projects").then().statusCode(200).body("size()", equalTo(1));
-    }
-
-    @Test(description = "Someone signed in registers with their own login", testName = "003fa9c0-4104-4571-9144-101184ce3a0d", priority = 4)
+    @Test(description = "Someone signed in registers with their own login", testName = "003fa9c0-4104-4571-9144-101184ce3a0d", priority = 3)
     public void someoneSignedInRegistersWithTheirOwnLogin() {
         final @NotNull Person person = People.in(Projects.approved());
-        final @NotNull String project = given(person.asked()).body(Map.of("name", uniqueName(), "startDate", LocalDate.now().toString(), "units", List.of("A1"), "partners", List.of()))
+        final @NotNull String project = given(person.asked()).body(Map.of("name", uniqueName(), "startDate", LocalDate.now().toString(), "units", List.of("A1")))
                 .post("/projects").then().statusCode(201).extract().path("id");
         given(Api.asAdmin()).post("/projects/" + project + "/approve").then().statusCode(200);
         assertTrue(listedTo(person.token(), project).getList("permissions").contains("manageProject"));
     }
 
-    @Test(description = "A waiting project gives no permission", testName = "91b3a644-bcd9-42f4-b47e-0a970b035b16", priority = 5)
+    @Test(description = "A waiting project gives no permission", testName = "91b3a644-bcd9-42f4-b47e-0a970b035b16", priority = 4)
     public void aWaitingProjectGivesNoPermission() {
         final @NotNull Registered waiting = Projects.waiting();
         assertEquals(listedTo(waiting.token(), waiting.id()).getList("permissions"), List.of());
@@ -78,7 +67,7 @@ public class RegisterAProjectAndApproveItTest {
         given(waiting.asked()).body(Map.of("name", "B2")).post("/projects/" + waiting.id() + "/units").then().statusCode(403);
     }
 
-    @Test(description = "Only the admin approves", testName = "4a7e7bdd-29ba-45de-b2c7-e3669e45b896", priority = 6)
+    @Test(description = "Only the admin approves", testName = "4a7e7bdd-29ba-45de-b2c7-e3669e45b896", priority = 5)
     public void onlyTheAdminApproves() {
         final @NotNull Registered waiting = Projects.waiting();
         given(waiting.asked()).post("/projects/" + waiting.id() + "/approve").then().statusCode(403);
@@ -86,7 +75,7 @@ public class RegisterAProjectAndApproveItTest {
         given(Api.asAdmin()).post("/projects/" + waiting.id() + "/approve").then().statusCode(200);
     }
 
-    @Test(description = "The admin sees what is needed to decide", testName = "9f406204-4ffb-4a1f-830d-2576c2b9f9c7", priority = 7)
+    @Test(description = "The admin sees what is needed to decide", testName = "9f406204-4ffb-4a1f-830d-2576c2b9f9c7", priority = 6)
     public void theAdminSeesWhatIsNeededToDecide() {
         final @NotNull Registered newcomer = Projects.newcomer();
         final @NotNull String name = uniqueName();
@@ -103,7 +92,7 @@ public class RegisterAProjectAndApproveItTest {
         given(People.in(Projects.approved(), "manageProject").asked()).get("/projects/registered").then().statusCode(403);
     }
 
-    @Test(description = "The admin sees nothing inside a project", testName = "9f517241-d3d2-4d6b-b0c5-d711007991c5", priority = 8)
+    @Test(description = "The admin sees nothing inside a project", testName = "9f517241-d3d2-4d6b-b0c5-d711007991c5", priority = 7)
     public void theAdminSeesNothingInsideAProject() {
         final @NotNull Registered registered = Projects.registered();
         given(Api.asAdmin()).get("/projects/" + registered.id() + "/accounts").then().statusCode(403);
@@ -111,7 +100,7 @@ public class RegisterAProjectAndApproveItTest {
         assertTrue(given(Api.asAdmin()).get("/projects").then().extract().jsonPath().getList("findAll { it.id == '" + registered.id() + "' }").isEmpty());
     }
 
-    @Test(description = "A rejection says why", testName = "0dac4d94-0960-4e83-b6ce-812c789bdaa3", priority = 9)
+    @Test(description = "A rejection says why", testName = "0dac4d94-0960-4e83-b6ce-812c789bdaa3", priority = 8)
     public void aRejectionSaysWhy() {
         final @NotNull Registered waiting = Projects.waiting();
         final @NotNull String project = waiting.id();
@@ -123,7 +112,7 @@ public class RegisterAProjectAndApproveItTest {
         assertEquals(listed.getString("rejectionReason"), "No land deed attached");
     }
 
-    @Test(description = "A project is decided once", testName = "3a3a6d50-9099-4b79-91c1-10bc1e5739d7", priority = 10)
+    @Test(description = "A project is decided once", testName = "3a3a6d50-9099-4b79-91c1-10bc1e5739d7", priority = 9)
     public void aProjectIsDecidedOnce() {
         final @NotNull String approved = Projects.registered().id();
         given(Api.asAdmin()).post("/projects/" + approved + "/approve").then().statusCode(409).body("code", equalTo("notPending"));
@@ -133,7 +122,7 @@ public class RegisterAProjectAndApproveItTest {
         given(Api.asAdmin()).post("/projects/" + rejected + "/approve").then().statusCode(409).body("code", equalTo("notPending"));
     }
 
-    @Test(description = "A manager cannot take over the admin", testName = "3fe20ad8-a60c-437d-b4a3-f70992ff6a45", priority = 11)
+    @Test(description = "A manager cannot take over the admin", testName = "3fe20ad8-a60c-437d-b4a3-f70992ff6a45", priority = 10)
     public void aManagerCannotTakeOverTheAdmin() {
         final @NotNull Registered registered = Projects.registered();
         final @NotNull String adminId = People.admin().userId();
@@ -142,7 +131,7 @@ public class RegisterAProjectAndApproveItTest {
                 .body("code", equalTo("adminNotAdded"));
     }
 
-    @Test(description = "Every decision is in the history", testName = "199dd480-1a67-49ae-bf03-f94eb06dd4f8", priority = 12)
+    @Test(description = "Every decision is in the history", testName = "199dd480-1a67-49ae-bf03-f94eb06dd4f8", priority = 11)
     public void everyDecisionIsInTheHistory() {
         final @NotNull Registered registered = Projects.registered();
         final @NotNull List<String> said = History.said(registered.asked(), registered.id(), "?area=project");
@@ -150,7 +139,7 @@ public class RegisterAProjectAndApproveItTest {
         assertTrue(said.stream().anyMatch(line -> line.startsWith("approved project ")), said.toString());
     }
 
-    @Test(description = "With no session nobody registers", testName = "1e2e9d35-779b-40f2-af72-d4f6ee6cc10b", priority = 13)
+    @Test(description = "With no session nobody registers", testName = "1e2e9d35-779b-40f2-af72-d4f6ee6cc10b", priority = 12)
     public void withNoSessionNobodyRegisters() {
         Projects.start(Api.anonymous(), Projects.start(uniqueName(), List.of("A1")).build()).then().statusCode(401);
     }

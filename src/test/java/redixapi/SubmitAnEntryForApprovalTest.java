@@ -29,13 +29,12 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItems;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
 public class SubmitAnEntryForApprovalTest {
-    private static final @NotNull String NOBODY = "00000000-0000-0000-0000-000000000000";
-
     private static @NotNull Map<String, Object> purchase(final @NotNull String projectId) {
-        return Entries.purchaseOf(projectId, Structure.itemId(projectId, Structure.PURCHASES));
+        return Entries.purchaseOf(projectId, Structure.itemId(projectId, Structure.ITEM));
     }
 
     private static @NotNull JsonPath recorded(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull Map<String, Object> body) {
@@ -103,7 +102,7 @@ public class SubmitAnEntryForApprovalTest {
     @Test(description = "A draft contractor payment is sent with or without its receipt and waits on its contract", testName = "798ad66e-ac39-471e-92a1-d3e36c9d0c0d", priority = 5)
     public void aDraftContractorPaymentIsSentWithOrWithoutItsReceiptAndWaitsOnItsContract() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String item = Structure.itemId(project, Structure.CONTRACTOR_PAYMENTS);
+        final @NotNull String item = Structure.itemId(project, Structure.EMPTY_ITEM);
         final @NotNull String contract = Contracts.add(project, item, "Contractor Co");
         submit(Api.asAdmin(), project, Entries.payment(project, item, contract, 1500, false)).then().statusCode(200);
         final @NotNull Map<String, Object> withReceipt = Entries.paymentOf(project, item, contract, 500);
@@ -306,48 +305,48 @@ public class SubmitAnEntryForApprovalTest {
         final @NotNull Map<String, Object> body = purchase(project);
         final @NotNull JsonPath draft = read(Api.asAdmin(), project, recorded(Api.asAdmin(), project, body).getString("id"));
         assertEquals(draft.getString("entry.status"), "draft");
-        assertEquals(draft.getString("expense.itemId"), body.get("itemId"));
+        assertEquals(draft.getString("itemId"), body.get("itemId"));
         assertEquals(draft.getString("entry.supplierId"), null);
-        assertEquals(draft.getString("contractorPayment.contractId"), NOBODY);
+        assertFalse(draft.getBoolean("isOutsideContract"));
         assertEquals(draft.getList("attachments"), List.of());
     }
 
     @Test(description = "Reading a credit note answers what it is linked to", testName = "9f5ce5be-d721-4257-90cc-2e52effe5d45", priority = 27)
     public void readingACreditNoteAnswersWhatItIsLinkedTo() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String item = Structure.itemId(project, Structure.PURCHASES);
+        final @NotNull String item = Structure.itemId(project, Structure.ITEM);
         final @NotNull Map<String, Object> credit = Entries.purchaseOf(project, item);
         credit.putAll(Map.of("amount", 200, "columnValues", Structure.chosen(project, Structure.PURCHASES_SET, Structure.ENTRY_TYPE, "مرتجع")));
         final @NotNull JsonPath read = read(Api.asAdmin(), project, recorded(Api.asAdmin(), project, credit).getString("id"));
         assertEquals(read.getDouble("entry.amount"), -200.0);
-        assertEquals(read.getString("expense.itemId"), item);
+        assertEquals(read.getString("itemId"), item);
         assertEquals(read.getString("tableId"), credit.get("tableId"));
     }
 
     @Test(description = "A rejected revenue entry is sent again and waits once more", testName = "fa04e901-8a56-40f8-99a9-fd1e1821329e", priority = 28)
     public void aRejectedRevenueEntryIsSentAgainAndWaitsOnceMore() {
         final @NotNull String project = Projects.approved();
-        given(Api.asAdmin()).body(Map.of("name", "Abdullah")).post("/projects/" + project + "/partners").then().statusCode(200);
-        final @NotNull String partner = given(Api.asAdmin()).get("/projects/" + project + "/partners").then().extract().path("[0].id");
-        final @NotNull String movement = Entries.capital(project, partner, Api.asAdmin(), false, 5000);
+        Structure.addCapital(project, "Partner One");
+        final @NotNull String table = Structure.tableId(project, Structure.CAPITAL, "Partner One");
+        final @NotNull String movement = Entries.capital(project, table, Api.asAdmin(), false, 5000);
         Entries.submit(project, movement);
         reject(project, movement);
         submit(Api.asAdmin(), project, movement).then().statusCode(200).body("entry.status", equalTo("pendingApproval"));
     }
 
-    @Test(description = "One partners money read by its ID is left to whoever has that partners table ticked and whoever manages users", testName = "7d4ff924-a70b-4759-bcf3-2355c7ff3230", priority = 29)
-    public void onePartnersMoneyReadByItsIdIsLeftToWhoeverHasThatPartnersTableTickedAndWhoeverManagesUsers() {
+    @Test(description = "Money in a table read by its ID is left to whoever has that table ticked and whoever manages users", testName = "7d4ff924-a70b-4759-bcf3-2355c7ff3230", priority = 29)
+    public void moneyInATableReadByItsIdIsLeftToWhoeverHasThatTableTickedAndWhoeverManagesUsers() {
         final @NotNull String project = Projects.approved();
-        given(Api.asAdmin()).body(Map.of("name", "Abdullah")).post("/projects/" + project + "/partners").then().statusCode(200);
-        final @NotNull String partner = given(Api.asAdmin()).get("/projects/" + project + "/partners").then().extract().path("[0].id");
-        final @NotNull String movement = Entries.capital(project, partner, Api.asAdmin(), false, 5000);
+        Structure.addCapital(project, "Partner One");
+        final @NotNull String table = Structure.tableId(project, Structure.CAPITAL, "Partner One");
+        final @NotNull String movement = Entries.capital(project, table, Api.asAdmin(), false, 5000);
         Entries.submit(project, movement);
         final @NotNull Person ticked = People.in(project);
         read(ticked.asked(), project, movement);
-        People.seeTables(project, ticked.id(), false, partner).then().statusCode(200);
+        People.seeTables(project, ticked.id(), false, table).then().statusCode(200);
         given(ticked.asked()).get("/projects/" + project + "/entries/" + movement).then().statusCode(404);
         final @NotNull Person manager = People.in(project, "manageUsers");
-        People.seeTables(project, manager.id(), false, partner).then().statusCode(200);
+        People.seeTables(project, manager.id(), false, table).then().statusCode(200);
         read(manager.asked(), project, movement);
     }
 }

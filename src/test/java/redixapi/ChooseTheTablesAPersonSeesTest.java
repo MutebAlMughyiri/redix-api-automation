@@ -29,18 +29,18 @@ import static org.testng.Assert.assertTrue;
 
 public class ChooseTheTablesAPersonSeesTest {
     /**
-     * A project whose purchases item has its general table and «الأعمدة», with an approved purchase in each, and a person who records, approves and
+     * A project whose purchases item has its first table and «الأعمدة», with an approved purchase in each, and a person who records, approves and
      * sees reports there (redix-api #106).
      */
-    private record Sighted(@NotNull String project, @NotNull String item, @NotNull String general, @NotNull String group, @NotNull String seenEntry,
+    private record Sighted(@NotNull String project, @NotNull String item, @NotNull String own, @NotNull String group, @NotNull String seenEntry,
                            @NotNull String unseenEntry, @NotNull Person person) {
         static @NotNull Sighted made() {
             final @NotNull String project = Projects.approved();
-            final @NotNull String item = Structure.itemId(project, Structure.PURCHASES);
-            final @NotNull String general = Structure.tablesOf(project, item).getString("find { it.kind == 'general' }.id");
-            final @NotNull String group = Structure.addSubgroup(project, item, "الأعمدة");
+            final @NotNull String item = Structure.itemId(project, Structure.ITEM);
+            final @NotNull String own = Structure.tablesOf(project, item).getString("[0].id");
+            final @NotNull String group = Structure.addTable(project, item, "الأعمدة");
             final @NotNull Person person = People.in(project, "recordEntries", "approveEntries", "seeReports", "chargeAnyAccount");
-            return new Sighted(project, item, general, group, approvedIn(project, item, general), approvedIn(project, item, group), person);
+            return new Sighted(project, item, own, group, approvedIn(project, item, own), approvedIn(project, item, group), person);
         }
 
         /** Unticks table for the person, as their manager. */
@@ -102,8 +102,8 @@ public class ChooseTheTablesAPersonSeesTest {
         final double personsBalance = given(sighted.person().asked()).get(project + "/accounts").then().statusCode(200).extract().jsonPath().getDouble("[0].balance");
         assertEquals(personsBalance - managersBalance, amount, 0.001, "the account's balance");
         final @NotNull List<String> tables = given(sighted.person().asked()).get(project + "/reports/items/" + sighted.item()).then().statusCode(200).extract()
-                .jsonPath().getList("subgroups.id");
-        assertTrue(tables.contains(sighted.general()) && !tables.contains(sighted.group()), "the item report's tables: " + tables);
+                .jsonPath().getList("tables.id");
+        assertTrue(tables.contains(sighted.own()) && !tables.contains(sighted.group()), "the item report's tables: " + tables);
     }
 
     @Test(description = "The whole documents are for whoever sees every table", testName = "22682c6a-752c-4489-993e-e171efca968f", priority = 3)
@@ -144,7 +144,7 @@ public class ChooseTheTablesAPersonSeesTest {
         Entries.submit(sighted.project(), intoGroup);
         assertEquals(told(sighted.person()), told, "the person was told of an entry of a table they do not see");
 
-        final @NotNull String intoGeneral = Entries.draftIn(sighted.project(), sighted.item(), sighted.general());
+        final @NotNull String intoGeneral = Entries.draftIn(sighted.project(), sighted.item(), sighted.own());
         Entries.submit(sighted.project(), intoGeneral);
         assertEquals(told(sighted.person()), told + 1, "the person was not told of an entry they see");
     }
@@ -188,8 +188,8 @@ public class ChooseTheTablesAPersonSeesTest {
                 .getList("collectMany { it.items }.collectMany { it.tables }.id");
         final @NotNull List<String> managers = given(Api.asAdmin()).get(project + "/tables").then().statusCode(200).extract().jsonPath()
                 .getList("collectMany { it.items }.collectMany { it.tables }.id");
-        assertTrue(persons.contains(sighted.general()) && !persons.contains(sighted.group()), "the person's tables list an unseen group");
-        assertTrue(managers.containsAll(List.of(sighted.general(), sighted.group())), "a manager unticked from the group no longer lists it");
+        assertTrue(persons.contains(sighted.own()) && !persons.contains(sighted.group()), "the person's tables list an unseen group");
+        assertTrue(managers.containsAll(List.of(sighted.own(), sighted.group())), "a manager unticked from the group no longer lists it");
         assertEquals(given(sighted.person().asked()).get("/projects").then().statusCode(200).extract()
                 .path("find { it.id == '" + sighted.project() + "' }.unseenTables"), List.of(sighted.group()));
     }
@@ -197,7 +197,7 @@ public class ChooseTheTablesAPersonSeesTest {
     @Test(description = "A contractors payment is its contracts to see", testName = "9f6f7e01-ad49-4499-a118-c3a7798e2045", priority = 8)
     public void aContractorsPaymentIsItsContractsToSee() {
         final @NotNull Sighted sighted = Sighted.made();
-        final @NotNull String item = Structure.itemId(sighted.project(), Structure.CONTRACTOR_PAYMENTS);
+        final @NotNull String item = Structure.itemId(sighted.project(), Structure.EMPTY_ITEM);
         final @NotNull String contract = Contracts.add(sighted.project(), item, "Contractor " + UUID.randomUUID().toString().substring(0, 8));
         final @NotNull String payment = Entries.payment(sighted.project(), item, contract, 300, false);
         Entries.submit(sighted.project(), payment);

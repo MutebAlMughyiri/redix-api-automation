@@ -42,17 +42,17 @@ public final class Entries {
     }
 
     /**
-     * A capital movement recordedBy kept as a draft on a partner of the project's رأس المال (UC-016): amount put in from the project's bank, or
+     * A movement recordedBy kept as a draft in a partner's table of the project's رأس المال (redix-api #193 R33): amount put in from the project's bank, or
      * taken out when takeOut. recordedBy moves money and charges any account.
      */
-    public static @NotNull String capital(final @NotNull String projectId, final @NotNull String partnerId, final @NotNull RequestSpecification recordedBy, final boolean takeOut, final int amount) {
+    public static @NotNull String capital(final @NotNull String projectId, final @NotNull String tableId, final @NotNull RequestSpecification recordedBy, final boolean takeOut, final int amount) {
         final @NotNull String project = "/projects/" + projectId;
         final @NotNull String capital = Structure.itemId(projectId, Structure.CAPITAL);
         if (given(Api.asAdmin()).get(project + "/accounts").then().statusCode(200).extract().jsonPath().getList("$").isEmpty()) {
             given(Api.asAdmin()).body(Map.of("name", "Bank", "type", "bank")).post(project + "/accounts").then().statusCode(200);
         }
         final @NotNull String accountId = given(Api.asAdmin()).get(project + "/accounts").then().statusCode(200).extract().path("[0].id");
-        return given(recordedBy).body(Map.of("id", UUID.randomUUID().toString(), "tableId", partnerId, "itemId", capital, "accountId", accountId, "date", LocalDate.now().toString(),
+        return given(recordedBy).body(Map.of("id", UUID.randomUUID().toString(), "tableId", tableId, "itemId", capital, "accountId", accountId, "date", LocalDate.now().toString(),
                 "description", "Capital", "amount", amount, "columnValues", Structure.chosen(projectId, Structure.CAPITAL_SET, Structure.MOVEMENT_TYPE, takeOut ? "سحب مبلغ" : "إضافة مبلغ"))).post(project + "/entries").then().statusCode(201).extract().path("id");
     }
 
@@ -109,12 +109,12 @@ public final class Entries {
     }
 
     /**
-     * A purchase of 200 as recordedBy would send it into the general table of itemId: paid by the project's first method from its first
+     * A purchase of 200 as recordedBy would send it into the first named table of itemId: paid by the project's first method from its first
      * account, a bank made for it when it has none; a draft, with no supplier and no file. A test changes what it is about.
      */
     public static @NotNull Map<String, Object> purchaseOf(final @NotNull String projectId, final @NotNull String itemId) {
         final @NotNull String tableId = given(Api.asAdmin()).get("/projects/" + projectId + "/items/" + itemId + "/tables").then().statusCode(200).extract()
-                .path("find { it.kind == 'general' }.id");
+                .path("find { it.kind == 'table' }.id");
         return purchaseInto(projectId, itemId, tableId, Map.of());
     }
 

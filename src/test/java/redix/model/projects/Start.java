@@ -25,6 +25,4 @@ public class Start {
     private List<String> units;
 
     private String description;
-
-    private List<String> partners;
 }

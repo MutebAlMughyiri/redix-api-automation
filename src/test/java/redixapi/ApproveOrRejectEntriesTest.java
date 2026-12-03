@@ -128,7 +128,7 @@ public class ApproveOrRejectEntriesTest {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = People.in(project, "recordEntries", "addSupplier", "chargeAnyAccount");
         final @NotNull String supplier = given(field.asked()).body(Map.of("name", "Sand Co")).post("/projects/" + project + "/suppliers").then().statusCode(201).extract().path("id");
-        final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.PURCHASES));
+        final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM));
         body.putAll(Map.of("supplierId", supplier, "submit", true));
         final @NotNull String entry = Entries.record(field.asked(), project, body).then().statusCode(201).extract().path("id");
         Entries.approve(project, entry);
@@ -140,7 +140,7 @@ public class ApproveOrRejectEntriesTest {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = People.in(project, "recordEntries", "addSupplier", "chargeAnyAccount");
         final @NotNull String supplier = given(field.asked()).body(Map.of("name", "Sand Co")).post("/projects/" + project + "/suppliers").then().statusCode(201).extract().path("id");
-        final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.PURCHASES));
+        final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM));
         body.putAll(Map.of("supplierId", supplier, "submit", true));
         reject(project, Entries.record(field.asked(), project, body).then().statusCode(201).extract().path("id"), "Unknown supplier").then().statusCode(200);
         given(Api.asAdmin()).get("/projects/" + project + "/suppliers").then().body("find { it.id == '" + supplier + "' }.status", equalTo("pendingApproval"));

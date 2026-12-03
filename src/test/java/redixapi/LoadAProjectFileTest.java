@@ -88,12 +88,12 @@ public class LoadAProjectFileTest {
         assertEquals(listed.getString("find { it.number == " + (first + 2) + " }.description"), "بلاط مرتجع");
     }
 
-    @Test(description = "A file that is not a redix project file or is of version 1 is refused and nothing is read", testName = "e6458fd6-3c88-44a8-afe0-9b9bae40ffda", priority = 2)
-    public void aFileThatIsNotARedixProjectFileOrIsOfVersion1IsRefusedAndNothingIsRead() {
+    @Test(description = "A file that is not a redix project file or is of an older version is refused and nothing is read", testName = "e6458fd6-3c88-44a8-afe0-9b9bae40ffda", priority = 2)
+    public void aFileThatIsNotARedixProjectFileOrIsOfAnOlderVersionIsRefusedAndNothingIsRead() {
         final @NotNull String project = project();
-        for (final String text : List.of("{ \"format\": \"another.app\", \"version\": 2 }", "not a file at all", "{ \"format\": \"redix.project\", \"version\": 1 }",
-                "{ \"format\": \"redix.project\", \"version\": 2, \"lists\": 5 }",
-                "{ \"format\": \"redix.project\", \"version\": 2, \"report\": { \"number\": 7, \"date\": \"2026-11-10\", \"time\": \"9\" } }")) {
+        for (final String text : List.of("{ \"format\": \"another.app\", \"version\": 3 }", "not a file at all", "{ \"format\": \"redix.project\", \"version\": 1 }", "{ \"format\": \"redix.project\", \"version\": 2 }",
+                "{ \"format\": \"redix.project\", \"version\": 3, \"lists\": 5 }",
+                "{ \"format\": \"redix.project\", \"version\": 3, \"report\": { \"number\": 7, \"date\": \"2026-11-10\", \"time\": \"9\" } }")) {
             load(Api.asAdmin(), project, text).then().statusCode(400).body("code", equalTo("notAProjectFile"));
         }
         nothingSaved(project);
@@ -102,7 +102,7 @@ public class LoadAProjectFileTest {
     @Test(description = "A file of a newer version is refused before its shape is read", testName = "1da235f7-ec5a-462a-a3fb-c26543672f0e", priority = 3)
     public void aFileOfANewerVersionIsRefusedBeforeItsShapeIsRead() {
         final @NotNull String project = project();
-        load(Api.asAdmin(), project, "{ \"format\": \"redix.project\", \"version\": 3, \"categories\": \"nothing like a list\" }").then().statusCode(400)
+        load(Api.asAdmin(), project, "{ \"format\": \"redix.project\", \"version\": 4, \"categories\": \"nothing like a list\" }").then().statusCode(400)
                 .body("code", equalTo("newerVersion"));
     }
 
@@ -112,7 +112,7 @@ public class LoadAProjectFileTest {
         assertEquals(answer.getInt("entries"), 8);
         assertEquals(answer.getInt("tables"), 6);
         assertEquals(answer.getInt("report"), 7);
-        assertTrue(answer.getList("adds.collect { it.part + ' ' + it.count }").containsAll(List.of("categories 3", "items 3", "columnSets 3", "lists 1", "choices 2", "suppliers 2")),
+        assertTrue(answer.getList("adds.collect { it.part + ' ' + it.count }").containsAll(List.of("categories 3", "items 4", "tables 6", "columnSets 3", "lists 1", "choices 2", "suppliers 2")),
                 answer.prettify());
     }
 
@@ -122,7 +122,7 @@ public class LoadAProjectFileTest {
         final @NotNull JsonPath preview = Files.upload(Api.asAdmin(), "/projects/" + project + "/project-file?preview=true", "project.json",
                 Files.kept("full").getBytes(StandardCharsets.UTF_8), "application/json").then().statusCode(200).extract().jsonPath();
         assertEquals(preview.getInt("entries"), 8);
-        assertEquals(Structure.of(project).getList("name"), List.of(Structure.CAPITAL));
+        assertEquals(Structure.of(project).getList("name"), List.of());
         nothingSaved(project);
         assertEquals(loaded(project, Files.kept("full")).prettify(), preview.prettify(), "the import answers what its preview did");
     }
@@ -154,7 +154,7 @@ public class LoadAProjectFileTest {
         final @NotNull JsonPath structure = Structure.of(project);
         assertEquals(structure.getList("find { it.name == 'فئة الاختبار' }.items.name"), List.of("بند الاختبار"));
         assertEquals(Structure.tablesOf(project, Structure.itemId(project, "بلاط")).getList("name"), List.of("بلاط", "مواد الاختبار", "دفعات مقاول الاختبار"));
-        assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/partners").then().extract().path("name"), List.of("شريك الاختبار"));
+        assertEquals(Structure.tablesOf(project, Structure.itemId(project, Structure.CAPITAL)).getList("name"), List.of("شريك الاختبار"));
         assertTrue(given(Api.asAdmin()).get("/projects/" + project + "/suppliers").then().extract().jsonPath().getList("name").containsAll(List.of("شركة النخيل", "مورد الاختبار")));
         assertTrue(given(Api.asAdmin()).get("/projects/" + project + "/payment-methods").then().extract().jsonPath().getList("name").contains("طريقة الاختبار"));
         final @NotNull JsonPath listed = entries(project);
@@ -198,11 +198,11 @@ public class LoadAProjectFileTest {
         loaded(project, Files.kept("full"));
         final @NotNull String tiles = Structure.itemId(project, "بلاط");
         final @NotNull String report = "/projects/" + project + "/reports/items/" + tiles;
-        assertFalse(given(Api.asAdmin()).get(report).then().statusCode(200).extract().jsonPath().getList("subgroups.rows.flatten().isNew").contains(true));
+        assertFalse(given(Api.asAdmin()).get(report).then().statusCode(200).extract().jsonPath().getList("tables.rows.flatten().isNew").contains(true));
         final @NotNull String later = Entries.draftIn(project, tiles, Structure.tablesOf(project, tiles).getString("find { it.name == 'بلاط' }.id"));
         Entries.submit(project, later);
         Entries.approve(project, later);
-        assertTrue(given(Api.asAdmin()).get(report).then().statusCode(200).extract().jsonPath().getList("subgroups.rows.flatten().isNew").contains(true));
+        assertTrue(given(Api.asAdmin()).get(report).then().statusCode(200).extract().jsonPath().getList("tables.rows.flatten().isNew").contains(true));
     }
 
     @Test(description = "Without manage project files the route answers 403 and nothing is saved", testName = "db601258-72c7-4eff-aefc-56923ea4a155", priority = 13)
@@ -240,10 +240,10 @@ public class LoadAProjectFileTest {
     @Test(description = "A part its owner refuses is listed with its owners code and nothing is saved", testName = "1b5cba16-a912-4e98-83fa-981318d1d4de", priority = 17)
     public void aPartItsOwnerRefusesIsListedWithItsOwnersCodeAndNothingIsSaved() {
         final @NotNull String project = project();
-        final @NotNull JsonPath rows = refused(project, changed("\"name\": \"استرجاع الضرائب\",\n     \"type\": \"vatRefund\"", "\"name\": \"رأس مال آخر\",\n     \"type\": \"capital\""));
-        assertTrue(codes(rows).contains("structure capitalItemExists"), rows.prettify());
+        final @NotNull JsonPath rows = refused(project, changed("\"name\": \"استرجاع الضرائب\",\n     \"side\": \"revenue\"", "\"name\": \"مصروف في الإيرادات\",\n     \"side\": \"expenses\""));
+        assertTrue(codes(rows).contains("structure itemOfOtherSide"), rows.prettify());
         nothingSaved(project);
-        assertFalse(Structure.of(project).getList("collectMany { it.items }.name").contains("رأس مال آخر"));
+        assertFalse(Structure.of(project).getList("collectMany { it.items }.name").contains("مصروف في الإيرادات"));
     }
 
     @Test(description = "An account of the actual balances the project lacks is refused and nothing is saved", testName = "22357970-0fa6-4811-bd33-16966d5161e1", priority = 18)
@@ -289,7 +289,7 @@ public class LoadAProjectFileTest {
         final @NotNull String from = project();
         loaded(from, Files.kept("full"));
         final @NotNull String exported = given(Api.asAdmin()).get("/projects/" + from + "/project-file/json").then().statusCode(200).extract().asString();
-        for (final @NotNull String left : List.of("شريك الاختبار", "2026-11-02", "345.25", "\"rows\"")) {
+        for (final @NotNull String left : List.of("\"contract\"", "2026-11-02", "345.25", "\"rows\"")) {
             assertFalse(exported.contains(left), "the export holds " + left);
         }
         final @NotNull String to = Projects.started();
