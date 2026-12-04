@@ -29,7 +29,7 @@ public final class Structure {
     public static final @NotNull String PURCHASES_SET = "أعمدة المشتريات", PAYMENTS_SET = "أعمدة العقود", REVENUE_SET = "أعمدة الإيرادات",
             CAPITAL_SET = "أعمدة رأس المال";
 
-    /** The lists of projectfiles/tables.json: of a column of purchases, and of one of the capital. */
+    /** The list of projectfiles/tables.json, of a column of purchases, and the movement type every set has (redix-api #193 R47). */
     public static final @NotNull String ENTRY_TYPE = "نوع القيد", MOVEMENT_TYPE = "نوع الحركة";
 
     private Structure() {

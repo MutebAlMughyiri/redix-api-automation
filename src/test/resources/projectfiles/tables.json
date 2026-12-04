@@ -1,31 +1,16 @@
 {
  "format": "redix.project",
- "version": 3,
+ "version": 4,
  "project": "مشروع A",
  "lists": [
-  {
-   "name": "نوع الحركة",
-   "choices": [
-    {
-     "name": "إضافة مبلغ",
-     "sign": "plus"
-    },
-    {
-     "name": "سحب مبلغ",
-     "sign": "minus"
-    }
-   ]
-  },
   {
    "name": "نوع القيد",
    "choices": [
     {
-     "name": "شراء",
-     "sign": "plus"
+     "name": "شراء"
     },
     {
-     "name": "مرتجع",
-     "sign": "minus"
+     "name": "مرتجع"
     }
    ]
   }
@@ -36,9 +21,8 @@
    "columns": [
     {
      "name": "نوع الحركة",
-     "holds": "list",
-     "list": "نوع الحركة",
-     "isRequired": false,
+     "holds": "movement",
+     "isRequired": true,
      "showInReports": true
     },
     {
@@ -91,6 +75,12 @@
     {
      "name": "التاريخ",
      "holds": "entryDate",
+     "isRequired": true,
+     "showInReports": true
+    },
+    {
+     "name": "نوع الحركة",
+     "holds": "movement",
      "isRequired": true,
      "showInReports": true
     },
@@ -155,6 +145,12 @@
      "showInReports": true
     },
     {
+     "name": "نوع الحركة",
+     "holds": "movement",
+     "isRequired": true,
+     "showInReports": true
+    },
+    {
      "name": "الاتفاق",
      "holds": "agreement",
      "isRequired": false,
@@ -202,10 +198,16 @@
      "showInReports": true
     },
     {
+     "name": "نوع الحركة",
+     "holds": "movement",
+     "isRequired": true,
+     "showInReports": true
+    },
+    {
      "name": "الحساب",
      "holds": "account",
      "isRequired": true,
-     "showInReports": false
+     "showInReports": true
     },
     {
      "name": "المرفق",

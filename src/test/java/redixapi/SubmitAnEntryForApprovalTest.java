@@ -316,7 +316,7 @@ public class SubmitAnEntryForApprovalTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
         final @NotNull Map<String, Object> credit = Entries.purchaseOf(project, item);
-        credit.putAll(Map.of("amount", 200, "columnValues", Structure.chosen(project, Structure.PURCHASES_SET, Structure.ENTRY_TYPE, "مرتجع")));
+        credit.putAll(Map.of("amount", 200, "movement", "minus"));
         final @NotNull JsonPath read = read(Api.asAdmin(), project, recorded(Api.asAdmin(), project, credit).getString("id"));
         assertEquals(read.getDouble("entry.amount"), -200.0);
         assertEquals(read.getString("itemId"), item);

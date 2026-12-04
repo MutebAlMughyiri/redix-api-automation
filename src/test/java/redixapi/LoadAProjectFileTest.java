@@ -91,9 +91,9 @@ public class LoadAProjectFileTest {
     @Test(description = "A file that is not a redix project file or is of an older version is refused and nothing is read", testName = "e6458fd6-3c88-44a8-afe0-9b9bae40ffda", priority = 2)
     public void aFileThatIsNotARedixProjectFileOrIsOfAnOlderVersionIsRefusedAndNothingIsRead() {
         final @NotNull String project = project();
-        for (final String text : List.of("{ \"format\": \"another.app\", \"version\": 3 }", "not a file at all", "{ \"format\": \"redix.project\", \"version\": 1 }", "{ \"format\": \"redix.project\", \"version\": 2 }",
-                "{ \"format\": \"redix.project\", \"version\": 3, \"lists\": 5 }",
-                "{ \"format\": \"redix.project\", \"version\": 3, \"report\": { \"number\": 7, \"date\": \"2026-11-10\", \"time\": \"9\" } }")) {
+        for (final String text : List.of("{ \"format\": \"another.app\", \"version\": 4 }", "not a file at all", "{ \"format\": \"redix.project\", \"version\": 1 }", "{ \"format\": \"redix.project\", \"version\": 2 }", "{ \"format\": \"redix.project\", \"version\": 3 }",
+                "{ \"format\": \"redix.project\", \"version\": 4, \"lists\": 5 }",
+                "{ \"format\": \"redix.project\", \"version\": 4, \"report\": { \"number\": 7, \"date\": \"2026-11-10\", \"time\": \"9\" } }")) {
             load(Api.asAdmin(), project, text).then().statusCode(400).body("code", equalTo("notAProjectFile"));
         }
         nothingSaved(project);
@@ -102,7 +102,7 @@ public class LoadAProjectFileTest {
     @Test(description = "A file of a newer version is refused before its shape is read", testName = "1da235f7-ec5a-462a-a3fb-c26543672f0e", priority = 3)
     public void aFileOfANewerVersionIsRefusedBeforeItsShapeIsRead() {
         final @NotNull String project = project();
-        load(Api.asAdmin(), project, "{ \"format\": \"redix.project\", \"version\": 4, \"categories\": \"nothing like a list\" }").then().statusCode(400)
+        load(Api.asAdmin(), project, "{ \"format\": \"redix.project\", \"version\": 5, \"categories\": \"nothing like a list\" }").then().statusCode(400)
                 .body("code", equalTo("newerVersion"));
     }
 
@@ -112,7 +112,7 @@ public class LoadAProjectFileTest {
         assertEquals(answer.getInt("entries"), 8);
         assertEquals(answer.getInt("tables"), 6);
         assertEquals(answer.getInt("report"), 7);
-        assertTrue(answer.getList("adds.collect { it.part + ' ' + it.count }").containsAll(List.of("categories 3", "items 4", "tables 6", "columnSets 4", "lists 2", "choices 4", "suppliers 2")),
+        assertTrue(answer.getList("adds.collect { it.part + ' ' + it.count }").containsAll(List.of("categories 3", "items 4", "tables 6", "columnSets 4", "lists 1", "choices 2", "suppliers 2")),
                 answer.prettify());
     }
 
@@ -231,9 +231,9 @@ public class LoadAProjectFileTest {
     @Test(description = "A choice a supplier a method or an agreement nobody has is an unknown choice naming its column", testName = "b5834a62-fca6-4cbe-b555-ff32d4d28300", priority = 16)
     public void aChoiceASupplierAMethodOrAnAgreementNobodyHasIsAnUnknownChoiceNamingItsColumn() {
         final @NotNull String project = project();
-        final @NotNull JsonPath rows = refused(project, changed("\"نوع القيد\": \"مرتجع\"", "\"نوع القيد\": \"تبادل\"").replace("\"داخل الاتفاق\"", "\"ربما\""));
+        final @NotNull JsonPath rows = refused(project, changed("\"نوع القيد\": \"مرتجع\"", "\"نوع القيد\": \"تبادل\"").replace("\"داخل الاتفاق\"", "\"ربما\"").replaceFirst("إضافة مبلغ(?=.*\\R.*إيداع)", "تحويل"));
         assertEquals(codes(rows).stream().distinct().toList(), List.of("file unknownChoice"), rows.prettify());
-        assertTrue(rows.getList("rows.column").containsAll(List.of("نوع القيد", "الاتفاق")), rows.prettify());
+        assertTrue(rows.getList("rows.column").containsAll(List.of("نوع القيد", "الاتفاق", "نوع الحركة")), rows.prettify());
         nothingSaved(project);
     }
 

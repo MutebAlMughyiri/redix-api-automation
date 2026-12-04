@@ -92,8 +92,8 @@ public class KeepCapitalAsTablesTest {
         assertEquals(Structure.tablesOf(capital.project(), capital.item()).getList("name"), List.of(FIRST));
     }
 
-    @Test(description = "Money put in adds to its table and a choice marked minus takes out of it", testName = "5360db02-4d96-4bd3-9903-19e917d0b975", priority = 5)
-    public void moneyPutInAddsToItsTableAndAChoiceMarkedMinusTakesOutOfIt() {
+    @Test(description = "Money put in adds to its table and money taken out lowers it", testName = "5360db02-4d96-4bd3-9903-19e917d0b975", priority = 5)
+    public void moneyPutInAddsToItsTableAndMoneyTakenOutLowersIt() {
         final @NotNull Capital capital = Capital.made();
         capital.moved(capital.first(), false, 5000);
         capital.moved(capital.first(), true, 2000);
@@ -122,7 +122,6 @@ public class KeepCapitalAsTablesTest {
         Entries.capital(capital.project(), capital.first(), Api.asAdmin(), false, 100);
         final @NotNull Map<String, Object> body = Entries.purchaseOf(capital.project(), capital.item());
         body.remove("paymentMethodId");
-        body.put("columnValues", Structure.chosen(capital.project(), Structure.CAPITAL_SET, Structure.MOVEMENT_TYPE, "إضافة مبلغ"));
         Entries.record(People.in(capital.project(), "recordEntries", "chargeAnyAccount").asked(), capital.project(), body).then().statusCode(400).body("code", equalTo("unknownTable"));
         Entries.record(People.in(capital.project(), "moveMoney", "chargeAnyAccount").asked(), capital.project(), body).then().statusCode(201);
     }
@@ -135,16 +134,13 @@ public class KeepCapitalAsTablesTest {
         assertEquals(capital.report(Api.asAdmin()).getDouble("tables[0].total"), -500.0);
     }
 
-    @Test(description = "A choice marked minus takes out of any revenue table", testName = "65ab4040-fad2-4c43-a660-611b8cdb167b", priority = 9)
-    public void aChoiceMarkedMinusTakesOutOfAnyRevenueTable() {
+    @Test(description = "Money is taken out of any revenue table", testName = "65ab4040-fad2-4c43-a660-611b8cdb167b", priority = 9)
+    public void moneyIsTakenOutOfAnyRevenueTable() {
         final @NotNull String project = Projects.approved();
-        final @NotNull JsonPath list = new JsonPath(given(Api.asAdmin()).get("/projects/" + project + "/lists").then().statusCode(200).extract().asString());
-        given(Api.asAdmin()).body(Map.of("name", Structure.MOVEMENT_TYPE, "holds", "list", "listId", list.getString("find { it.name == '" + Structure.MOVEMENT_TYPE + "' }.id"),
-                "isRequired", false, "showInReports", false)).post(Structure.columnsOf(project, Structure.REVENUE_SET)).then().statusCode(200);
         final @NotNull String item = Structure.itemId(project, Structure.SALE);
-        for (final @NotNull String choice : List.of("إضافة مبلغ", "سحب مبلغ")) {
+        for (final @NotNull String movement : List.of("plus", "minus")) {
             final @NotNull Map<String, Object> body = Entries.purchaseOf(project, item);
-            body.putAll(Map.of("amount", choice.equals("سحب مبلغ") ? 400 : 1000, "columnValues", Structure.chosen(project, Structure.REVENUE_SET, Structure.MOVEMENT_TYPE, choice)));
+            body.putAll(Map.of("amount", movement.equals("minus") ? 400 : 1000, "movement", movement));
             body.remove("paymentMethodId");
             final @NotNull String entry = Entries.record(Api.asAdmin(), project, body).then().statusCode(201).extract().path("id");
             Entries.submit(project, entry);

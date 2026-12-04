@@ -165,8 +165,8 @@ public class RecordAContractorPaymentTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 10000);
         approved(project, Entries.paymentOf(project, item(project), contract, 1000));
-        final @NotNull Map<String, Object> deduction = Entries.paymentOf(project, item(project), contract, -136);
-        deduction.put("description", "Late delivery penalty");
+        final @NotNull Map<String, Object> deduction = Entries.paymentOf(project, item(project), contract, 136);
+        deduction.putAll(Map.of("movement", "minus", "description", "Late delivery penalty"));
         approved(project, deduction);
         assertEquals(contractOf(project, contract).getDouble("paid"), 864.0);
         assertEquals(itemTotal(project, item(project)), 864.0);
@@ -175,8 +175,8 @@ public class RecordAContractorPaymentTest {
     @Test(description = "A deduction says why in its notes", testName = "ff16bd59-1f5c-4423-ad22-6c99d3fd525d", priority = 10)
     public void aDeductionSaysWhyInItsNotes() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Map<String, Object> deduction = Entries.paymentOf(project, item(project), contract(project, item(project), 10000), -136);
-        deduction.put("description", "");
+        final @NotNull Map<String, Object> deduction = Entries.paymentOf(project, item(project), contract(project, item(project), 10000), 136);
+        deduction.putAll(Map.of("movement", "minus", "description", ""));
         refusedAs(record(project, deduction), 400, "deductionNeedsDescription");
     }
 

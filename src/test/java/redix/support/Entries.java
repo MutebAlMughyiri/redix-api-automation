@@ -53,7 +53,7 @@ public final class Entries {
         }
         final @NotNull String accountId = given(Api.asAdmin()).get(project + "/accounts").then().statusCode(200).extract().path("[0].id");
         return given(recordedBy).body(Map.of("id", UUID.randomUUID().toString(), "tableId", tableId, "itemId", capital, "accountId", accountId, "date", LocalDate.now().toString(),
-                "description", "Capital", "amount", amount, "columnValues", Structure.chosen(projectId, Structure.CAPITAL_SET, Structure.MOVEMENT_TYPE, takeOut ? "سحب مبلغ" : "إضافة مبلغ"))).post(project + "/entries").then().statusCode(201).extract().path("id");
+                "description", "Capital", "amount", amount, "movement", takeOut ? "minus" : "plus")).post(project + "/entries").then().statusCode(201).extract().path("id");
     }
 
     /**
@@ -109,7 +109,7 @@ public final class Entries {
     }
 
     /**
-     * A purchase of 200 as recordedBy would send it into the first named table of itemId: paid by the project's first method from its first
+     * A purchase of 200 added, as recordedBy would send it into the first named table of itemId: paid by the project's first method from its first
      * account, a bank made for it when it has none; a draft, with no supplier and no file. A test changes what it is about.
      */
     public static @NotNull Map<String, Object> purchaseOf(final @NotNull String projectId, final @NotNull String itemId) {
@@ -134,8 +134,10 @@ public final class Entries {
             given(Api.asAdmin()).body(Map.of("name", "Transfer")).post(project + "/payment-methods").then().statusCode(200);
         }
         final @NotNull String paymentMethodId = given(Api.asAdmin()).get(project + "/payment-methods").then().statusCode(200).extract().path("[0].id");
-        return new HashMap<>(Map.of("id", UUID.randomUUID().toString(), "tableId", tableId, "itemId", itemId, "paymentMethodId", paymentMethodId, "accountId", accountId,
+        final @NotNull Map<String, Object> body = new HashMap<>(Map.of("id", UUID.randomUUID().toString(), "tableId", tableId, "itemId", itemId, "paymentMethodId", paymentMethodId, "accountId", accountId,
                 "date", LocalDate.now().toString(), "description", "Cement", "amount", 200, "columnValues", columns, "submit", false));
+        body.put("movement", "plus");
+        return body;
     }
 
     private static @NotNull Response send(final @NotNull String projectId, final @NotNull RequestSpecification recordedBy, final boolean submit, final @NotNull String itemId, final @NotNull String tableId, final @NotNull Map<String, Object> columns) {

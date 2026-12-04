@@ -72,8 +72,8 @@ public class AttachASharedFileToARecordedEntryTest {
     @Test(description = "10c_a deduction a credit note and a removed entry are not listed and cannot take one", testName = "69a1a3c9-dc8e-4bd3-baf4-e3c50627bebe", priority = 2)
     public void _10cADeductionACreditNoteAndARemovedEntryAreNotListedAndCannotTakeOne() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String deduction = purchaseWith(project, Map.of("amount", -50, "description", "Discount", "submit", true));
-        final @NotNull String credit = purchaseWith(project, Map.of("amount", 80, "columnValues", Structure.chosen(project, Structure.PURCHASES_SET, Structure.ENTRY_TYPE, "مرتجع"), "submit", true));
+        final @NotNull String deduction = purchaseWith(project, Map.of("amount", 50, "movement", "minus", "description", "Discount", "submit", true));
+        final @NotNull String credit = purchaseWith(project, Map.of("amount", 80, "movement", "minus", "submit", true));
         final @NotNull String removed = purchaseWith(project, Map.of("submit", true));
         Entries.approve(project, removed);
         given(Api.asAdmin()).post("/projects/" + project + "/users/" + People.admin().userId() + "/permissions/removeApprovedEntries").then().statusCode(200);

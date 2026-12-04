@@ -116,7 +116,7 @@ public class RecordAPurchaseExpenseTest {
     public void aDeductionSaysWhyInItsNotes() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
-        body.putAll(Map.of("amount", -50, "description", ""));
+        body.putAll(Map.of("amount", 50, "movement", "minus", "description", ""));
         refusedAs(record(project, body), 400, "deductionNeedsDescription");
         body.putAll(Map.of("id", UUID.randomUUID().toString(), "description", "Discount on the cement"));
         record(project, body).then().statusCode(201).body("amount", equalTo(-50));
@@ -512,5 +512,15 @@ public class RecordAPurchaseExpenseTest {
         columns(body).putAll(Map.of(Structure.key(project, Structure.PURCHASES_SET, "سعر الحبة"), "100", Structure.key(project, Structure.PURCHASES_SET, "العدد"), "2"));
         body.remove("amount");
         refusedAs(record(project, body), 400, "invalidAmount");
+    }
+
+    @Test(description = "An entry with no movement type is refused", testName = "4b217354-9e38-59f6-992b-f814ecebe7e7", priority = 43)
+    public void anEntryWithNoMovementTypeIsRefused() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = purchase(project);
+        body.put("movement", "sideways");
+        refusedAs(record(project, body), 400, "movementNeeded");
+        body.remove("movement");
+        refusedAs(record(project, body), 400, "movementNeeded");
     }
 }

@@ -63,13 +63,9 @@ public class ManageColumnSetsAndListsTest {
         return Structure.columns(projectId, Structure.PURCHASES_SET).getString("find { it.name == '" + name + "' }.id");
     }
 
-    /** Adds a list with choices, none giving a sign, and answers its id. */
+    /** Adds a list with choices, and answers its id. */
     private static @NotNull String addList(final @NotNull String projectId, final @NotNull String name, final @NotNull String... choices) {
-        final @NotNull String list = send("POST", lists(projectId), Map.of("name", name)).then().statusCode(201).extract().path("id");
-        for (final @NotNull String choice : choices) {
-            send("POST", lists(projectId) + "/" + list + "/choices", Map.of("name", choice, "sign", "none")).then().statusCode(200);
-        }
-        return list;
+        return send("POST", lists(projectId), Map.of("name", name, "choices", choices)).then().statusCode(201).extract().path("id");
     }
 
     private static @NotNull JsonPath listOf(final @NotNull String projectId, final @NotNull String listId) {
@@ -97,11 +93,11 @@ public class ManageColumnSetsAndListsTest {
         answer.then().statusCode(status).body("code", equalTo(code));
     }
 
-    @Test(description = "A new set holds the date and the amount and is renamed and deleted while no table uses it", testName = "b9bd9b81-dc05-4c5d-afa1-4478a0db9c80", priority = 1)
-    public void aNewSetHoldsTheDateAndTheAmountAndIsRenamedAndDeletedWhileNoTableUsesIt() {
+    @Test(description = "A new set holds the date the movement type the account and the amount and is renamed and deleted while no table uses it", testName = "b9bd9b81-dc05-4c5d-afa1-4478a0db9c80", priority = 1)
+    public void aNewSetHoldsTheDateTheMovementTypeTheAccountAndTheAmountAndIsRenamedAndDeletedWhileNoTableUsesIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull String set = send("POST", sets(project), Map.of("name", "Site work")).then().statusCode(201).extract().path("id");
-        assertEquals(Structure.columns(project, "Site work").getList("holds"), List.of("entryDate", "entryAmount"));
+        assertEquals(Structure.columns(project, "Site work").getList("holds"), List.of("entryDate", "movement", "account", "entryAmount"));
         refusedAs(send("POST", sets(project), Map.of("name", "Site work")), 409, "setNameTaken");
         refusedAs(send("POST", sets(project), Map.of("name", " ")), 400, "invalidName");
         send("PUT", sets(project) + "/" + set, Map.of("name", "Field work")).then().statusCode(200);
@@ -115,7 +111,7 @@ public class ManageColumnSetsAndListsTest {
         final @NotNull String project = Projects.approved();
         final @NotNull JsonPath listed = new JsonPath(given(Api.asAdmin()).get(sets(project)).then().statusCode(200).extract().asString())
                 .setRootPath("find { it.name == '" + Structure.PURCHASES_SET + "' }");
-        assertEquals(listed.getInt("columns"), 10);
+        assertEquals(listed.getInt("columns"), 11);
         assertEquals(listed.getInt("tables"), Structure.of(project).getList("collectMany { it.items }.collectMany { it.tables }.findAll { it.setId == '" + Structure.setId(project, Structure.PURCHASES_SET) + "' }").size());
         assertEquals(listed.getList("forTables"), List.of("expenses"));
     }
@@ -158,9 +154,9 @@ public class ManageColumnSetsAndListsTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String list = addList(project, "Grade", "B", "A");
         final @NotNull String choices = lists(project) + "/" + list + "/choices";
-        send("POST", choices, Map.of("name", "C", "sign", "none")).then().statusCode(200);
-        refusedAs(send("POST", choices, Map.of("name", "C", "sign", "none")), 409, "choiceNameTaken");
-        refusedAs(send("POST", choices, Map.of("name", "n".repeat(101), "sign", "none")), 400, "invalidName");
+        send("POST", choices, Map.of("name", "C")).then().statusCode(200);
+        refusedAs(send("POST", choices, Map.of("name", "C")), 409, "choiceNameTaken");
+        refusedAs(send("POST", choices, Map.of("name", "n".repeat(101))), 400, "invalidName");
         assertEquals(listOf(project, list).getList("choices.name"), List.of("B", "A", "C"));
         final @NotNull List<String> ids = new ArrayList<>(listOf(project, list).getList("choices.id"));
         Collections.reverse(ids);
@@ -174,24 +170,37 @@ public class ManageColumnSetsAndListsTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String list = addList(project, "Grade", "A");
         final @NotNull String key = addListColumn(project, "Grade", list);
-        send("POST", lists(project) + "/" + list + "/choices", Map.of("name", "C", "sign", "none")).then().statusCode(200);
+        send("POST", lists(project) + "/" + list + "/choices", Map.of("name", "C")).then().statusCode(200);
         final @NotNull String gained = listOf(project, list).getString("choices.find { it.name == 'C' }.id");
         final @NotNull String entry = draft(project, Structure.ITEM, Map.of(key, gained)).then().statusCode(201).extract().path("id");
         assertTrue(columnValuesOf(project, entry).contains(gained));
     }
 
-    @Test(description = "A set takes one list whose choices give a sign so the amounts direction has one answer", testName = "02d3096b-8fc1-4a30-b7e6-4d4c8c5431bc", priority = 8)
-    public void aSetTakesOneListWhoseChoicesGiveASignSoTheAmountsDirectionHasOneAnswer() {
+    @Test(description = "A list is made with its choices where its column is added or nothing is", testName = "02d3096b-8fc1-4a30-b7e6-4d4c8c5431bc", priority = 8)
+    public void aListIsMadeWithItsChoicesWhereItsColumnIsAddedOrNothingIs() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String list = addList(project, "Direction", "In");
-        send("PUT", lists(project) + "/" + list + "/choices/" + listOf(project, list).getString("choices[0].id"), Map.of("name", "In", "sign", "plus", "isOffered", true)).then()
-                .statusCode(200);
-        final @NotNull Map<String, Object> signed = column("Direction", "list");
-        signed.put("listId", list);
-        refusedAs(send("POST", purchases(project), signed), 400, "signedListExists");
-        final @NotNull String grade = addList(project, "Grade", "A");
-        addListColumn(project, "Grade", grade);
-        refusedAs(send("POST", lists(project) + "/" + grade + "/choices", Map.of("name", "Out", "sign", "minus")), 400, "signedListExists");
+        refusedAs(send("POST", purchases(project) + "/list", Map.of("name", "Floor", "choices", List.of("Ground", "Ground"))), 409, "choiceNameTaken");
+        refusedAs(send("POST", purchases(project) + "/list", Map.of("name", "Floor", "choices", List.of("Ground", "n".repeat(101)))), 400, "invalidName");
+        refusedAs(send("POST", purchases(project) + "/list", Map.of("name", Structure.ENTRY_TYPE, "choices", List.of("Ground"))), 409, "listNameTaken");
+        refusedAs(send("POST", purchases(project) + "/list", Map.of("name", "العدد", "choices", List.of("Ground"))), 409, "columnNameTaken");
+        assertEquals(given(Api.asAdmin()).get(lists(project)).then().statusCode(200).extract().jsonPath().getList("name"), List.of(Structure.ENTRY_TYPE));
+        assertEquals(names(project, Structure.PURCHASES_SET).size(), 11);
+        send("POST", purchases(project) + "/list", Map.of("name", "Floor", "choices", List.of("Ground", "First"))).then().statusCode(200);
+        final @NotNull JsonPath columns = Structure.columns(project, Structure.PURCHASES_SET);
+        assertEquals(columns.getString("find { it.name == 'Floor' }.holds"), "list");
+        assertEquals(columns.getList("find { it.name == 'Floor' }.choices.name"), List.of("Ground", "First"));
+    }
+
+    @Test(description = "A new column goes before the amount while the amount is last", testName = "1559bf20-d83b-5382-8b0c-389c2e0ce8ae", priority = 29)
+    public void aNewColumnGoesBeforeTheAmountWhileTheAmountIsLast() {
+        final @NotNull String project = Projects.approved();
+        Structure.addColumn(project, Structure.PURCHASES_SET, "Weight", "number", false);
+        assertEquals(names(project, Structure.PURCHASES_SET).subList(10, 12), List.of("Weight", "التكلفة"));
+        final @NotNull List<String> ids = new ArrayList<>(Structure.columns(project, Structure.PURCHASES_SET).getList("id"));
+        Collections.reverse(ids);
+        send("POST", purchases(project) + "/reorder", Map.of("ids", ids)).then().statusCode(200);
+        Structure.addColumn(project, Structure.PURCHASES_SET, "Length", "number", false);
+        assertEquals(names(project, Structure.PURCHASES_SET).getLast(), "Length");
     }
 
     @Test(description = "An entry keeps the ID of the choice chosen and is refused its name", testName = "ba46916f-67d8-48f5-b0d8-c10867f4df18", priority = 9)
@@ -213,34 +222,36 @@ public class ManageColumnSetsAndListsTest {
         draft(project, Structure.ITEM, Map.of(key, "heavy")).then().statusCode(400).body("code", equalTo("invalidColumnValue")).body("columnKey", equalTo(key));
     }
 
-    @Test(description = "Every column is removed but the date and the amount", testName = "a54f7072-ecd9-4bf2-bdad-6205e64afd35", priority = 11)
-    public void everyColumnIsRemovedButTheDateAndTheAmount() {
+    @Test(description = "Every column is removed but the date the movement type the account and the amount", testName = "a54f7072-ecd9-4bf2-bdad-6205e64afd35", priority = 11)
+    public void everyColumnIsRemovedButTheDateTheMovementTypeTheAccountAndTheAmount() {
         final @NotNull String project = Projects.approved();
-        for (final @NotNull String id : Structure.columns(project, Structure.PURCHASES_SET).<String>getList("findAll { !(it.holds in ['entryDate', 'entryAmount']) }.id")) {
+        for (final @NotNull String id : Structure.columns(project, Structure.PURCHASES_SET).<String>getList("findAll { !(it.holds in ['entryDate', 'movement', 'account', 'entryAmount']) }.id")) {
             given(Api.asAdmin()).delete(purchases(project) + "/" + id).then().statusCode(200);
         }
         for (final @NotNull String id : Structure.columns(project, Structure.PURCHASES_SET).<String>getList("id")) {
             refusedAs(given(Api.asAdmin()).delete(purchases(project) + "/" + id), 409, "fixedColumn");
         }
-        assertEquals(Structure.columns(project, Structure.PURCHASES_SET).getList("holds"), List.of("entryDate", "entryAmount"));
+        assertEquals(Structure.columns(project, Structure.PURCHASES_SET).getList("holds"), List.of("entryDate", "movement", "account", "entryAmount"));
     }
 
-    @Test(description = "The date and the amount are renamed and moved and change nothing else", testName = "13d74bf6-3fc1-4c5a-9513-65757b0d25ec", priority = 12)
-    public void theDateAndTheAmountAreRenamedAndMovedAndChangeNothingElse() {
+    @Test(description = "The fixed columns are renamed and moved and change nothing else", testName = "13d74bf6-3fc1-4c5a-9513-65757b0d25ec", priority = 12)
+    public void theFixedColumnsAreRenamedAndMovedAndChangeNothingElse() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String date = columnId(project, "التاريخ");
-        send("PUT", purchases(project) + "/" + date, Map.of("name", "اليوم", "isRequired", true, "showInReports", true)).then().statusCode(200);
-        refusedAs(send("PUT", purchases(project) + "/" + date, Map.of("name", "اليوم", "isRequired", false, "showInReports", true)), 409, "fixedColumn");
-        refusedAs(send("PUT", purchases(project) + "/" + date, Map.of("name", "اليوم", "isRequired", true, "showInReports", false)), 409, "fixedColumn");
+        for (final @NotNull String holds : List.of("entryDate", "movement", "account", "entryAmount")) {
+            final @NotNull String id = Structure.columns(project, Structure.PURCHASES_SET).getString("find { it.holds == '" + holds + "' }.id");
+            send("PUT", purchases(project) + "/" + id, Map.of("name", "Renamed " + holds, "isRequired", true, "showInReports", true)).then().statusCode(200);
+            refusedAs(send("PUT", purchases(project) + "/" + id, Map.of("name", "Renamed " + holds, "isRequired", false, "showInReports", true)), 409, "fixedColumn");
+            refusedAs(send("PUT", purchases(project) + "/" + id, Map.of("name", "Renamed " + holds, "isRequired", true, "showInReports", false)), 409, "fixedColumn");
+            assertEquals(Structure.columns(project, Structure.PURCHASES_SET).getString("find { it.id == '" + id + "' }.holds"), holds);
+        }
         final @NotNull List<String> ids = new ArrayList<>(Structure.columns(project, Structure.PURCHASES_SET).getList("id"));
         Collections.reverse(ids);
         send("POST", purchases(project) + "/reorder", Map.of("ids", ids)).then().statusCode(200);
         assertEquals(Structure.columns(project, Structure.PURCHASES_SET).getList("id"), ids);
-        assertEquals(Structure.columns(project, Structure.PURCHASES_SET).getString("find { it.id == '" + date + "' }.holds"), "entryDate");
     }
 
-    @Test(description = "A column that is not the date or the amount changes what entry asks and what prints", testName = "3adc1c73-a051-468d-a33f-cb972109d299", priority = 13)
-    public void aColumnThatIsNotTheDateOrTheAmountChangesWhatEntryAsksAndWhatPrints() {
+    @Test(description = "A column that is not a fixed one changes what entry asks and what prints", testName = "3adc1c73-a051-468d-a33f-cb972109d299", priority = 13)
+    public void aColumnThatIsNotAFixedOneChangesWhatEntryAsksAndWhatPrints() {
         final @NotNull String project = Projects.approved();
         final @NotNull String supplier = columnId(project, "المورد");
         send("PUT", purchases(project) + "/" + supplier, Map.of("name", "الشركة", "isRequired", true, "showInReports", false)).then().statusCode(200);
@@ -299,7 +310,7 @@ public class ManageColumnSetsAndListsTest {
         final @NotNull Person reader = People.in(project);
         given(reader.asked()).get(sets(project)).then().statusCode(200);
         given(reader.asked()).get(lists(project)).then().statusCode(200);
-        given(reader.asked()).get(purchases(project)).then().statusCode(200).body("size()", equalTo(10));
+        given(reader.asked()).get(purchases(project)).then().statusCode(200).body("size()", equalTo(11));
         given(reader.asked()).body(column("Weight", "number")).post(purchases(project)).then().statusCode(403);
         given(reader.asked()).body(Map.of("name", "Grade")).post(lists(project)).then().statusCode(403);
         given(reader.asked()).body(Map.of("name", "Site work")).post(sets(project)).then().statusCode(403);
@@ -348,7 +359,7 @@ public class ManageColumnSetsAndListsTest {
     @Test(description = "A set has one column of each fact of the entry and any number of values", testName = "c9d848c5-af56-4b69-8068-6a7211a21a15", priority = 22)
     public void aSetHasOneColumnOfEachFactOfTheEntryAndAnyNumberOfValues() {
         final @NotNull String project = Projects.approved();
-        for (final @NotNull String fact : List.of("entryDate", "entryAmount", "description", "supplier", "account", "paymentMethod", "file")) {
+        for (final @NotNull String fact : List.of("entryDate", "movement", "account", "entryAmount", "description", "supplier", "paymentMethod", "file")) {
             refusedAs(send("POST", purchases(project), column("Second " + fact, fact)), 409, "holdsTaken");
         }
         for (final @NotNull String value : List.of("text", "number", "money", "date")) {
@@ -367,17 +378,16 @@ public class ManageColumnSetsAndListsTest {
         given(Api.asAdmin()).get("/projects/" + project + "/entries/" + entry).then().statusCode(200).body("entry.description", equalTo("Cement"));
     }
 
-    @Test(description = "The account is optional like any other column", testName = "76b8290a-be35-4678-af67-68e5dad17fe8", priority = 24)
-    public void theAccountIsOptionalLikeAnyOtherColumn() {
+    @Test(description = "Every set asks the account and an entry is not sent without it", testName = "76b8290a-be35-4678-af67-68e5dad17fe8", priority = 24)
+    public void everySetAsksTheAccountAndAnEntryIsNotSentWithoutIt() {
         final @NotNull String project = Projects.approved();
+        refusedAs(given(Api.asAdmin()).delete(purchases(project) + "/" + columnId(project, "الحساب")), 409, "fixedColumn");
         final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM));
-        given(Api.asAdmin()).delete(purchases(project) + "/" + columnId(project, "الحساب")).then().statusCode(200);
-        Entries.record(Api.asAdmin(), project, body).then().statusCode(400).body("code", equalTo("unknownColumn"));
         body.remove("accountId");
         body.put("submit", true);
-        final @NotNull String entry = Entries.record(Api.asAdmin(), project, body).then().statusCode(201).extract().path("id");
-        Entries.approve(project, entry);
-        assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/accounts").then().statusCode(200).extract().jsonPath().getDouble("[0].balance"), 0.0);
+        refusedAs(Entries.record(Api.asAdmin(), project, body), 400, "requiredColumnMissing");
+        body.put("submit", false);
+        Entries.record(Api.asAdmin(), project, body).then().statusCode(201);
     }
 
     @Test(description = "A list and its choices are the projects", testName = "8df9c399-daa9-44c1-a16b-9eb32907719e", priority = 25)
@@ -400,31 +410,31 @@ public class ManageColumnSetsAndListsTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String list = addList(project, "Grade", "A", "B");
         final @NotNull String choice = lists(project) + "/" + list + "/choices/" + listOf(project, list).getString("choices[0].id");
-        send("PUT", choice, Map.of("name", "First", "sign", "none", "isOffered", false)).then().statusCode(200);
+        send("PUT", choice, Map.of("name", "First", "isOffered", false)).then().statusCode(200);
         assertEquals(listOf(project, list).getList("choices.collect { it.name + ' ' + it.isOffered }"), List.of("First false", "B true"));
-        send("PUT", choice, Map.of("name", "First", "sign", "none", "isOffered", true)).then().statusCode(200);
+        send("PUT", choice, Map.of("name", "First", "isOffered", true)).then().statusCode(200);
         given(Api.asAdmin()).delete(choice).then().statusCode(405);
         assertEquals(listOf(project, list).getList("choices.collect { it.name + ' ' + it.isOffered }"), List.of("First true", "B true"));
     }
 
-    @Test(description = "A list of the projects own decides the direction of an amount", testName = "cd61c921-df42-4fb4-954c-232c71686db8", priority = 27)
-    public void aListOfTheProjectsOwnDecidesTheDirectionOfAnAmount() {
+    @Test(description = "A choice of a list moves no amount", testName = "cd61c921-df42-4fb4-954c-232c71686db8", priority = 27)
+    public void aChoiceOfAListMovesNoAmount() {
         final @NotNull String project = Projects.approved();
-        given(Api.asAdmin()).delete(purchases(project) + "/" + columnId(project, Structure.ENTRY_TYPE)).then().statusCode(200);
-        final @NotNull String list = addList(project, "Direction");
-        send("POST", lists(project) + "/" + list + "/choices", Map.of("name", "Returned", "sign", "minus")).then().statusCode(200);
-        final @NotNull String key = addListColumn(project, "Direction", list);
-        draft(project, Structure.ITEM, Map.of(key, listOf(project, list).getString("choices[0].id"))).then().statusCode(201).body("amount", equalTo(-200));
+        for (final @NotNull String choice : List.of("شراء", "مرتجع")) {
+            draft(project, Structure.ITEM, Structure.chosen(project, Structure.PURCHASES_SET, Structure.ENTRY_TYPE, choice)).then().statusCode(201).body("amount", equalTo(200));
+        }
+        assertFalse(Structure.columns(project, Structure.PURCHASES_SET).getMap("find { it.name == '" + Structure.ENTRY_TYPE + "' }.choices[0]").containsKey("sign"));
     }
 
     @Test(description = "Every change of a set a column a list and a choice is in the history", testName = "a0e14822-b4f2-465e-be3d-24dfa11bfafb", priority = 28)
     public void everyChangeOfASetAColumnAListAndAChoiceIsInTheHistory() {
         final @NotNull String project = Projects.approved();
         final @NotNull String list = addList(project, "Grade", "A");
+        send("POST", lists(project) + "/" + list + "/choices", Map.of("name", "B")).then().statusCode(200);
         addListColumn(project, "Grade column", list);
         send("POST", sets(project), Map.of("name", "Site work")).then().statusCode(201);
         final @NotNull List<String> said = History.said(Api.asAdmin(), project, "?area=structure");
-        for (final @NotNull String name : List.of("Grade", "A", "Grade column", "Site work")) {
+        for (final @NotNull String name : List.of("Grade", "B", "Grade column", "Site work")) {
             assertTrue(said.stream().anyMatch(line -> line.startsWith("created ") && line.endsWith(" " + name)), name + " is not in " + said.subList(0, 8));
         }
     }
