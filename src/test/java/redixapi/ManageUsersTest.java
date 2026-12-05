@@ -114,15 +114,17 @@ public class ManageUsersTest {
         assertEquals(People.signIn(changed).userId(), person.id());
     }
 
-    @Test(description = "A code to an address the person asked for still confirms it after the manager changed their email", testName = "b3d55abe-6b94-4aa2-aeaf-3cd468937f7f", priority = 7)
-    public void aCodeToAnAddressThePersonAskedForStillConfirmsItAfterTheManagerChangedTheirEmail() {
+    @Test(description = "A code to an address the person asked for still confirms it after the manager changed their email and they signed in again", testName = "b3d55abe-6b94-4aa2-aeaf-3cd468937f7f", priority = 7)
+    public void aCodeToAnAddressThePersonAskedForStillConfirmsItAfterTheManagerChangedTheirEmailAndTheySignedInAgain() {
         final @NotNull Person person = People.in(Projects.approved());
         final @NotNull String asked = "asked." + person.email();
+        final @NotNull String changed = "changed." + person.email();
         final @NotNull String last = Emails.last();
         given(person.asked()).body(Map.of("email", asked)).post("/me/email").then().statusCode(202);
         final @NotNull String code = Emails.codeIn(Emails.next(asked, last));
-        edit(person.id(), "Person", "", "changed." + person.email()).then().statusCode(200);
-        given(person.asked()).body(Map.of("email", asked, "code", code)).post("/me/email/confirm").then().statusCode(204);
+        edit(person.id(), "Person", "", changed).then().statusCode(200);
+        given(person.asked()).get("/projects").then().statusCode(401);
+        given(Api.as(People.signIn(changed).accessToken())).body(Map.of("email", asked, "code", code)).post("/me/email/confirm").then().statusCode(204);
         assertEquals(People.signIn(asked).userId(), person.id());
     }
 
