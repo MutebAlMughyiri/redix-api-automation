@@ -7,12 +7,16 @@ import io.restassured.path.json.JsonPath;
 import io.restassured.response.Response;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Accounts;
 import redix.support.Api;
 import redix.support.Entries;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
+import redix.support.Structure;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -59,6 +63,36 @@ public class ManageAccountsAndCashCustodiesTest {
 
     private static @NotNull List<String> offeredTo(final @NotNull Person person, final @NotNull String projectId) {
         return given(person.asked()).get(accounts(projectId) + "/offered").then().statusCode(200).extract().path("name");
+    }
+
+    private static final @NotNull String BANK = "حساب المؤسسة", TREASURY = "الخزنة";
+
+    /** Every line moneyMoved writes, newest first. */
+    private static final @NotNull List<String> EVERY_KIND = List.of("check 700", "entryOut " + BANK + " 300", "transfer " + BANK + " " + TREASURY + " 400",
+            "accountCreated " + TREASURY, "entryIn " + BANK + " 1000", "accountCreated " + BANK);
+
+    /** A project whose first account is the bank حساب المؤسسة; its id. */
+    private static @NotNull String banked() {
+        final @NotNull String project = Projects.approved();
+        Accounts.named(project, BANK);
+        return project;
+    }
+
+    /** Every kind of line of money in projectId: 1000 sold into its bank, the treasury added and 400 moved to it, a purchase of 300 paid from the bank, and a
+     * count of what both held. The treasury's id. */
+    private static @NotNull String moneyMoved(final @NotNull String projectId) {
+        Entries.sold(projectId, 1000);
+        final @NotNull String treasury = Accounts.named(projectId, TREASURY);
+        Accounts.transfer(Api.asAdmin(), projectId, Accounts.bank(projectId), treasury, 400, "").then().statusCode(200);
+        final @NotNull Map<String, Object> purchase = Entries.purchaseOf(projectId, Structure.itemId(projectId, Structure.ITEM));
+        purchase.putAll(Map.of("amount", 300, "submit", true));
+        Entries.approve(projectId, Entries.record(Api.asAdmin(), projectId, purchase).then().statusCode(201).extract().path("id"));
+        Accounts.count(projectId, Map.of(Accounts.bank(projectId), 300, treasury, 400)).then().statusCode(200);
+        return treasury;
+    }
+
+    private static @NotNull List<Object> lineIds(final @NotNull Person person, final @NotNull String projectId, final @NotNull String query) {
+        return Accounts.history(person.asked(), projectId, query).stream().map(line -> line.get("id")).toList();
     }
 
     private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
@@ -308,5 +342,119 @@ public class ManageAccountsAndCashCustodiesTest {
         given(People.in(project).asked()).get("/projects/" + project + "/members").then().statusCode(200);
         given(People.in(Projects.approved()).asked()).get("/projects/" + project + "/members").then().statusCode(403);
         given(Api.anonymous()).get("/projects/" + project + "/members").then().statusCode(401);
+    }
+
+    @Test(description = "A member reads every kind of account line with who and when newest first", testName = "3f966af0-8625-41f7-959f-9ea5170a06b0", priority = 28)
+    public void aMemberReadsEveryKindOfAccountLineWithWhoAndWhenNewestFirst() {
+        final @NotNull String project = banked();
+        moneyMoved(project);
+        final @NotNull Person reader = People.in(project, "seeReports");
+        assertEquals(Accounts.said(reader.asked(), project, ""), EVERY_KIND);
+        final @NotNull List<Map<String, Object>> lines = Accounts.history(reader.asked(), project, "");
+        final @NotNull Object admin = lines.getFirst().get("by");
+        for (int i = 0; i < lines.size(); i++) {
+            final @NotNull Map<String, Object> line = lines.get(i);
+            assertEquals(line.get("by"), admin, line.toString());
+            assertTrue(Duration.between(Instant.parse(line.get("at").toString()), Instant.now()).abs().toMinutes() < 5, line.toString());
+            assertTrue(i == 0 || ((Number) line.get("id")).longValue() < ((Number) lines.get(i - 1).get("id")).longValue(), line.toString());
+        }
+    }
+
+    @Test(description = "Each project reads only its own account lines", testName = "523b9221-282f-4e0b-a21f-d2d4e5191bf8", priority = 29)
+    public void eachProjectReadsOnlyItsOwnAccountLines() {
+        final @NotNull String first = banked();
+        moneyMoved(first);
+        final @NotNull String second = banked();
+        moneyMoved(second);
+        final @NotNull Person both = People.in(first);
+        People.addExisting(second, both.email()).then().statusCode(201);
+        final @NotNull List<Object> ours = lineIds(both, first, "");
+        final @NotNull List<Object> theirs = lineIds(both, second, "");
+        assertFalse(ours.stream().anyMatch(theirs::contains), ours + " " + theirs);
+        assertEquals(Accounts.said(both.asked(), first, ""), EVERY_KIND);
+        assertEquals(Accounts.said(both.asked(), second, ""), EVERY_KIND);
+        assertEquals(lineIds(both, first, "?before=" + theirs.getFirst()), ours);
+    }
+
+    @Test(description = "Someone outside is refused and another projects account is unknown", testName = "d2c8d0d2-2700-4ec1-971f-a51973e37e2b", priority = 30)
+    public void someoneOutsideIsRefusedAndAnotherProjectsAccountIsUnknown() {
+        final @NotNull String project = banked();
+        final @NotNull String other = banked();
+        given(People.in(other).asked()).get(accounts(project) + "/history").then().statusCode(403);
+        refusedAs(given(Api.asAdmin()).get(accounts(project) + "/history?account=" + Accounts.bank(other)), 400, "unknownAccount");
+        final @NotNull Person removed = People.in(project);
+        given(removed.asked()).get(accounts(project) + "/history").then().statusCode(200);
+        given(Api.asAdmin()).delete("/projects/" + project + "/users/" + removed.id() + "/permissions/readProject").then().statusCode(200);
+        given(removed.asked()).get(accounts(project) + "/history").then().statusCode(403);
+    }
+
+    @Test(description = "A deleted accounts lines stay in its project with its name", testName = "5c4b0d01-125c-499d-be42-eaa2270a6b9d", priority = 31)
+    public void aDeletedAccountsLinesStayInItsProjectWithItsName() {
+        final @NotNull String project = banked();
+        final @NotNull String other = banked();
+        given(Api.asAdmin()).delete(accounts(project) + "/" + Accounts.named(project, "احتياطي")).then().statusCode(200);
+        assertEquals(Accounts.said(Api.asAdmin(), project, ""), List.of("accountDeleted احتياطي", "accountCreated احتياطي", "accountCreated " + BANK));
+        assertEquals(Accounts.said(Api.asAdmin(), other, ""), List.of("accountCreated " + BANK));
+    }
+
+    @Test(description = "Drafts sends and rejections are not account lines", testName = "b2e09fec-2b17-4e9b-b4d9-f7eed78393c6", priority = 32)
+    public void draftsSendsAndRejectionsAreNotAccountLines() {
+        final @NotNull String project = banked();
+        Entries.draft(project);
+        Entries.waiting(project);
+        Entries.rejected(project);
+        assertEquals(Accounts.said(Api.asAdmin(), project, ""), List.of("accountCreated " + BANK));
+    }
+
+    @Test(description = "One accounts history keeps its own lines", testName = "6850d742-b9d6-4b3d-9b4b-939b0d1b305c", priority = 33)
+    public void oneAccountsHistoryKeepsItsOwnLines() {
+        final @NotNull String project = banked();
+        final @NotNull String treasury = moneyMoved(project);
+        assertEquals(Accounts.said(Api.asAdmin(), project, "?account=" + treasury), List.of("check 700", "transfer " + BANK + " " + TREASURY + " 400", "accountCreated " + TREASURY));
+    }
+
+    @Test(description = "By narrows the account history to one persons lines", testName = "123252b9-05bf-4ca9-9070-f39e725e6e40", priority = 34)
+    public void byNarrowsTheAccountHistoryToOnePersonsLines() {
+        final @NotNull String project = banked();
+        Entries.sold(project, 1000);
+        final @NotNull String treasury = Accounts.named(project, TREASURY);
+        final @NotNull Person mover = People.in(project, "moveMoney");
+        Accounts.transfer(mover.asked(), project, Accounts.bank(project), treasury, 100, "").then().statusCode(200);
+        assertEquals(Accounts.said(Api.asAdmin(), project, "?by=" + mover.id()), List.of("transfer " + BANK + " " + TREASURY + " 100"));
+    }
+
+    @Test(description = "A page holds fifty lines and a search reads Arabic alike", testName = "75cd10d7-987a-4aea-a149-84899d509c3a", priority = 35)
+    public void aPageHoldsFiftyLinesAndASearchReadsArabicAlike() {
+        final @NotNull String project = banked();
+        final @NotNull String bank = Accounts.bank(project);
+        for (int i = 0; i < 30; i++) {
+            for (final @NotNull String action : List.of("disable", "enable")) {
+                given(Api.asAdmin()).post(accounts(project) + "/" + bank + "/" + action).then().statusCode(200);
+            }
+        }
+        for (final @NotNull String text : List.of("", "المؤسسه")) {
+            final @NotNull List<Map<String, Object>> first = Accounts.history(Api.asAdmin(), project, "?text=" + text);
+            final @NotNull List<Map<String, Object>> next = Accounts.history(Api.asAdmin(), project, "?text=" + text + "&before=" + first.getLast().get("id"));
+            assertEquals(List.of(first.size(), next.size()), List.of(50, 11), text);
+        }
+        Entries.sold(project, 1000);
+        final @NotNull String cash = Accounts.named(project, TREASURY);
+        given(Api.asAdmin()).body(Map.of("name", "كاش مع مدير المشروع")).put(accounts(project) + "/" + cash).then().statusCode(200);
+        assertTrue(Accounts.said(Api.asAdmin(), project, "?text=" + "مُدير").getFirst().contains("كاش مع مدير المشروع"));
+        assertEquals(Accounts.said(Api.asAdmin(), project, "?text=" + "1,000"), List.of("entryIn " + BANK + " 1000"));
+    }
+
+    @Test(description = "An entrys money is a line only for whoever sees its table", testName = "ef561ad0-5731-4105-bb4d-dde9f3d8ece4", priority = 36)
+    public void anEntrysMoneyIsALineOnlyForWhoeverSeesItsTable() {
+        final @NotNull String project = banked();
+        Structure.addCapital(project, "خالد");
+        final @NotNull String table = Structure.tableId(project, Structure.CAPITAL, "خالد");
+        final @NotNull String moved = Entries.capital(project, table, Api.asAdmin(), false, 5000);
+        Entries.submit(project, moved);
+        Entries.approve(project, moved);
+        final @NotNull Person narrowed = People.in(project);
+        People.seeTables(project, narrowed.id(), false, table).then().statusCode(200);
+        assertFalse(Accounts.said(narrowed.asked(), project, "").contains("entryIn " + BANK + " 5000"));
+        assertTrue(Accounts.said(People.in(project).asked(), project, "").contains("entryIn " + BANK + " 5000"));
     }
 }

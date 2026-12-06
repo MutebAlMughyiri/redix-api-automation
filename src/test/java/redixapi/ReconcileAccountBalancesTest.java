@@ -6,6 +6,7 @@ package redixapi;
 import io.restassured.path.json.JsonPath;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Accounts;
 import redix.support.Api;
 import redix.support.Entries;
 import redix.support.Projects;
@@ -36,7 +37,7 @@ public class ReconcileAccountBalancesTest {
         assertEquals(latest(project).getList("balances.findAll { it.wasChecked }"), List.of());
         Entries.submit(project, bank);
         Entries.approve(project, bank);
-        final @NotNull String first = Entries.bank(project);
+        final @NotNull String first = Accounts.bank(project);
         final @NotNull String cash = account(project, "كاش");
         final @NotNull JsonPath counted = given(Api.asAdmin()).body(Map.of("balances", List.of(Map.of("accountId", first, "actualBalance", 700.25), Map.of("accountId", cash,
                 "actualBalance", 200.50)))).post("/projects/" + project + "/reconciliations").then().statusCode(200).extract().jsonPath();

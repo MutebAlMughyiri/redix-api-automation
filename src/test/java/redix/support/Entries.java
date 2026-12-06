@@ -47,18 +47,9 @@ public final class Entries {
      */
     public static @NotNull String capital(final @NotNull String projectId, final @NotNull String tableId, final @NotNull RequestSpecification recordedBy, final boolean takeOut, final int amount) {
         final @NotNull String capital = Structure.itemId(projectId, Structure.CAPITAL);
-        return given(recordedBy).body(Map.of("id", UUID.randomUUID().toString(), "tableId", tableId, "itemId", capital, "accountId", bank(projectId), "date",
+        return given(recordedBy).body(Map.of("id", UUID.randomUUID().toString(), "tableId", tableId, "itemId", capital, "accountId", Accounts.bank(projectId), "date",
                 LocalDate.now().toString(), "description", "Capital", "amount", amount, "movement", takeOut ? "minus" : "plus")).post("/projects/" + projectId + "/entries").then()
                 .statusCode(201).extract().path("id");
-    }
-
-    /** The project's first account, a bank named Bank added when it has none. */
-    public static @NotNull String bank(final @NotNull String projectId) {
-        final @NotNull String accounts = "/projects/" + projectId + "/accounts";
-        if (given(Api.asAdmin()).get(accounts).then().statusCode(200).extract().jsonPath().getList("$").isEmpty()) {
-            given(Api.asAdmin()).body(Map.of("name", "Bank", "type", "bank")).post(accounts).then().statusCode(200);
-        }
-        return given(Api.asAdmin()).get(accounts).then().statusCode(200).extract().path("[0].id");
     }
 
     /**
@@ -76,6 +67,16 @@ public final class Entries {
         final @NotNull Map<String, Object> body = purchaseInto(projectId, itemId, contractId, Map.of());
         body.putAll(Map.of("amount", amount, "description", "Payment"));
         return body;
+    }
+
+    /** A sale of amount into the project's first account, approved; its id. */
+    public static @NotNull String sold(final @NotNull String projectId, final int amount) {
+        final @NotNull Map<String, Object> body = purchaseOf(projectId, Structure.itemId(projectId, Structure.SALE));
+        body.remove("paymentMethodId");
+        body.putAll(Map.of("amount", amount, "submit", true));
+        final @NotNull String id = record(Api.asAdmin(), projectId, body).then().statusCode(201).extract().path("id");
+        approve(projectId, id);
+        return id;
     }
 
     /** Sends the admin's draft for approval. */
@@ -130,11 +131,7 @@ public final class Entries {
 
     private static @NotNull Map<String, Object> purchaseInto(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String tableId, final @NotNull Map<String, Object> columns) {
         final @NotNull String project = "/projects/" + projectId;
-        final @NotNull JsonPath accounts = given(Api.asAdmin()).get(project + "/accounts").then().statusCode(200).extract().jsonPath();
-        if (accounts.getList("$").isEmpty()) {
-            given(Api.asAdmin()).body(Map.of("name", "Bank", "type", "bank")).post(project + "/accounts").then().statusCode(200);
-        }
-        final @NotNull String accountId = given(Api.asAdmin()).get(project + "/accounts").then().statusCode(200).extract().path("[0].id");
+        final @NotNull String accountId = Accounts.bank(projectId);
         if (given(Api.asAdmin()).get(project + "/payment-methods").then().statusCode(200).extract().jsonPath().getList("$").isEmpty()) {
             given(Api.asAdmin()).body(Map.of("name", "Transfer")).post(project + "/payment-methods").then().statusCode(200);
         }

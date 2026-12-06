@@ -8,6 +8,7 @@ import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Accounts;
 import redix.support.Api;
 import redix.support.Entries;
 import redix.support.Files;
@@ -52,11 +53,6 @@ public class KeepCapitalAsTablesTest {
         @NotNull String tables() {
             return "/projects/" + project + "/items/" + item + "/tables";
         }
-    }
-
-    /** The balance of the account accountId in projectId. */
-    private static double balanceOf(final @NotNull String projectId, final @NotNull Object accountId) {
-        return given(Api.asAdmin()).get("/projects/" + projectId + "/accounts").then().statusCode(200).extract().jsonPath().getDouble("find { it.id == '" + accountId + "' }.balance");
     }
 
     private static double revenueOf(final @NotNull String projectId) {
@@ -113,7 +109,7 @@ public class KeepCapitalAsTablesTest {
         assertEquals(report.getList("tables.collect { it.total as double }"), List.of(3000.0, 500.0));
         assertEquals(report.getDouble("total"), 3500.0);
         assertEquals(revenueOf(capital.project()), 3500.0);
-        assertEquals(balanceOf(capital.project(), Entries.bank(capital.project())), 3500.0);
+        assertEquals(Accounts.balanceOf(capital.project(), Accounts.bank(capital.project())), 3500.0);
     }
 
     @Test(description = "The report of an item holds only the tables its reader sees", testName = "9ed30605-f72a-4a92-905c-e23092700506", priority = 6)
@@ -160,7 +156,7 @@ public class KeepCapitalAsTablesTest {
         }
         assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/reports/items/" + item).then().statusCode(200).extract().jsonPath().getDouble("total"), 600.0);
         assertEquals(revenueOf(project), 600.0);
-        assertEquals(balanceOf(project, Entries.purchaseOf(project, item).get("accountId")), 600.0);
+        assertEquals(Accounts.balanceOf(project, Entries.purchaseOf(project, item).get("accountId")), 600.0);
     }
 
     @Test(description = "The report of an item says its tables shares are shown once asked", testName = "540e8f77-dc6d-46bd-86b2-424b1e577f77", priority = 10)
@@ -219,7 +215,7 @@ public class KeepCapitalAsTablesTest {
         final @NotNull String receipt = Files.upload(Api.asAdmin(), "/projects/" + capital.project() + "/attachments", "receipt.png", Files.png(2048), "image/png").then()
                 .statusCode(201).extract().path("id");
         final @NotNull Map<String, Object> body = Map.of("id", UUID.randomUUID().toString(), "tableId", capital.first(), "itemId", capital.item(),
-                "accountId", Entries.bank(capital.project()), "date", Projects.today().toString(), "description", "سحب", "amount", 40, "movement", "minus", "attachmentId", receipt);
+                "accountId", Accounts.bank(capital.project()), "date", Projects.today().toString(), "description", "سحب", "amount", 40, "movement", "minus", "attachmentId", receipt);
         final @NotNull String withReceipt = Entries.record(Api.asAdmin(), capital.project(), body).then().statusCode(201).extract().path("id");
         Entries.submit(capital.project(), withReceipt);
         Entries.approve(capital.project(), withReceipt);
@@ -237,7 +233,7 @@ public class KeepCapitalAsTablesTest {
         final @NotNull Capital capital = Capital.made();
         given(Api.asAdmin()).post("/projects/" + capital.project() + "/items/" + capital.item() + "/disable").then().statusCode(200);
         final @NotNull Map<String, Object> body = Map.of("id", UUID.randomUUID().toString(), "tableId", capital.first(), "itemId", capital.item(), "accountId",
-                Entries.bank(capital.project()), "date", Projects.today().toString(), "description", "", "amount", 100, "movement", "plus");
+                Accounts.bank(capital.project()), "date", Projects.today().toString(), "description", "", "amount", 100, "movement", "plus");
         refusedAs(Entries.record(Api.asAdmin(), capital.project(), body), 400, "unknownTable");
         Structure.renameTable(Api.asAdmin(), capital.project(), capital.item(), capital.first(), "شريك أول").then().statusCode(200);
         assertEquals(Structure.tablesOf(capital.project(), capital.item()).getList("name"), List.of("شريك أول", SECOND));

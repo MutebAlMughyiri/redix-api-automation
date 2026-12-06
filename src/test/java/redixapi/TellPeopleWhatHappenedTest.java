@@ -100,6 +100,12 @@ public class TellPeopleWhatHappenedTest {
         final @NotNull Registered person = Projects.waiting();
         given(Api.asAdmin()).post("/projects/" + person.id() + "/approve").then().statusCode(200);
         assertEquals(told(person.asked()).getList("findAll { it.projectId == '" + person.id() + "' }.kind"), List.of("projectApproved"));
+        final @NotNull Registered rejected = Projects.waiting();
+        given(Api.asAdmin()).body(Map.of("reason", "ناقص")).post("/projects/" + rejected.id() + "/reject").then().statusCode(200);
+        assertEquals(told(rejected.asked()).getList("findAll { it.projectId == '" + rejected.id() + "' }.kind"), List.of("projectRejected"));
+        for (final @NotNull Registered manager : List.of(person, rejected)) {
+            assertEquals(told(manager.asked()).getString("find { it.projectId == '" + manager.id() + "' }.entryId"), "00000000-0000-0000-0000-000000000000");
+        }
     }
 
     @Test(description = "Marking one read changes only your own", testName = "905c7320-0e16-488c-8836-a37273566f68", priority = 8)

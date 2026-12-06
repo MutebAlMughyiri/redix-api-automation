@@ -8,6 +8,7 @@ import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.model.auth.Session;
+import redix.support.Accounts;
 import redix.support.Api;
 import redix.support.Entries;
 import redix.support.History;
@@ -100,7 +101,7 @@ public class ReadTheHistoryTest {
     @Test(description = "A history is filtered by kind and person and searched", testName = "314ec6e0-102c-4d65-bcdb-3c3107d0bbf8", priority = 6)
     public void aHistoryIsFilteredByKindAndPersonAndSearched() {
         final @NotNull String project = Projects.approved();
-        Entries.bank(project);
+        Accounts.bank(project);
         final @NotNull Person sara = People.in(project, "seeProjectHistory", "manageProject");
         addUnit(sara.asked(), project, "B5").then().statusCode(200);
         final @NotNull List<Map<String, Object>> accounts = History.of(Api.asAdmin(), project, "?area=accounts");
