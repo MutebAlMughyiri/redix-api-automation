@@ -1,0 +1,146 @@
+// Copyright 2026 Tech Details. All rights reserved.
+// Use of this file is governed by the LICENSE file at the root of this repository.
+
+package redixapi;
+
+import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
+import org.jetbrains.annotations.NotNull;
+import org.testng.annotations.Test;
+import redix.model.auth.Session;
+import redix.support.Api;
+import redix.support.Entries;
+import redix.support.History;
+import redix.support.People;
+import redix.support.People.Person;
+import redix.support.Projects;
+import redix.support.Structure;
+
+import java.util.List;
+import java.util.Map;
+
+import static io.restassured.RestAssured.given;
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
+
+public class ReadTheHistoryTest {
+    private static @NotNull Response addUnit(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String name) {
+        return given(as).body(Map.of("name", name)).post("/projects/" + projectId + "/units");
+    }
+
+    /** The entry's number, as its lines name it. */
+    private static @NotNull String numberOf(final @NotNull String projectId, final @NotNull String entryId) {
+        return given(Api.asAdmin()).get("/projects/" + projectId + "/entries/" + entryId).then().statusCode(200).extract().jsonPath().getString("entry.number");
+    }
+
+    @Test(description = "The project history opens by its permission which a projects starter holds", testName = "89728dbb-6005-43ea-8c57-9cf8827da606", priority = 1)
+    public void theProjectHistoryOpensByItsPermissionWhichAProjectsStarterHolds() {
+        final @NotNull String project = Projects.approved();
+        given(Api.asAdmin()).get("/projects/" + project + "/history").then().statusCode(200);
+        given(People.in(project).asked()).get("/projects/" + project + "/history").then().statusCode(403);
+    }
+
+    @Test(description = "One request is one line of the record it acted on", testName = "a613f2fd-80c2-40ab-baee-3ba0d6982cb5", priority = 2)
+    public void oneRequestIsOneLineOfTheRecordItActedOn() {
+        final @NotNull String started = Projects.started();
+        final @NotNull String name = given(Api.asAdmin()).get("/projects").then().statusCode(200).extract().path("find { it.id == '" + started + "' }.name");
+        assertEquals(History.said(Api.asAdmin(), started, ""), List.of("approved project " + name, "registered project " + name));
+        final @NotNull String project = Projects.approved();
+        Structure.addItem(Api.asAdmin(), project, "", "بلاط", "expenses").then().statusCode(201);
+        final @NotNull List<String> lines = History.said(Api.asAdmin(), project, "");
+        assertEquals(lines.get(0), "created item بلاط");
+        assertFalse(lines.get(1).startsWith("created table"), lines.toString());
+        final @NotNull String draft = Entries.draft(project);
+        assertEquals(History.said(Api.asAdmin(), project, "").get(0), "drafted entry " + numberOf(project, draft));
+    }
+
+    @Test(description = "A line shows only to whoever may see its record", testName = "7a035d2d-6a2b-40f9-8490-247903cc4326", priority = 3)
+    public void aLineShowsOnlyToWhoeverMaySeeItsRecord() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person sara = People.in(project, "seeProjectHistory");
+        given(Api.asAdmin()).post("/projects/" + project + "/users/" + sara.id() + "/permissions/approveEntries").then().statusCode(200);
+        final @NotNull String capital = Structure.addCapital(project, "سعد");
+        People.seeTables(project, sara.id(), false, Structure.addTable(project, capital, "زيد")).then().statusCode(200);
+        final @NotNull String draft = Entries.draft(project);
+        final @NotNull List<String> hidden = List.of("created table زيد", "given permission approveEntries", "drafted entry " + numberOf(project, draft));
+        final @NotNull List<String> manager = History.said(Api.asAdmin(), project, "");
+        final @NotNull List<String> others = History.said(sara.asked(), project, "");
+        assertTrue(manager.containsAll(hidden), manager.toString());
+        assertFalse(others.stream().anyMatch(hidden::contains), others.toString());
+        assertTrue(others.contains("created item " + Structure.CAPITAL), others.toString());
+    }
+
+    @Test(description = "A line names its record even after it is deleted", testName = "ecdf93a4-3394-4b92-a137-b4d50aabc917", priority = 4)
+    public void aLineNamesItsRecordEvenAfterItIsDeleted() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String unit = addUnit(Api.asAdmin(), project, "B3").then().statusCode(200).extract().path("units.find { it.name == 'B3' }.id");
+        given(Api.asAdmin()).body(Map.of("name", "B4")).put("/projects/" + project + "/units/" + unit).then().statusCode(200);
+        given(Api.asAdmin()).delete("/projects/" + project + "/units/" + unit).then().statusCode(200);
+        assertEquals(History.said(Api.asAdmin(), project, "").subList(0, 3), List.of("deleted unit B4", "changed unit B4", "created unit B3"));
+        assertEquals(History.of(Api.asAdmin(), project, "").get(1).get("nameWas"), "B3");
+    }
+
+    @Test(description = "A rejection says its reason and a deleted entry shows only to its recorder", testName = "d78a4841-39ed-4c6f-a4b8-24d74e63135a", priority = 5)
+    public void aRejectionSaysItsReasonAndADeletedEntryShowsOnlyToItsRecorder() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person sara = People.in(project, "seeProjectHistory");
+        final @NotNull String entry = Entries.draft(project);
+        final @NotNull String named = "entry " + numberOf(project, entry);
+        Entries.submit(project, entry);
+        given(Api.asAdmin()).body(Map.of("reason", "الفاتورة غير واضحة")).post("/projects/" + project + "/entries/" + entry + "/reject").then().statusCode(200);
+        final @NotNull Map<String, Object> rejection = History.of(Api.asAdmin(), project, "").get(0);
+        assertEquals(List.of(rejection.get("action"), rejection.get("about")), List.of("rejected", "الفاتورة غير واضحة"));
+        assertTrue(History.said(sara.asked(), project, "").contains("rejected " + named));
+        given(Api.asAdmin()).delete("/projects/" + project + "/entries/" + entry).then().statusCode(200);
+        assertEquals(History.said(Api.asAdmin(), project, "").get(0), "deleted " + named);
+        assertFalse(History.said(sara.asked(), project, "").stream().anyMatch(line -> line.endsWith(named)), History.said(sara.asked(), project, "").toString());
+    }
+
+    @Test(description = "A history is filtered by kind and person and searched", testName = "314ec6e0-102c-4d65-bcdb-3c3107d0bbf8", priority = 6)
+    public void aHistoryIsFilteredByKindAndPersonAndSearched() {
+        final @NotNull String project = Projects.approved();
+        Entries.bank(project);
+        final @NotNull Person sara = People.in(project, "seeProjectHistory", "manageProject");
+        addUnit(sara.asked(), project, "B5").then().statusCode(200);
+        final @NotNull List<Map<String, Object>> accounts = History.of(Api.asAdmin(), project, "?area=accounts");
+        assertFalse(accounts.isEmpty());
+        assertTrue(accounts.stream().allMatch(line -> List.of("account", "paymentMethod").contains(line.get("thing"))), accounts.toString());
+        assertEquals(History.said(Api.asAdmin(), project, "?by=" + sara.id()), List.of("created unit B5"));
+        assertEquals(History.said(Api.asAdmin(), project, "?text=B5"), List.of("created unit B5"));
+        assertEquals(History.said(Api.asAdmin(), project, "?area=anything"), History.said(Api.asAdmin(), project, ""));
+    }
+
+    @Test(description = "My history is my own logins lines alone", testName = "01d75d4b-e671-4b14-bb80-36a10fcdd154", priority = 7)
+    public void myHistoryIsMyOwnLoginsLinesAlone() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person sara = People.in(project);
+        final @NotNull String name = History.nameOf(project, sara.id());
+        final @NotNull String email = "moved" + People.tag() + "@redix.test";
+        given(Api.asAdmin()).body(Map.of("displayName", name, "mobile", "", "email", email)).put("/users/" + sara.id()).then().statusCode(200);
+        final @NotNull Session session = People.signIn(email);
+        given(Api.as(session.accessToken())).body(Map.of("on", true)).post("/auth/biometrics").then().statusCode(200);
+        final @NotNull List<String> kinds = History.mine(Api.as(session.accessToken())).stream().map(line -> line.get("kind") + " by " + line.get("by")).toList();
+        assertEquals(kinds.subList(0, 2), List.of("biometricsOn by " + name, "signIn by " + name));
+        assertTrue(kinds.get(2).startsWith("changed by ") && !kinds.get(2).equals("changed by " + name), kinds.toString());
+        final @NotNull String admin = kinds.get(2).substring("changed by ".length());
+        assertEquals(given(Api.as(session.accessToken())).get("/me/history?area=signIn").then().statusCode(200).extract().jsonPath().getList("kind"), List.of("signIn", "signIn"));
+        final @NotNull List<Map<String, Object>> typed = given(Api.as(session.accessToken())).get("/me/history?text=" + admin).then().statusCode(200).extract().jsonPath().get("$");
+        assertTrue(typed.stream().allMatch(line -> admin.equals(line.get("by"))) && typed.stream().anyMatch(line -> line.get("kind").equals("changed")), typed.toString());
+        assertFalse(History.of(Api.asAdmin(), project, "").stream().anyMatch(line -> History.said(line).contains("sign")));
+        assertFalse(History.mine(Api.asAdmin()).stream().anyMatch(line -> name.equals(line.get("by"))));
+        final @NotNull String written = History.mineAsWritten(Api.as(session.accessToken()));
+        assertFalse(written.contains("Hash") || written.contains("$"), written);
+    }
+
+    @Test(description = "Every request is its own line and answers its trace id", testName = "3e2e4e6d-3b68-4fae-87cb-0e708a68acbe", priority = 8)
+    public void everyRequestIsItsOwnLineAndAnswersItsTraceId() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String trace = given(Api.asAdmin()).header("traceparent", "00-11111111111111111111111111111111-2222222222222222-01").body(Map.of("name", "B6"))
+                .post("/projects/" + project + "/units").then().statusCode(200).extract().header("X-Trace-Id");
+        assertTrue(trace.startsWith("00-11111111111111111111111111111111-"), trace);
+        addUnit(Api.asAdmin(), project, "B7").then().statusCode(200);
+        addUnit(Api.asAdmin(), project, "B8").then().statusCode(200);
+        assertEquals(History.said(Api.asAdmin(), project, "").subList(0, 2), List.of("created unit B8", "created unit B7"));
+    }
+}
