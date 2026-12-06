@@ -42,6 +42,20 @@
             <version>2.0.17</version>
             <scope>test</scope>
         </dependency>
+        <!-- Reads back the workbooks the reports answer, working out their formulas as a spreadsheet would (redix.support.Workbook). -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>5.4.1</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- POI logs through Log4j's API: sent on to SLF4J, which says nothing. -->
+        <dependency>
+            <groupId>org.apache.logging.log4j</groupId>
+            <artifactId>log4j-to-slf4j</artifactId>
+            <version>2.24.3</version>
+            <scope>test</scope>
+        </dependency>
         <dependency>
             <groupId>com.aventstack</groupId>
             <artifactId>extentreports</artifactId>

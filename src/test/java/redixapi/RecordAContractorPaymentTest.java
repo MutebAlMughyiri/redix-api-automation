@@ -16,7 +16,9 @@ import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
 import redix.support.Suppliers;
+import redix.support.Workbook;
 
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +27,7 @@ import java.util.UUID;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
 public class RecordAContractorPaymentTest {
@@ -68,6 +71,16 @@ public class RecordAContractorPaymentTest {
 
     private static double itemTotal(final @NotNull String projectId, final @NotNull String itemId) {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/reports/items/" + itemId).then().statusCode(200).extract().jsonPath().getDouble("total");
+    }
+
+    /** How the contract stands: paid, pending, the remaining named remaining, and whether it is overrun. */
+    private static @NotNull List<Object> stands(final @NotNull JsonPath answer, final @NotNull String remaining) {
+        return List.of(answer.getDouble("paid"), answer.getDouble("pending"), answer.getDouble(remaining), answer.getBoolean("isOverrun"));
+    }
+
+    /** The cell under the header named header, of the row numbered row, in the sheet of the item's report workbook. */
+    private static @NotNull String under(final @NotNull Workbook book, final @NotNull String sheet, final @NotNull String header, final int row) {
+        return book.row(sheet, row).get(book.row(sheet, 2).indexOf(header));
     }
 
     private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
@@ -260,6 +273,14 @@ public class RecordAContractorPaymentTest {
         final @NotNull Map<String, Object> body = Entries.paymentOf(project, item(project), contract, 1000);
         body.put("description", "d".repeat(2001));
         refusedAs(record(project, body), 400, "invalidDescription");
+        final @NotNull Map<String, Object> fraction = Entries.paymentOf(project, item(project), contract, 1000);
+        fraction.put("amount", 1.234);
+        refusedAs(record(project, fraction), 400, "invalidAmount");
+        for (final @NotNull LocalDate date : List.of(Projects.today().minusDays(1), Projects.today().plusDays(1))) {
+            final @NotNull Map<String, Object> dated = Entries.paymentOf(project, item(project), contract, 1000);
+            dated.put("date", date.toString());
+            refusedAs(record(project, dated), 400, "invalidDate");
+        }
     }
 
     @Test(description = "A disabled contract or one of another project is refused", testName = "4cec6292-3af8-4c38-a88a-aa1951f9a61d", priority = 19)
@@ -319,5 +340,68 @@ public class RecordAContractorPaymentTest {
         change.remove("submit");
         given(Api.asAdmin()).body(change).put("/projects/" + project + "/entries/" + id).then().statusCode(200);
         assertEquals(contractOf(project, contract).getDouble("pending"), 3500.0);
+    }
+
+    @Test(description = "Recording a payment answers how the contract stands once it is counted", testName = "67a09f76-d7a3-4f20-b72e-1d01cf45e3cf", priority = 25)
+    public void recordingAPaymentAnswersHowTheContractStandsOnceItIsCounted() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String contract = contract(project, item(project), 34000);
+        final @NotNull Map<String, Object> first = Entries.paymentOf(project, item(project), contract, 30000);
+        first.put("submit", true);
+        assertEquals(stands(record(project, first).then().statusCode(201).extract().jsonPath(), "remainingAfter"), List.of(0.0, 0.0, 4000.0, false));
+        assertEquals(stands(contractOf(project, contract), "remaining"), List.of(0.0, 30000.0, 34000.0, false));
+        assertEquals(stands(record(project, Entries.paymentOf(project, item(project), contract, 5000)).then().statusCode(201).extract().jsonPath(), "remainingAfter"),
+                List.of(0.0, 30000.0, -1000.0, true));
+        Entries.approve(project, (String) first.get("id"));
+        assertEquals(stands(contractOf(project, contract), "remaining"), List.of(30000.0, 0.0, 4000.0, false));
+        final @NotNull Map<String, Object> second = Entries.paymentOf(project, item(project), contract, 5000);
+        second.put("submit", true);
+        assertEquals(stands(record(project, second).then().statusCode(201).extract().jsonPath(), "remainingAfter"), List.of(30000.0, 0.0, -1000.0, true));
+        Entries.approve(project, (String) second.get("id"));
+        assertEquals(stands(contractOf(project, contract), "remaining"), List.of(35000.0, 0.0, -1000.0, true));
+    }
+
+    @Test(description = "The item report and its workbook print each payments place in the contract", testName = "34f0f0e3-3bf5-4a2a-bc57-eb0d4866f2ce", priority = 26)
+    public void theItemReportAndItsWorkbookPrintEachPaymentsPlaceInTheContract() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String contract = contract(project, item(project), 34000);
+        approved(project, Entries.paymentOf(project, item(project), contract, 1000));
+        final @NotNull Map<String, Object> outside = Entries.paymentOf(project, item(project), contract, 2000);
+        outside.put("isOutsideContract", true);
+        approved(project, outside);
+        assertEquals(contractOf(project, contract).getDouble("remaining"), 33000.0);
+        final @NotNull String report = "/projects/" + project + "/reports/items/" + item(project);
+        final @NotNull JsonPath read = given(Api.asAdmin()).get(report).then().statusCode(200).extract().jsonPath().setRootPath("tables.find { it.id == '" + contract + "' }");
+        assertEquals(List.of(read.getDouble("paid"), read.getDouble("total")), List.of(1000.0, 3000.0));
+        final @NotNull Workbook book = Workbook.at(Api.asAdmin(), report + "/xlsx");
+        assertEquals(List.of(under(book, Structure.EMPTY_ITEM, "الاتفاق", 3), under(book, Structure.EMPTY_ITEM, "الدفعة", 3)), List.of("داخل الاتفاق", "1000"));
+        assertEquals(List.of(under(book, Structure.EMPTY_ITEM, "الاتفاق", 4), under(book, Structure.EMPTY_ITEM, "الدفعة", 4)), List.of("خارج الاتفاق", "2000"));
+    }
+
+    @Test(description = "A contracts report and its files hold its own payments alone", testName = "7a702f78-8189-4aaf-8c41-7e0947e4315e", priority = 27)
+    public void aContractsReportAndItsFilesHoldItsOwnPaymentsAlone() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String contract = contract(project, item(project), 34000);
+        final @NotNull String paid = approved(project, Entries.paymentOf(project, item(project), contract, 3000));
+        approved(project, Entries.paymentOf(project, item(project), contract(project, item(project), 5000), 777));
+        final @NotNull String route = "/projects/" + project + "/reports/contracts/" + contract;
+        final @NotNull JsonPath report = given(Api.asAdmin()).get(route).then().statusCode(200).extract().jsonPath();
+        assertEquals(report.getList("tables.id"), List.of(contract));
+        assertEquals(List.of(report.getDouble("tables[0].total"), report.getDouble("total")), List.of(3000.0, 3777.0));
+        final @NotNull Workbook book = Workbook.at(Api.asAdmin(), route + "/xlsx");
+        assertEquals(book.column(Structure.EMPTY_ITEM, "A").subList(1, 6), List.of("رقم القيد", read(project, paid).getString("entry.number"), "الاجمالي", "قيمة العقد", "المبلغ المتبقي"));
+        assertEquals(List.of(under(book, Structure.EMPTY_ITEM, "الدفعة", 3), under(book, Structure.EMPTY_ITEM, "الدفعة", 4), under(book, Structure.EMPTY_ITEM, "الدفعة", 5),
+                under(book, Structure.EMPTY_ITEM, "الدفعة", 6)), List.of("3000", "3000", "34000", "31000"));
+        assertTrue(given(Api.asAdmin()).get(route + "/pdf").then().statusCode(200).extract().asString().startsWith("%PDF"));
+    }
+
+    @Test(description = "Another projects contract has no report", testName = "3a4b6d59-0103-4bf9-8298-1eb69106d1f0", priority = 28)
+    public void anotherProjectsContractHasNoReport() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String contract = contract(project, item(project), 34000);
+        final @NotNull String other = Projects.approved();
+        for (final @NotNull String file : List.of("", "/pdf", "/xlsx")) {
+            given(Api.asAdmin()).get("/projects/" + other + "/reports/contracts/" + contract + file).then().statusCode(404);
+        }
     }
 }
