@@ -388,4 +388,39 @@ public class ManageProjectsAndUnitsTest {
         close(project).then().statusCode(200).body("status", equalTo("finished"));
         refusedAs(close(waiting), 409, "pendingEntries");
     }
+
+    @Test(description = "A manager puts the project in a zone of the list", testName = "cfdee666-eb04-49c7-a016-be530ed2bce9", priority = 39)
+    public void aManagerPutsTheProjectInAZoneOfTheList() {
+        final @NotNull String project = Projects.approved();
+        given(Api.asAdmin()).get("/projects").then().body("find { it.id == '" + project + "' }.timeZone", equalTo("Asia/Riyadh"))
+                .body("find { it.id == '" + project + "' }.utcOffsetMinutes", equalTo(180));
+        given(Api.asAdmin()).body(Map.of("timeZone", "Asia/Shanghai")).put("/projects/" + project + "/time-zone").then().statusCode(200)
+                .body("timeZone", equalTo("Asia/Shanghai")).body("utcOffsetMinutes", equalTo(480));
+        final int lines = History.of(Api.asAdmin(), project, "").size();
+        given(Api.asAdmin()).body(Map.of("timeZone", "Asia/Shanghai")).put("/projects/" + project + "/time-zone").then().statusCode(200);
+        assertEquals(History.of(Api.asAdmin(), project, "").size(), lines, "choosing the zone it is in already wrote a line");
+    }
+
+    @Test(description = "Only a zone of the list only by its manager only while open", testName = "e3d7eb6a-3bf5-4952-9d6b-e012a5f44bc4", priority = 40)
+    public void onlyAZoneOfTheListOnlyByItsManagerOnlyWhileOpen() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person member = People.in(project);
+        refusedAs(given(Api.asAdmin()).body(Map.of("timeZone", "Mars/Olympus")).put("/projects/" + project + "/time-zone"), 400, "unknownTimeZone");
+        given(member.asked()).body(Map.of("timeZone", "Asia/Dubai")).put("/projects/" + project + "/time-zone").then().statusCode(403);
+        close(project).then().statusCode(200);
+        refusedAs(given(Api.asAdmin()).body(Map.of("timeZone", "Asia/Dubai")).put("/projects/" + project + "/time-zone"), 409, "projectFinished");
+    }
+
+    @Test(description = "The zones offered come with their city and offset", testName = "7d58fbd6-4f34-4949-9f64-6588630797d3", priority = 41)
+    public void theZonesOfferedComeWithTheirCityAndOffset() {
+        final @NotNull JsonPath offered = given(Api.asAdmin()).get("/time-zones").then().statusCode(200).extract().jsonPath();
+        assertEquals(offered.getList("$").size(), 18);
+        assertEquals(List.of(offered.getString("[0].name"), offered.getString("[0].wordKey"), offered.getInt("[0].utcOffsetMinutes")), List.of("Asia/Riyadh", "timeZone.riyadh", 180));
+        for (final @NotNull String language : List.of("ar", "en")) {
+            final @NotNull Map<String, Object> words = given(Api.anonymous()).get("/translations/" + language).then().statusCode(200).extract().jsonPath().getMap("$");
+            for (final @NotNull String key : offered.getList("wordKey", String.class)) {
+                assertTrue(words.containsKey(key), key + " has no word in " + language);
+            }
+        }
+    }
 }
