@@ -114,6 +114,7 @@ public class RecordACreditNoteOrADeductionTest {
         approved(project, typed(project, 100, false));
         approved(project, typed(project, 900, true));
         assertEquals(itemTotal(project), -800.0);
+        given(Api.asAdmin()).get("/projects/" + project + "/expenses/creditable").then().statusCode(404);
     }
 
     @Test(description = "A credit note is typed as a plain amount above zero", testName = "8c510c74-17f7-41b1-ac6e-8bc6e2ccd0c4", priority = 9)

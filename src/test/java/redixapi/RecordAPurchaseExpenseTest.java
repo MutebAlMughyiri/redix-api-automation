@@ -19,6 +19,8 @@ import redix.support.Projects;
 import redix.support.Structure;
 import redix.support.Suppliers;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -117,6 +119,8 @@ public class RecordAPurchaseExpenseTest {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
         body.putAll(Map.of("amount", 50, "movement", "minus", "description", ""));
+        refusedAs(record(project, body), 400, "deductionNeedsDescription");
+        body.put("description", "   ");
         refusedAs(record(project, body), 400, "deductionNeedsDescription");
         body.putAll(Map.of("id", UUID.randomUUID().toString(), "description", "Discount on the cement"));
         record(project, body).then().statusCode(201).body("amount", equalTo(-50));
@@ -518,9 +522,118 @@ public class RecordAPurchaseExpenseTest {
     public void anEntryWithNoMovementTypeIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
-        body.put("movement", "sideways");
+        for (final @NotNull Object movement : List.of("sideways", "", 3, "notChosen")) {
+            body.put("movement", movement);
+            refusedAs(record(project, body), 400, "movementNeeded");
+        }
+        body.put("movement", null);
         refusedAs(record(project, body), 400, "movementNeeded");
         body.remove("movement");
         refusedAs(record(project, body), 400, "movementNeeded");
+    }
+
+    @Test(description = "An expense keeps the id the phone made and its description with the spaces cut off", testName = "02e49682-1483-4996-9a68-3ce88b218d16", priority = 44)
+    public void anExpenseKeepsTheIdThePhoneMadeAndItsDescriptionWithTheSpacesCutOff() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = purchase(project);
+        body.put("description", "  Cement bags  ");
+        record(project, body).then().statusCode(201).body("id", equalTo(body.get("id")));
+        assertEquals(read(project, (String) body.get("id")).getString("entry.description"), "Cement bags");
+    }
+
+    @Test(description = "An amount that is nothing below zero too big or of more than two decimals is refused", testName = "f6d9bf90-60c3-4f32-bd76-d6c47bd8571f", priority = 46)
+    public void anAmountThatIsNothingBelowZeroTooBigOrOfMoreThanTwoDecimalsIsRefused() {
+        final @NotNull String project = Projects.approved();
+        for (final @NotNull Object amount : List.of(0, -5, 1.234, new BigDecimal("1000000000000000.99"))) {
+            final @NotNull Map<String, Object> body = purchase(project);
+            body.put("amount", amount);
+            refusedAs(record(project, body), 400, "invalidAmount");
+        }
+        final @NotNull Map<String, Object> body = purchase(project);
+        body.put("id", new UUID(0, 0).toString());
+        refusedAs(record(project, body), 400, "invalidEntryId");
+    }
+
+    @Test(description = "Every value a column cannot hold is refused naming it", testName = "c431183a-a408-466a-b4f0-04611398cae5", priority = 47)
+    public void everyValueAColumnCannotHoldIsRefusedNamingIt() {
+        final @NotNull String project = Projects.approved();
+        for (final @NotNull String unknown : List.of("product", "column.nothing")) {
+            final @NotNull Map<String, Object> body = purchase(project);
+            columns(body).put(unknown, "1");
+            refusedOver(record(project, body), "unknownColumn", unknown);
+        }
+        final @NotNull String price = Structure.key(project, Structure.PURCHASES_SET, "سعر الحبة");
+        final @NotNull String quantity = Structure.key(project, Structure.PURCHASES_SET, "العدد");
+        for (final @NotNull List<String> typed : List.of(List.of(price, "1.234"), List.of(price, "-5"), List.of(quantity, "كثير"), List.of(quantity, "-2"), List.of(quantity, "2.125"))) {
+            final @NotNull Map<String, Object> body = purchase(project);
+            columns(body).put(typed.get(0), typed.get(1));
+            refusedOver(record(project, body), "invalidColumnValue", typed.get(0));
+        }
+    }
+
+    @Test(description = "An entry is dated from its projects first day to its today", testName = "cbc9dfc8-d91e-4fce-8e9f-2ba3c9211237", priority = 48)
+    public void anEntryIsDatedFromItsProjectsFirstDayToItsToday() {
+        final @NotNull LocalDate today = Projects.today();
+        final @NotNull String project = Projects.approvedFrom(today.minusDays(15));
+        for (final @NotNull LocalDate day : List.of(today.minusDays(15), today)) {
+            final @NotNull Map<String, Object> body = purchase(project);
+            body.put("date", day.toString());
+            record(project, body).then().statusCode(201);
+        }
+        for (final @NotNull LocalDate day : List.of(today.minusDays(16), today.plusDays(1), LocalDate.of(1, 1, 1))) {
+            final @NotNull Map<String, Object> body = purchase(project);
+            body.put("date", day.toString());
+            refusedAs(record(project, body), 400, "invalidDate");
+        }
+    }
+
+    @Test(description = "Someone who is not its custodian cannot charge a custody", testName = "2dc96404-5dcf-484a-85fd-c75ed0f68999", priority = 49)
+    public void someoneWhoIsNotItsCustodianCannotChargeACustody() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = purchase(project);
+        final @NotNull Person custodian = custodianIn(project, "recordEntries");
+        final @NotNull Person someone = People.in(project, "recordEntries");
+        body.put("accountId", accountOf(project, "Custody " + custodian.email()));
+        refusedAs(Entries.record(someone.asked(), project, body), 400, "accountNotOffered");
+        body.put("id", UUID.randomUUID().toString());
+        record(project, body).then().statusCode(201);
+    }
+
+    @Test(description = "An expense goes on any table of its item", testName = "ba8c15a4-e7cb-4e7c-891c-764de64bfba6", priority = 50)
+    public void anExpenseGoesOnAnyTableOfItsItem() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = purchase(project);
+        final @NotNull String second = Structure.addTable(project, (String) body.get("itemId"), "Rebar 12");
+        body.put("tableId", second);
+        final @NotNull String id = record(project, body).then().statusCode(201).extract().path("id");
+        assertEquals(read(project, id).getString("tableId"), second);
+    }
+
+    @Test(description = "Someone who does not record entries is offered no table", testName = "b1da63aa-c1d0-4dd9-8342-0797c35a7908", priority = 51)
+    public void someoneWhoDoesNotRecordEntriesIsOfferedNoTable() {
+        final @NotNull String project = Projects.approved();
+        for (final @NotNull Person person : List.of(People.in(project), People.in(project, "approveEntries", "seeReports", "moveMoney"))) {
+            refusedAs(Entries.record(person.asked(), project, purchase(project)), 400, "unknownTable");
+        }
+    }
+
+    @Test(description = "An item and a table of another item are refused together", testName = "32f7a6f6-d315-4045-a8e0-9c2c340333df", priority = 52)
+    public void anItemAndATableOfAnotherItemAreRefusedTogether() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> other = Entries.purchaseOf(project, Structure.itemId(project, "الخرسانة"));
+        final @NotNull Map<String, Object> body = purchase(project);
+        body.put("itemId", other.get("itemId"));
+        refusedAs(record(project, body), 400, "unknownTable");
+        final @NotNull Map<String, Object> swapped = purchase(project);
+        swapped.put("tableId", other.get("tableId"));
+        refusedAs(record(project, swapped), 400, "unknownTable");
+    }
+
+    @Test(description = "A finished project records no expense", testName = "78d54b36-e885-461f-87da-533bd7ffe2c7", priority = 53)
+    public void aFinishedProjectRecordsNoExpense() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = purchase(project);
+        given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
+        refusedAs(record(project, body), 409, "projectFinished");
     }
 }

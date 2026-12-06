@@ -11,6 +11,7 @@ import redix.model.projects.Start;
 import redix.model.projects.View;
 
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -29,7 +30,12 @@ public final class Projects {
 
     /** A project the admin made and approved, with one unit, the tables of projectfiles/tables.json and PAYMENT_METHODS; the admin manages it. */
     public static @NotNull String approved() {
-        final @NotNull String id = started();
+        return approvedFrom(LocalDate.now());
+    }
+
+    /** A project as approved() makes it, whose first day is first: its money may be dated from that day to its today (BR-12). */
+    public static @NotNull String approvedFrom(final @NotNull LocalDate first) {
+        final @NotNull String id = startedFrom(first);
         Structure.importTables(id, Api.asAdmin());
         givePaymentMethods(id, Api::asAdmin);
         return id;
@@ -37,9 +43,18 @@ public final class Projects {
 
     /** A project the admin made and approved, holding what a new project does: a column set and a list of movements, and no item (redix-api #193 R34, D31). */
     public static @NotNull String started() {
-        final @NotNull String id = start(Api.asAdmin(), start(name(), List.of("A1")).build()).then().statusCode(201).extract().as(View.class).id();
+        return startedFrom(LocalDate.now());
+    }
+
+    private static @NotNull String startedFrom(final @NotNull LocalDate first) {
+        final @NotNull String id = start(Api.asAdmin(), start(name(), List.of("A1")).startDate(first.toString()).build()).then().statusCode(201).extract().as(View.class).id();
         given(Api.asAdmin()).post("/projects/" + id + "/approve").then().statusCode(200);
         return id;
+    }
+
+    /** Today in a project's time zone, Riyadh's unless it names another: the last day its money may be dated (BR-12, redix-app #107). */
+    public static @NotNull LocalDate today() {
+        return LocalDate.now(ZoneId.of("Asia/Riyadh"));
     }
 
     /** Adds PAYMENT_METHODS to the project id, each asked as asked gives. */
