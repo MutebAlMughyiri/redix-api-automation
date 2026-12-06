@@ -9,7 +9,11 @@ import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
@@ -17,6 +21,7 @@ import static org.hamcrest.Matchers.emptyString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.startsWith;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertTrue;
 
 public class SetUpTheEnvironmentAndBaseCodeTest {
@@ -59,5 +64,32 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
     private static @NotNull Map<String, String> bundle(final @NotNull String language) {
         return given(Api.anonymous()).get("/translations/" + language).then().statusCode(200).contentType(ContentType.JSON)
                 .header("ETag", startsWith("\"")).extract().as(new TypeRef<>() {});
+    }
+
+    @Test(description = "The privacy policy and the terms are served to anyone in Arabic and English naming REDIXs contact", testName = "c373949f-d2a4-4dd7-950a-a81fc0cd5199", priority = 6)
+    public void thePrivacyPolicyAndTheTermsAreServedToAnyoneInArabicAndEnglishNamingRedixsContact() {
+        final @NotNull Pattern contact = Pattern.compile("<h2>(التواصل|Contact)</h2>\n<p>[^<]*(<span dir=\"ltr\">)?info@[a-z0-9.-]+\\.[a-z]+");
+        for (final @NotNull Map.Entry<String, List<String>> page : Map.of("/privacy", List.of("سياسة الخصوصية", "privacy policy", "tech details"), "/terms",
+                List.of("شروط استخدام", "terms of use", "tech details")).entrySet()) {
+            final @NotNull String text = given(Api.anonymous()).get(page.getKey()).then().statusCode(200).contentType("text/html; charset=utf-8").extract().asString();
+            for (final @NotNull String words : page.getValue()) {
+                assertTrue(text.toLowerCase().contains(words), page.getKey() + " does not say " + words);
+            }
+            final @NotNull List<String> named = new ArrayList<>();
+            final @NotNull Matcher found = contact.matcher(text);
+            while (found.find()) {
+                named.add(found.group(1));
+            }
+            assertEquals(named, List.of("التواصل", "Contact"), page.getKey());
+        }
+    }
+
+    @Test(description = "An answer keeps the trace id of the apps traceparent", testName = "a90a4d9d-0806-4595-b5dc-b57ff47afc45", priority = 7)
+    public void anAnswerKeepsTheTraceIdOfTheAppsTraceparent() {
+        final @NotNull String sent = "00-11111111111111111111111111111111-2222222222222222-01";
+        final @NotNull String kept = given(Api.anonymous()).header("traceparent", sent).get("/health").then().statusCode(200).extract().header("X-Trace-Id");
+        assertTrue(kept.startsWith("00-11111111111111111111111111111111-"), kept);
+        assertNotEquals(kept, sent);
+        assertEquals(given(Api.anonymous()).header("traceparent", "not a trace").get("/health").then().statusCode(200).extract().header("X-Trace-Id").length(), 55);
     }
 }

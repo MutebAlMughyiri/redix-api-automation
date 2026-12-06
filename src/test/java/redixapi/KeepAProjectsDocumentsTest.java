@@ -82,4 +82,11 @@ public class KeepAProjectsDocumentsTest {
         assertEquals(documents(Api.asAdmin(), project).getList("$"), List.of());
         given(Api.asAdmin()).get("/projects/" + project + "/attachments/" + kept.getString("[0].attachmentId")).then().statusCode(200);
     }
+
+    @Test(description = "A document form with no file is refused file required", testName = "54a64c1f-cee7-4f18-ab8d-357364c9627e", priority = 6)
+    public void aDocumentFormWithNoFileIsRefusedFileRequired() {
+        final @NotNull String project = Projects.approved();
+        given(Api.asAdmin()).contentType("multipart/form-data").multiPart("name", "مستند").post("/projects/" + project + "/documents").then().statusCode(400)
+                .body("code", equalTo("fileRequired"));
+    }
 }
