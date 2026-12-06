@@ -18,6 +18,8 @@ import redix.support.Projects.Registered;
 import redix.support.Routes;
 import redix.support.Routes.Route;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.IntStream;
@@ -389,5 +391,18 @@ public class ManageUsersTest {
         create(project, first).then().statusCode(201);
         refusedAs(create(project, People.request().mobile(first.getMobile()).build()), 409, "mobileTaken");
         refusedAs(edit(People.in(project).id(), "Person", first.getMobile(), "free" + People.tag() + "@redix.test"), 409, "mobileTaken");
+    }
+
+    @Test(description = "Each person says when they were last seen or never before their first sign in", testName = "121477b9-37d7-48f8-80ee-afd12f35f972", priority = 35)
+    public void eachPersonSaysWhenTheyWereLastSeenOrNeverBeforeTheirFirstSignIn() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull NewPerson request = People.request().build();
+        final @NotNull String id = create(project, request).then().statusCode(201).extract().path("id");
+        final @NotNull String path = "find { it.id == '" + id + "' }.lastSeenAt";
+        assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/users").then().statusCode(200).extract().path(path), "1900-01-01T00:00:00Z");
+        People.signIn(request.getEmail());
+        final @NotNull String seen = given(Api.asAdmin()).get("/projects/" + project + "/users").then().statusCode(200).extract().path(path);
+        assertTrue(Duration.between(Instant.parse(seen), Instant.now()).abs().toMinutes() < 2, "last seen at " + seen);
+        given(Api.asAdmin()).body(Map.of("roleName", "مراقب")).put("/projects/" + project + "/users/" + id + "/role-name").then().statusCode(200).body("lastSeenAt", equalTo(seen));
     }
 }

@@ -310,4 +310,19 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         final @NotNull Projects.Registered registered = Projects.registered();
         refusedAs(given(registered.asked()).body(Map.of("email", System.getenv("REDIX_ADMIN_EMAIL"))).post("/projects/" + registered.id() + "/users"), 409, "adminNotAdded");
     }
+
+    @Test(description = "A manager types what someone is called in the project of at most 50 letters and that person reads it", testName = "409e9472-736e-40d5-b1db-76ead00600ae", priority = 27)
+    public void aManagerTypesWhatSomeoneIsCalledInTheProjectOfAtMost50LettersAndThatPersonReadsIt() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person person = People.in(project);
+        final @NotNull String longest = "م".repeat(50);
+        for (final @NotNull List<String> typed : List.of(List.of("  مشرف مالي  ", "مشرف مالي"), List.of(longest, longest), List.of("", ""))) {
+            given(Api.asAdmin()).body(Map.of("roleName", typed.get(0))).put("/projects/" + project + "/users/" + person.id() + "/role-name").then().statusCode(200)
+                    .body("projects[0].roleName", equalTo(typed.get(1)));
+            given(person.asked()).get("/projects").then().body("find { it.id == '" + project + "' }.roleName", equalTo(typed.get(1)));
+        }
+        refusedAs(given(Api.asAdmin()).body(Map.of("roleName", longest + "م")).put("/projects/" + project + "/users/" + person.id() + "/role-name"), 400, "invalidRoleName");
+        final @NotNull Person outside = People.in(Projects.approved());
+        given(Api.asAdmin()).body(Map.of("roleName", "مشرف")).put("/projects/" + project + "/users/" + outside.id() + "/role-name").then().statusCode(404);
+    }
 }

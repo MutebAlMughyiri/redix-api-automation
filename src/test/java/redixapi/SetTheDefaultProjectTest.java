@@ -253,4 +253,14 @@ public class SetTheDefaultProjectTest {
         given(other.asked()).body(Map.of("displayName", "n".repeat(101), "mobile", "")).put("/me").then().statusCode(400).body("code", equalTo("invalidName"));
         given(other.asked()).body(Map.of("displayName", "", "mobile", "")).put("/me").then().statusCode(204);
     }
+
+    @Test(description = "A confirmed address signs its person out of every other device", testName = "5659c4c5-e99d-428c-94d2-7eaa7f7d6223", priority = 21)
+    public void aConfirmedAddressSignsItsPersonOutOfEveryOtherDevice() {
+        final @NotNull Person person = People.in(Projects.approved());
+        final @NotNull String other = People.signIn(person.email()).accessToken();
+        final @NotNull String address = "new." + person.email();
+        confirm(person, address, Emails.codeIn(confirmationTo(person, address, "en"))).then().statusCode(204);
+        given(person.asked()).get("/projects").then().statusCode(200);
+        given(Api.as(other)).get("/projects").then().statusCode(401);
+    }
 }
