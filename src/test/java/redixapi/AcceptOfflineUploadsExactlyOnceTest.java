@@ -9,20 +9,41 @@ import redix.support.Api;
 import redix.support.Contracts;
 import redix.support.Entries;
 import redix.support.Files;
+import redix.support.History;
 import redix.support.People;
 import redix.support.Projects;
 import redix.support.Structure;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
 
 public class AcceptOfflineUploadsExactlyOnceTest {
     private static int countOf(final @NotNull String projectId, final @NotNull Object entryId) {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/entries").then().statusCode(200).extract().jsonPath().getList("findAll { it.id == '" + entryId + "' }").size();
+    }
+
+    /** Records a purchase the phone says was entered at enteredAt, none when empty, and answers when the server says it was entered and when its history line was written. */
+    private static @NotNull List<Instant> entered(final @NotNull String projectId, final @NotNull String enteredAt) {
+        final @NotNull Map<String, Object> body = Entries.purchaseOf(projectId, Structure.itemId(projectId, Structure.ITEM));
+        if (!enteredAt.isEmpty()) {
+            body.put("enteredAt", enteredAt);
+        }
+        final @NotNull String id = Entries.record(Api.asAdmin(), projectId, body).then().statusCode(201).extract().path("id");
+        final @NotNull String createdAt = given(Api.asAdmin()).get("/projects/" + projectId + "/entries/" + id).then().statusCode(200).extract().path("entry.createdAt");
+        return List.of(Instant.parse(createdAt), Instant.parse((String) History.of(Api.asAdmin(), projectId, "?area=entries").get(0).get("at")));
+    }
+
+    /** Fails unless at lies between from and until, give or take two seconds. */
+    private static void arrivedBetween(final @NotNull Instant at, final @NotNull Instant from, final @NotNull Instant until) {
+        assertTrue(!at.isBefore(from.minusSeconds(2)) && !at.isAfter(until.plusSeconds(2)), at + " not between " + from + " and " + until);
     }
 
     @Test(description = "An upload sent again lands once and answers the entry", testName = "1e5ad396-3336-4a19-836a-ee4ce10c6fff", priority = 1)
@@ -63,5 +84,22 @@ public class AcceptOfflineUploadsExactlyOnceTest {
         final @NotNull String first = Files.upload(Api.asAdmin(), "/projects/" + project + "/attachments", "invoice.png", picture, "image/png").then().statusCode(201).extract()
                 .path("id");
         Files.upload(Api.asAdmin(), "/projects/" + project + "/attachments", "invoice.png", picture, "image/png").then().statusCode(200).body("id", equalTo(first));
+    }
+
+    @Test(description = "An entry kept offline is entered when it was typed and the history says when it arrived", testName = "a85e7161-0951-4885-adda-1212a08e85e8", priority = 5)
+    public void anEntryKeptOfflineIsEnteredWhenItWasTypedAndTheHistorySaysWhenItArrived() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Instant typed = Instant.now().minus(8, ChronoUnit.HOURS).truncatedTo(ChronoUnit.MILLIS);
+        final @NotNull Instant before = Instant.now();
+        final @NotNull List<Instant> offline = entered(project, typed.toString());
+        final @NotNull List<Instant> ahead = entered(project, Instant.now().plus(1, ChronoUnit.HOURS).toString());
+        final @NotNull List<Instant> asTyped = entered(project, "");
+        final @NotNull Instant after = Instant.now();
+        assertEquals(offline.get(0), typed);
+        arrivedBetween(ahead.get(0), before, after);
+        arrivedBetween(asTyped.get(0), before, after);
+        for (final @NotNull List<Instant> each : List.of(offline, ahead, asTyped)) {
+            arrivedBetween(each.get(1), before, after);
+        }
     }
 }
