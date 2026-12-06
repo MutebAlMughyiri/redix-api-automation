@@ -71,6 +71,16 @@ public class ManageCategoriesAndItemsTest {
         return Map.of("name", "Contractor Co", "columns", Structure.ticks(projectId, Structure.CONTRACT_COLUMNS), "isContract", true, "value", 5000);
     }
 
+    /** The project's entry entryId, as its entries list shows it. */
+    private static @NotNull JsonPath entryOf(final @NotNull String projectId, final @NotNull String entryId) {
+        return given(Api.asAdmin()).get("/projects/" + projectId + "/entries").then().statusCode(200).extract().jsonPath().setRootPath("find { it.id == '" + entryId + "' }");
+    }
+
+    /** The project's contract contractId, as its contracts list shows it. */
+    private static @NotNull JsonPath contractOf(final @NotNull String projectId, final @NotNull String contractId) {
+        return given(Api.asAdmin()).get("/projects/" + projectId + "/contracts").then().statusCode(200).extract().jsonPath().setRootPath("find { it.id == '" + contractId + "' }");
+    }
+
     private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
         answer.then().statusCode(status).body("code", equalTo(code));
     }
@@ -159,15 +169,20 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.tablesOf(project, item).getList("name"), List.of(Structure.OTHER_ITEM, "Villa 2", "Villa 1"));
     }
 
-    @Test(description = "A table an entry is in is neither removed nor made a contract", testName = "379252f5-42ad-4e5b-a45c-9f72c25b4f47", priority = 9)
-    public void aTableAnEntryIsInIsNeitherRemovedNorMadeAContract() {
+    @Test(description = "A table holding entries becomes a contract whose entries are its payments but is never removed", testName = "379252f5-42ad-4e5b-a45c-9f72c25b4f47", priority = 9)
+    public void aTableHoldingEntriesBecomesAContractWhoseEntriesAreItsPaymentsButIsNeverRemoved() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
         final @NotNull String table = Structure.addTable(project, item, "Villa 1");
-        Entries.draftIn(project, item, table);
+        final @NotNull String entry = Entries.draftIn(project, item, table);
+        Entries.submit(project, entry);
+        Entries.approve(project, entry);
         refusedAs(given(Api.asAdmin()).delete(tables(project, item) + "/" + table), 409, "tableHasEntries");
-        refusedAs(asAdmin("PUT", tables(project, item) + "/" + table, contractTable(project)), 409, "tableHasEntries");
-        assertEquals(Structure.tablesOf(project, item).getList("collect { it.name + ' ' + it.kind }"), List.of(Structure.OTHER_ITEM + " table", "Villa 1 table"));
+        asAdmin("PUT", tables(project, item) + "/" + table, contractTable(project)).then().statusCode(200);
+        assertEquals(entryOf(project, entry).getString("kind"), "contractorPayment");
+        assertEquals(contractOf(project, table).getDouble("paid"), entryOf(project, entry).getDouble("amount"));
+        refusedAs(given(Api.asAdmin()).delete(tables(project, item) + "/" + table), 409, "tableHasEntries");
+        assertEquals(Structure.tablesOf(project, item).getList("collect { it.name + ' ' + it.kind }"), List.of(Structure.OTHER_ITEM + " table", "Contractor Co contract"));
     }
 
     @Test(description = "An items only table is removed too and the item then offers none", testName = "3e30255c-034f-46cb-9624-07d2c77e7fa1", priority = 10)
@@ -639,15 +654,16 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.tablesOf(project, item).getList("name"), List.of("Partner One"));
     }
 
-    @Test(description = "A contract holding a payment is neither unticked nor removed", testName = "97e14620-a54c-4703-95e4-42678cb6b3a2", priority = 54)
-    public void aContractHoldingAPaymentIsNeitherUntickedNorRemoved() {
+    @Test(description = "A contract holding a payment is unticked its payments becoming purchases but is never removed", testName = "97e14620-a54c-4703-95e4-42678cb6b3a2", priority = 54)
+    public void aContractHoldingAPaymentIsUntickedItsPaymentsBecomingPurchasesButNeverRemoved() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
         final @NotNull String contract = Contracts.add(project, item, "Contractor Co");
-        Entries.payment(project, item, contract, 300, false);
-        refusedAs(asAdmin("PUT", tables(project, item) + "/" + contract, Map.of("name", "Villa 1", "columns", Structure.ticks(project, Structure.PURCHASE_COLUMNS))), 409, "tableHasEntries");
+        final @NotNull String payment = Entries.payment(project, item, contract, 300, false);
+        asAdmin("PUT", tables(project, item) + "/" + contract, Map.of("name", "Villa 1", "columns", Structure.ticks(project, Structure.PURCHASE_COLUMNS))).then().statusCode(200);
+        assertEquals(Structure.tablesOf(project, item).getString("find { it.id == '" + contract + "' }.kind"), "table");
+        assertEquals(entryOf(project, payment).getString("kind"), "purchase");
         refusedAs(given(Api.asAdmin()).delete(tables(project, item) + "/" + contract), 409, "tableHasEntries");
-        assertEquals(Structure.tablesOf(project, item).getString("find { it.id == '" + contract + "' }.kind"), "contract");
     }
 
     @Test(description = "Each table counts its approved entries alone", testName = "85cbdb60-40fd-4e9e-b74e-d737834b316f", priority = 55)
