@@ -298,6 +298,13 @@ public class ManageCategoriesAndItemsTest {
         Entries.draftIn(project, item, firstTableOf(project, item));
         refusedAs(changeSide(project, item, "revenue"), 409, "itemHasEntries");
         assertEquals(Structure.item(project, "Guarding").get("type"), "expenses");
+        final @NotNull String rent = addItem(project, "", "Rent", "revenue");
+        final @NotNull Map<String, Object> revenue = Entries.purchaseOf(project, rent);
+        revenue.remove("paymentMethodId");
+        Entries.record(Api.asAdmin(), project, revenue).then().statusCode(201);
+        refusedAs(changeSide(project, rent, "expenses"), 409, "itemHasEntries");
+        refusedAs(given(Api.asAdmin()).delete(tables(project, rent) + "/" + firstTableOf(project, rent)), 409, "tableHasEntries");
+        assertEquals(Structure.item(project, "Rent").get("type"), "revenue");
     }
 
     @Test(description = "Only finance changes a side and never another projects", testName = "ceb94af0-59d0-4bdf-9b36-2a0828e38895", priority = 22)
@@ -640,5 +647,31 @@ public class ManageCategoriesAndItemsTest {
         final @NotNull String item = Structure.addCapital(project, "Partner One");
         given(Api.asAdmin()).body(table).post("/projects/" + project + "/items/" + item + "/tables").then().statusCode(400).body("code", equalTo("setNeeded"));
         assertEquals(Structure.tablesOf(project, item).getList("name"), List.of("Partner One"));
+    }
+
+    @Test(description = "A contract holding a payment is neither unticked nor removed", testName = "97e14620-a54c-4703-95e4-42678cb6b3a2", priority = 54)
+    public void aContractHoldingAPaymentIsNeitherUntickedNorRemoved() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
+        final @NotNull String contract = Contracts.add(project, item, "Contractor Co");
+        Entries.payment(project, item, contract, 300, false);
+        refusedAs(asAdmin("PUT", tables(project, item) + "/" + contract, Map.of("name", "Villa 1", "setId", Structure.setId(project, Structure.PURCHASES_SET))), 409, "tableHasEntries");
+        refusedAs(given(Api.asAdmin()).delete(tables(project, item) + "/" + contract), 409, "tableHasEntries");
+        assertEquals(Structure.tablesOf(project, item).getString("find { it.id == '" + contract + "' }.kind"), "contract");
+    }
+
+    @Test(description = "Each table counts its approved entries alone", testName = "85cbdb60-40fd-4e9e-b74e-d737834b316f", priority = 55)
+    public void eachTableCountsItsApprovedEntriesAlone() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String item = Structure.itemId(project, Structure.ITEM);
+        final @NotNull String table = firstTableOf(project, item);
+        for (int approved = 0; approved < 2; approved++) {
+            final @NotNull String entry = Entries.draftIn(project, item, table);
+            Entries.submit(project, entry);
+            Entries.approve(project, entry);
+        }
+        Entries.submit(project, Entries.draftIn(project, item, table));
+        Entries.draftIn(project, item, table);
+        assertEquals(Structure.tablesOf(project, item).getInt("find { it.id == '" + table + "' }.count"), 2);
     }
 }

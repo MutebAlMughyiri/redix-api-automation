@@ -16,6 +16,9 @@ import static io.restassured.RestAssured.given;
 
 /** A project's accounts as the admin keeps them: added, their balances, the money moved between them and their history. */
 public final class Accounts {
+    /** The name of the bank bank() adds to a project holding no account. */
+    public static final @NotNull String BANK = "Bank";
+
     private Accounts() {
     }
 
@@ -26,7 +29,7 @@ public final class Accounts {
     /** The project's first account, a bank named Bank added when it has none. */
     public static @NotNull String bank(final @NotNull String projectId) {
         if (given(Api.asAdmin()).get(of(projectId)).then().statusCode(200).extract().jsonPath().getList("$").isEmpty()) {
-            named(projectId, "Bank");
+            named(projectId, BANK);
         }
         return given(Api.asAdmin()).get(of(projectId)).then().statusCode(200).extract().path("[0].id");
     }
@@ -44,8 +47,12 @@ public final class Accounts {
 
     /** What moving amount from one account to another today, with notes, answers as. */
     public static @NotNull Response transfer(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String from, final @NotNull String to, final @NotNull Object amount, final @NotNull String notes) {
-        return given(as).body(Map.of("fromAccountId", from, "toAccountId", to, "amount", amount, "date", Projects.today().toString(), "notes", notes))
-                .post("/projects/" + projectId + "/transfers");
+        return transferOn(as, projectId, from, to, amount, Projects.today().toString(), notes);
+    }
+
+    /** What moving amount from the account from to the account to, dated date, with notes, answers as. */
+    public static @NotNull Response transferOn(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String from, final @NotNull String to, final @NotNull Object amount, final @NotNull String date, final @NotNull String notes) {
+        return given(as).body(Map.of("fromAccountId", from, "toAccountId", to, "amount", amount, "date", date, "notes", notes)).post("/projects/" + projectId + "/transfers");
     }
 
     /** What counting each account's actual balance, by its id, answers the admin. */

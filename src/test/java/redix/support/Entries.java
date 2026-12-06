@@ -8,7 +8,9 @@ import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -70,6 +72,16 @@ public final class Entries {
     }
 
     /** A sale of amount into the project's first account, approved; its id. */
+    /** Loads count approved purchases of 100, dated today, into the table of Structure.ITEM through a project file (UC-052), as a project's history arrives. */
+    public static void many(final @NotNull String projectId, final int count) {
+        final @NotNull String row = "{\"الوصف\": \"\", \"التاريخ\": \"" + Projects.today() + "\", \"نوع الحركة\": \"إضافة مبلغ\", \"نوع القيد\": \"شراء\", \"الحساب\": \""
+                + Accounts.BANK + "\", \"طريقة الدفع\": \"" + Projects.PAYMENT_METHODS.get(0) + "\", \"التكلفة\": 100}";
+        final @NotNull String file = "{\"format\": \"redix.project\", \"version\": 4, \"accounts\": [{\"name\": \"" + Accounts.BANK + "\", \"type\": \"bank\"}], \"categories\": [{\"name\": \"العظم\", "
+                + "\"isRevenue\": false, \"items\": [{\"name\": \"" + Structure.ITEM + "\", \"side\": \"expenses\", \"tables\": [{\"name\": \"" + Structure.ITEM + "\", \"columnSet\": \""
+                + Structure.PURCHASES_SET + "\", \"rows\": [" + String.join(", ", Collections.nCopies(count, row)) + "]}]}]}]}";
+        Files.upload(Api.asAdmin(), "/projects/" + projectId + "/project-file", "project.json", file.getBytes(StandardCharsets.UTF_8), "application/json").then().statusCode(200);
+    }
+
     public static @NotNull String sold(final @NotNull String projectId, final int amount) {
         final @NotNull Map<String, Object> body = purchaseOf(projectId, Structure.itemId(projectId, Structure.SALE));
         body.remove("paymentMethodId");

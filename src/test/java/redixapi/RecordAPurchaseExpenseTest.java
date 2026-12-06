@@ -21,6 +21,7 @@ import redix.support.Suppliers;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -544,7 +545,7 @@ public class RecordAPurchaseExpenseTest {
     @Test(description = "An amount that is nothing below zero too big or of more than two decimals is refused", testName = "f6d9bf90-60c3-4f32-bd76-d6c47bd8571f", priority = 46)
     public void anAmountThatIsNothingBelowZeroTooBigOrOfMoreThanTwoDecimalsIsRefused() {
         final @NotNull String project = Projects.approved();
-        for (final @NotNull Object amount : List.of(0, -5, 1.234, new BigDecimal("1000000000000000.99"))) {
+        for (final @NotNull Object amount : List.of(0, -5, 1.234, new BigDecimal("1000000000000000.99"), "كثير")) {
             final @NotNull Map<String, Object> body = purchase(project);
             body.put("amount", amount);
             refusedAs(record(project, body), 400, "invalidAmount");
@@ -635,5 +636,31 @@ public class RecordAPurchaseExpenseTest {
         final @NotNull Map<String, Object> body = purchase(project);
         given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
         refusedAs(record(project, body), 409, "projectFinished");
+    }
+
+    @Test(description = "An entrys today is its projects today in its zone", testName = "c186227a-e3f7-498e-968d-97bff1182c7e", priority = 54)
+    public void anEntrysTodayIsItsProjectsTodayInItsZone() {
+        for (final @NotNull String zone : List.of("Asia/Shanghai", "America/Los_Angeles")) {
+            final @NotNull String project = Projects.approvedFrom(Projects.today().minusDays(2));
+            given(Api.asAdmin()).body(Map.of("timeZone", zone)).put("/projects/" + project + "/time-zone").then().statusCode(200);
+            final @NotNull LocalDate today = LocalDate.now(ZoneId.of(zone));
+            final @NotNull Map<String, Object> tomorrow = purchase(project);
+            tomorrow.put("date", today.plusDays(1).toString());
+            refusedAs(record(project, tomorrow), 400, "invalidDate");
+            final @NotNull Map<String, Object> body = purchase(project);
+            body.put("date", today.toString());
+            record(project, body).then().statusCode(201);
+        }
+    }
+
+    @Test(description = "An entry is not sent without an account", testName = "20d6278e-8205-4ea2-bf69-52aab7d53c4f", priority = 55)
+    public void anEntryIsNotSentWithoutAnAccount() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = purchase(project);
+        body.putAll(Map.of("accountId", new UUID(0, 0).toString(), "submit", true));
+        refusedAs(record(project, body), 400, "requiredColumnMissing");
+        final @NotNull Map<String, Object> kept = purchase(project);
+        kept.put("submit", true);
+        record(project, kept).then().statusCode(201);
     }
 }

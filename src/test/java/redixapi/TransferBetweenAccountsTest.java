@@ -16,6 +16,7 @@ import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -75,7 +76,7 @@ public class TransferBetweenAccountsTest {
         given(Api.asAdmin()).post("/projects/" + funded.project() + "/accounts/" + idle + "/disable").then().statusCode(200);
         final @NotNull String elsewhere = Accounts.bank(Projects.approved());
         final @NotNull List<List<Object>> refused = List.of(List.of(funded.bank(), funded.treasury(), 0, "", "invalidAmount"),
-                List.of(funded.bank(), funded.treasury(), -5, "", "invalidAmount"), List.of(funded.bank(), funded.treasury(), 1.234, "", "invalidAmount"),
+                List.of(funded.bank(), funded.treasury(), -5, "", "invalidAmount"), List.of(funded.bank(), funded.treasury(), 1.234, "", "invalidAmount"), List.of(funded.bank(), funded.treasury(), "abc", "", "invalidAmount"),
                 List.of(funded.bank(), funded.treasury(), 1000000000000000.99, "", "invalidAmount"), List.of(funded.bank(), funded.bank(), 10, "", "sameAccount"),
                 List.of(funded.bank(), idle, 10, "", "accountDisabled"), List.of(idle, funded.bank(), 10, "", "accountDisabled"),
                 List.of(funded.bank(), elsewhere, 10, "", "unknownAccount"), List.of(funded.bank(), funded.treasury(), 5000.01, "", "insufficientBalance"),
@@ -170,5 +171,22 @@ public class TransferBetweenAccountsTest {
         final @NotNull JsonPath approved = given(Api.asAdmin()).get("/projects/" + funded.project() + "/entries").then().statusCode(200).extract().jsonPath();
         assertEquals(List.of(approved.getDouble("find { it.id == '" + waiting + "' }.accountShortBy"), approved.getDouble("find { it.id == '" + draft + "' }.accountShortBy")),
                 List.of(0.0, 70.0));
+    }
+
+    @Test(description = "A transfer is dated within its project as an entry is", testName = "c1b5e9c9-6502-471e-8025-bfd7a918480b", priority = 8)
+    public void aTransferIsDatedWithinItsProjectAsAnEntryIs() {
+        final @NotNull LocalDate today = Projects.today();
+        final @NotNull String project = Projects.approvedFrom(today.minusDays(15));
+        final @NotNull String bank = Accounts.bank(project);
+        Entries.sold(project, 1000);
+        final @NotNull String treasury = Accounts.named(project, "الخزنة");
+        for (final @NotNull LocalDate day : List.of(today.minusDays(16), today.plusDays(1), LocalDate.of(1, 1, 1))) {
+            Accounts.transferOn(Api.asAdmin(), project, bank, treasury, 100, day.toString(), "").then().statusCode(400).body("code", equalTo("invalidDate"));
+        }
+        assertEquals(Accounts.balanceOf(project, treasury), 0.0);
+        for (final @NotNull LocalDate day : List.of(today.minusDays(15), today)) {
+            Accounts.transferOn(Api.asAdmin(), project, bank, treasury, 100, day.toString(), "").then().statusCode(200);
+        }
+        assertEquals(Accounts.balanceOf(project, treasury), 200.0);
     }
 }

@@ -15,13 +15,18 @@ import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
 
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
 
 public class ListPendingEntriesWithTheirInvoicesTest {
     private static @NotNull JsonPath inbox(final @NotNull String projectId) {
@@ -32,6 +37,11 @@ public class ListPendingEntriesWithTheirInvoicesTest {
     private static @NotNull List<String> listed(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String query) {
         final @NotNull JsonPath rows = given(as).get("/projects/" + projectId + "/entries" + query).then().statusCode(200).extract().jsonPath();
         return rows.getList("collect { it.number + ' ' + it.kind }");
+    }
+
+    /** The ids of the entries the list at query gives the admin, in its order. */
+    private static @NotNull List<String> ids(final @NotNull String projectId, final @NotNull String query) {
+        return given(Api.asAdmin()).get("/projects/" + projectId + "/entries" + query).then().statusCode(200).extract().jsonPath().getList("id");
     }
 
     /** An entry of amount on the item named item, sent for approval by as; its id. */
@@ -168,5 +178,45 @@ public class ListPendingEntriesWithTheirInvoicesTest {
         Entries.approve(project, own);
         given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
         assertEquals(refusals(Api.asAdmin(), project).get(own), "projectFinished");
+    }
+
+    @Test(description = "The entries list read in batches keeps its order and its take", testName = "fd6baf61-f6a0-47d7-9406-d06095f50f0a", priority = 10)
+    public void theEntriesListReadInBatchesKeepsItsOrderAndItsTake() {
+        final @NotNull String project = Projects.approved();
+        Entries.many(project, 1200);
+        final @NotNull List<Map<String, Object>> rows = given(Api.asAdmin()).get("/projects/" + project + "/entries").then().statusCode(200).extract().jsonPath().getList("$");
+        final @NotNull List<String> every = rows.stream().map(row -> row.get("id").toString()).toList();
+        assertEquals(new HashSet<>(every).size(), 1200);
+        final @NotNull Comparator<Map<String, Object>> newestFirst = Comparator.<Map<String, Object>, String>comparing(row -> row.get("enteredAt").toString())
+                .thenComparing(row -> (Integer) row.get("number")).reversed();
+        assertEquals(rows, rows.stream().sorted(newestFirst).toList());
+        for (final int take : List.of(1, 499, 500, 501, 1000, 5000)) {
+            assertEquals(ids(project, "?take=" + take), every.subList(0, Math.min(take, every.size())), "take " + take);
+        }
+    }
+
+    @Test(description = "A page begins after the entry its before names", testName = "80995934-a849-4af1-96dc-8d966cb44245", priority = 11)
+    public void aPageBeginsAfterTheEntryItsBeforeNames() {
+        final @NotNull String project = Projects.approved();
+        Entries.many(project, 1200);
+        final @NotNull List<String> every = ids(project, "");
+        for (final int at : List.of(0, 499, 500, 1100, every.size() - 1)) {
+            assertEquals(ids(project, "?take=100&before=" + every.get(at)), every.subList(at + 1, Math.min(at + 101, every.size())), "after " + at);
+        }
+        for (final @NotNull String before : List.of(UUID.randomUUID().toString(), "x")) {
+            given(Api.asAdmin()).get("/projects/" + project + "/entries?before=" + before).then().statusCode(400).body("code", equalTo("unknownEntry"));
+        }
+    }
+
+    @Test(description = "A thousand entries are listed within two seconds and their report issued within five", testName = "37c07e1f-be4b-460c-be76-7afcde6a5c22", priority = 12)
+    public void aThousandEntriesAreListedWithinTwoSecondsAndTheirReportIssuedWithinFive() {
+        final @NotNull String project = Projects.approved();
+        Entries.many(project, 1000);
+        final long listing = System.nanoTime();
+        assertEquals(ids(project, "?take=1000").size(), 1000);
+        assertTrue(System.nanoTime() - listing < 2_000_000_000L, "the list took longer than 2 seconds");
+        final long issuing = System.nanoTime();
+        given(Api.asAdmin()).post("/projects/" + project + "/periodic-reports").then().statusCode(200);
+        assertTrue(System.nanoTime() - issuing < 5_000_000_000L, "the report took longer than 5 seconds");
     }
 }

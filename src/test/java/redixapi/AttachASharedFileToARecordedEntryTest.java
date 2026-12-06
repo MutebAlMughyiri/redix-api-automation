@@ -230,4 +230,17 @@ public class AttachASharedFileToARecordedEntryTest {
         final @NotNull List<String> held = read(project, entry).getList("attachments.attachmentId");
         assertTrue(held.size() == 2 && held.containsAll(List.of(sharedFile, chosen)), held.toString());
     }
+
+    @Test(description = "An edit sending back a file the entry holds keeps it once", testName = "fec9f04d-29d5-4653-a5b9-e3949a529b6f", priority = 15)
+    public void anEditSendingBackAFileTheEntryHoldsKeepsItOnce() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM));
+        body.put("attachmentId", file(project));
+        final @NotNull String entry = Entries.record(Api.asAdmin(), project, body).then().statusCode(201).extract().path("id");
+        final @NotNull String sharedFile = file(project);
+        attach(Api.asAdmin(), project, entry, sharedFile).then().statusCode(200);
+        body.put("attachmentId", sharedFile);
+        given(Api.asAdmin()).body(body).put("/projects/" + project + "/entries/" + entry).then().statusCode(200);
+        assertEquals(read(project, entry).getList("attachments.attachmentId"), List.of(sharedFile));
+    }
 }

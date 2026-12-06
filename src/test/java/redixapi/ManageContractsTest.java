@@ -140,7 +140,7 @@ public class ManageContractsTest {
     @Test(description = "A value is above zero with at most two decimals", testName = "40fcafb0-8f76-4830-892a-06d70f9c19db", priority = 7)
     public void aValueIsAboveZeroWithAtMostTwoDecimals() {
         final @NotNull String project = Projects.approved();
-        for (final Object value : List.of(0, -5, 100.123)) {
+        for (final Object value : List.of(0, -5, 100.123, "x")) {
             final @NotNull Map<String, Object> body = terms(project);
             body.put("value", value);
             refusedAs(add(project, body), 400, "invalidValue");
@@ -154,7 +154,7 @@ public class ManageContractsTest {
     public void aUnitPriceAndAQuantityAreNotBelowZeroWithAtMostTwoDecimals() {
         final @NotNull String project = Projects.approved();
         for (final Map.Entry<String, String> wrong : List.of(Map.entry("unitPrice", "invalidUnitPrice"), Map.entry("quantity", "invalidQuantity"))) {
-            for (final Object value : List.of(-1, 1.005)) {
+            for (final Object value : List.of(-1, 1.005, "x")) {
                 final @NotNull Map<String, Object> body = terms(project);
                 body.put(wrong.getKey(), value);
                 refusedAs(add(project, body), 400, wrong.getValue());
