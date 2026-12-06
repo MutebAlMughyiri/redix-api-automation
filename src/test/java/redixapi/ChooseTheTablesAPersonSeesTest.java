@@ -82,6 +82,8 @@ public class ChooseTheTablesAPersonSeesTest {
         assertTrue(sighted.listed().contains(sighted.seenEntry()) && !sighted.listed().contains(sighted.unseenEntry()), "the person's entries: " + sighted.listed());
         final @NotNull String unseen = "/projects/" + sighted.project() + "/entries/" + sighted.unseenEntry();
         given(sighted.person().asked()).get(unseen).then().statusCode(404);
+        given(sighted.person().asked()).get(unseen + "/row").then().statusCode(404);
+        given(sighted.person().asked()).get("/projects/" + sighted.project() + "/entries/" + sighted.seenEntry()).then().statusCode(200);
         given(sighted.person().asked()).body(Map.of("description", "x")).put(unseen + "/description").then().statusCode(404);
         given(sighted.person().asked()).delete(unseen).then().statusCode(404);
         given(Api.asAdmin()).get(unseen).then().statusCode(200);
@@ -101,9 +103,11 @@ public class ChooseTheTablesAPersonSeesTest {
         final double managersBalance = given(Api.asAdmin()).get(project + "/accounts").then().statusCode(200).extract().jsonPath().getDouble("[0].balance");
         final double personsBalance = given(sighted.person().asked()).get(project + "/accounts").then().statusCode(200).extract().jsonPath().getDouble("[0].balance");
         assertEquals(personsBalance - managersBalance, amount, 0.001, "the account's balance");
-        final @NotNull List<String> tables = given(sighted.person().asked()).get(project + "/reports/items/" + sighted.item()).then().statusCode(200).extract()
-                .jsonPath().getList("tables.id");
+        final @NotNull JsonPath report = given(sighted.person().asked()).get(project + "/reports/items/" + sighted.item()).then().statusCode(200).extract().jsonPath();
+        final @NotNull List<String> tables = report.getList("tables.id");
         assertTrue(tables.contains(sighted.own()) && !tables.contains(sighted.group()), "the item report's tables: " + tables);
+        final double itemTotal = given(Api.asAdmin()).get(project + "/reports/items/" + sighted.item()).then().statusCode(200).extract().jsonPath().getDouble("total");
+        assertEquals(itemTotal - report.getDouble("total"), amount, 0.001, "the item report's total");
     }
 
     @Test(description = "The whole documents are for whoever sees every table", testName = "22682c6a-752c-4489-993e-e171efca968f", priority = 3)
@@ -147,6 +151,8 @@ public class ChooseTheTablesAPersonSeesTest {
         final @NotNull String intoGeneral = Entries.draftIn(sighted.project(), sighted.item(), sighted.own());
         Entries.submit(sighted.project(), intoGeneral);
         assertEquals(told(sighted.person()), told + 1, "the person was not told of an entry they see");
+        assertEquals(given(sighted.person().asked()).get("/projects/" + sighted.project() + "/entries/pending").then().statusCode(200).extract().jsonPath().getList("id"),
+                List.of(intoGeneral));
     }
 
     private static int told(final @NotNull Person person) {
