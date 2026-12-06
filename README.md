@@ -39,5 +39,9 @@ point them at qa: they make projects, users and entries.
 Each run writes `target/extent-report/index.html`: a page per test, named by its test case, with every request and the API's answer.
 Requests under `/auth/` show only their method, path and status, since their bodies hold codes and tokens.
 
-CI (`.github/workflows/api-tests.yml`) builds the API from redix-api's `main`, starts it on an empty database and runs every test, on
+Every refusal a test meets is checked against the API's OpenAPI document (`Routes.Listed`): a test fails when the API refuses it with a code
+its route does not list under that status, so the document, generated from the API's code, stays whole (redix-api findings row 299). The
+codes every route shares - a bare status's and `projectFinished` - are left to the document's shared part.
+
+CI (`.github/workflows/api-tests.yml`) builds the API from redix-api's branch of the same name, starts it on an empty database and runs every test, on
 every push, nightly and on demand; the report is the run's artifact.

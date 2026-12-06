@@ -10,7 +10,7 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * The REDIX API every test calls: its address, the JSON it speaks, and who calls it. Every request and its answer are written into the
- * test's page of the report.
+ * test's page of the report, and every refusal is checked against the API document (Routes.Listed).
  */
 public final class Api {
     /** The API's address: REDIX_API_URL, or the Dev server on this machine, never qa. */
@@ -21,7 +21,7 @@ public final class Api {
 
     /** A request as nobody: signing in, registering a project, the public routes. */
     public static @NotNull RequestSpecification anonymous() {
-        return new RequestSpecBuilder().setBaseUri(URL).setContentType(ContentType.JSON).addFilter(new Report.Exchange()).build();
+        return new RequestSpecBuilder().setBaseUri(URL).setContentType(ContentType.JSON).addFilter(new Routes.Listed()).addFilter(new Report.Exchange()).build();
     }
 
     /** A request as the admin, whose session Admin keeps signed in for the whole run. */
