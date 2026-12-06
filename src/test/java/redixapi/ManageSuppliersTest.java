@@ -69,7 +69,7 @@ public class ManageSuppliersTest {
     public void financeAddsASupplierWithAllItsDetails() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
-        final @NotNull String id = add(project, Map.of("name", "  Cement Co  ", "vatNumber", "300000000000003", "mobile", "+966512345678", "defaultItemId", item)).then()
+        final @NotNull String id = add(project, Map.of("name", "  Cement Co  ", "vatNumber", " 300000000000003 ", "mobile", " +966512345678 ", "defaultItemId", item)).then()
                 .statusCode(201).body("name", equalTo("Cement Co")).extract().path("id");
         final @NotNull JsonPath kept = one(project, id);
         assertEquals(kept.getString("vatNumber"), "300000000000003");

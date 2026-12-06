@@ -52,4 +52,18 @@ public class ReconcileAccountBalancesTest {
         Accounts.count(project, Map.of(bank, 25)).then().statusCode(200);
         assertEquals(latest(project).getList("balances.findAll { it.wasChecked }.accountId"), List.of(bank));
     }
+
+    @Test(description = "A count may leave accounts out but not every one and none of another project", testName = "7061e985-22ca-4eff-84ef-2af480438bba", priority = 3)
+    public void aCountMayLeaveAccountsOutButNotEveryOneAndNoneOfAnotherProject() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String counted = Accounts.named(project, "حساب المؤسسة");
+        final @NotNull String spare = Accounts.named(project, "حساب احتياطي");
+        final @NotNull String foreign = Accounts.named(Projects.approved(), "حساب آخر");
+        given(Api.asAdmin()).body(Map.of("balances", List.of())).post("/projects/" + project + "/reconciliations").then().statusCode(400).body("code", equalTo("nothingCounted"));
+        Accounts.count(project, Map.of(counted, 120, foreign, 120)).then().statusCode(400).body("code", equalTo("unknownAccount"));
+        Accounts.count(project, Map.of(counted, 120)).then().statusCode(200);
+        final @NotNull JsonPath checked = latest(project);
+        assertEquals(checked.getList("balances.findAll { it.wasChecked }.accountId"), List.of(counted));
+        assertEquals(checked.getList("balances.findAll { !it.wasChecked }.accountId"), List.of(spare));
+    }
 }

@@ -10,6 +10,7 @@ import org.testng.annotations.Test;
 import redix.support.Accounts;
 import redix.support.Api;
 import redix.support.Entries;
+import redix.support.History;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
@@ -108,6 +109,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(bank.getInt("balance"), 0, "an account holds nothing until money moves into it");
         assertEquals(bank.getString("custodianId"), "");
         assertTrue(bank.getBoolean("isActive"));
+        assertFalse(bank.getBoolean("isUsed"), "an account nothing names is not used");
     }
 
     @Test(description = "Finance adds a cash custody held by someone in the project", testName = "f926d554-b580-4616-80d9-42b113bf5e28", priority = 2)
@@ -165,6 +167,9 @@ public class ManageAccountsAndCashCustodiesTest {
         refusedAs(add(project, "bank", "  ", ""), 400, "invalidName");
         final @NotNull String bank = added(project, "bank", "a".repeat(100), "");
         refusedAs(edit(project, bank, "", ""), 400, "invalidName");
+        refusedAs(edit(project, bank, "   ", ""), 400, "invalidName");
+        refusedAs(edit(project, bank, "a".repeat(101), ""), 400, "invalidName");
+        assertEquals(listed(project).getString("find { it.id == '" + bank + "' }.name"), "a".repeat(100));
     }
 
     @Test(description = "An opening balance has two decimals and a limit", testName = "6046e2fd-3070-4306-b970-a10642f04ce3", priority = 9, enabled = false)
@@ -456,5 +461,42 @@ public class ManageAccountsAndCashCustodiesTest {
         People.seeTables(project, narrowed.id(), false, table).then().statusCode(200);
         assertFalse(Accounts.said(narrowed.asked(), project, "").contains("entryIn " + BANK + " 5000"));
         assertTrue(Accounts.said(People.in(project).asked(), project, "").contains("entryIn " + BANK + " 5000"));
+    }
+
+    @Test(description = "An edit changes the name and the custodian and is in the history", testName = "38cf018d-d296-4af4-9e13-fb317ed5797d", priority = 37)
+    public void anEditChangesTheNameAndTheCustodianAndIsInTheHistory() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person first = People.in(project);
+        final @NotNull Person second = People.in(project);
+        final @NotNull String custody = added(project, "cashCustody", "كاش مع B", first.id());
+        final @NotNull String card = added(project, "bank", "البطاقة", first.id());
+        edit(project, custody, "كاش مع D", second.id()).then().statusCode(200);
+        edit(project, card, "البطاقة", "").then().statusCode(200);
+        final @NotNull JsonPath listed = listed(project);
+        assertEquals(List.of(listed.getString("find { it.id == '" + custody + "' }.custodianId"), listed.getString("find { it.id == '" + custody + "' }.type"),
+                listed.getString("find { it.id == '" + card + "' }.custodianId")), List.of(second.id(), "cashCustody", ""));
+        final @NotNull Map<String, Object> renamed = History.of(Api.asAdmin(), project, "").stream().filter(line -> "كاش مع D".equals(line.get("name"))).findFirst().orElseThrow();
+        assertEquals(List.of(renamed.get("action"), renamed.get("nameWas")), List.of("changed", "كاش مع B"));
+    }
+
+    @Test(description = "An edit is PUT and a POST to it is refused", testName = "30b93b3c-071e-42f9-a9cd-48d9b07f11d1", priority = 38)
+    public void anEditIsPutAndAPostToItIsRefused() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String bank = added(project, "bank", "حساب المؤسسة", "");
+        given(Api.asAdmin()).body(Map.of("name", "الحساب الجديد")).post("/projects/" + project + "/accounts/" + bank).then().statusCode(405);
+        assertEquals(listed(project).getString("find { it.id == '" + bank + "' }.name"), "حساب المؤسسة");
+        edit(project, bank, "الحساب الجديد", "").then().statusCode(200);
+        assertEquals(listed(project).getString("find { it.id == '" + bank + "' }.name"), "الحساب الجديد");
+    }
+
+    @Test(description = "A delete is DELETE and the old delete route is gone", testName = "e47ec7a8-8d7b-4043-9835-12b8660989bf", priority = 39)
+    public void aDeleteIsDeleteAndTheOldDeleteRouteIsGone() {
+        final @NotNull String project = Projects.approved();
+        added(project, "bank", "حساب المؤسسة", "");
+        final @NotNull String spare = added(project, "bank", "احتياطي", "");
+        given(Api.asAdmin()).post("/projects/" + project + "/accounts/" + spare + "/delete").then().statusCode(404);
+        assertTrue(listed(project).getList("id").contains(spare), "the old route deleted the account");
+        given(Api.asAdmin()).delete("/projects/" + project + "/accounts/" + spare).then().statusCode(200);
+        assertFalse(listed(project).getList("id").contains(spare), "the DELETE left the account");
     }
 }
