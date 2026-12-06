@@ -143,9 +143,9 @@ public class ManageContractsTest {
         zero.put("value", 0);
         for (final @NotNull JsonPath contract : List.of(one(project, added(project, empty)), one(project, added(project, zero)))) {
             assertEquals(contract.getDouble("value"), 0.0);
-            assertTrue(contract.getBoolean("isOpenValue"));
+            assertTrue(contract.getBoolean("hasNoValue"));
         }
-        assertFalse(one(project, added(project, terms(project))).getBoolean("isOpenValue"));
+        assertFalse(one(project, added(project, terms(project))).getBoolean("hasNoValue"));
     }
 
     @Test(description = "A value typed is not below zero with at most two decimals", testName = "40fcafb0-8f76-4830-892a-06d70f9c19db", priority = 7)
@@ -239,7 +239,7 @@ public class ManageContractsTest {
         final @NotNull Map<String, Object> empty = with(body, Map.of());
         empty.remove("value");
         amend(project, contract, empty).then().statusCode(200);
-        assertTrue(one(project, contract).getBoolean("isOpenValue"));
+        assertTrue(one(project, contract).getBoolean("hasNoValue"));
         assertEquals(one(project, contract).getDouble("value"), 0.0);
     }
 
@@ -394,7 +394,7 @@ public class ManageContractsTest {
         assertEquals(one(project, contract).getString("standingWordKey"), "contracts.disabled");
         final @NotNull Map<String, Object> open = terms(project);
         open.put("value", 0);
-        assertEquals(one(project, added(project, open)).getString("standingWordKey"), "contracts.openValue");
+        assertEquals(one(project, added(project, open)).getString("standingWordKey"), "contracts.noValue");
     }
 
     @Test(description = "A contract holds its documents each once and goes where its item is moved", testName = "52db5aea-e2b3-4e99-8baf-c95d5861d7ff", priority = 29)
