@@ -10,6 +10,7 @@ import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
 import redix.support.Entries;
+import redix.support.Files;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
@@ -17,6 +18,7 @@ import redix.support.Structure;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
@@ -50,6 +52,15 @@ public class KeepCapitalAsTablesTest {
         @NotNull String tables() {
             return "/projects/" + project + "/items/" + item + "/tables";
         }
+    }
+
+    /** The balance of the account accountId in projectId. */
+    private static double balanceOf(final @NotNull String projectId, final @NotNull Object accountId) {
+        return given(Api.asAdmin()).get("/projects/" + projectId + "/accounts").then().statusCode(200).extract().jsonPath().getDouble("find { it.id == '" + accountId + "' }.balance");
+    }
+
+    private static double revenueOf(final @NotNull String projectId) {
+        return given(Api.asAdmin()).get("/projects/" + projectId + "/summary").then().statusCode(200).extract().jsonPath().getDouble("revenue");
     }
 
     private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
@@ -101,7 +112,8 @@ public class KeepCapitalAsTablesTest {
         final @NotNull JsonPath report = capital.report(Api.asAdmin());
         assertEquals(report.getList("tables.collect { it.total as double }"), List.of(3000.0, 500.0));
         assertEquals(report.getDouble("total"), 3500.0);
-        assertEquals(given(Api.asAdmin()).get("/projects/" + capital.project() + "/summary").then().statusCode(200).extract().jsonPath().getDouble("revenue"), 3500.0);
+        assertEquals(revenueOf(capital.project()), 3500.0);
+        assertEquals(balanceOf(capital.project(), Entries.bank(capital.project())), 3500.0);
     }
 
     @Test(description = "The report of an item holds only the tables its reader sees", testName = "9ed30605-f72a-4a92-905c-e23092700506", priority = 6)
@@ -147,6 +159,8 @@ public class KeepCapitalAsTablesTest {
             Entries.approve(project, entry);
         }
         assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/reports/items/" + item).then().statusCode(200).extract().jsonPath().getDouble("total"), 600.0);
+        assertEquals(revenueOf(project), 600.0);
+        assertEquals(balanceOf(project, Entries.purchaseOf(project, item).get("accountId")), 600.0);
     }
 
     @Test(description = "The report of an item says its tables shares are shown once asked", testName = "540e8f77-dc6d-46bd-86b2-424b1e577f77", priority = 10)
@@ -170,5 +184,99 @@ public class KeepCapitalAsTablesTest {
         final @NotNull JsonPath listed = given(Api.asAdmin()).get("/projects/" + capital.project() + "/entries").then().statusCode(200).extract().jsonPath();
         assertEquals(listed.getString("find { it.id == '" + moved + "' }.tableName"), FIRST + " (" + Structure.CAPITAL + ")");
         assertEquals(listed.getString("find { it.id == '" + sold + "' }.tableName"), Structure.SALE);
+    }
+
+    @Test(description = "A movement counts only once approved and a rejected one never", testName = "e3e1ee01-9b36-4557-a0cb-2783d1857702", priority = 12)
+    public void aMovementCountsOnlyOnceApprovedAndARejectedOneNever() {
+        final @NotNull Capital capital = Capital.made();
+        final @NotNull String waiting = Entries.capital(capital.project(), capital.first(), Api.asAdmin(), false, 1000);
+        Entries.submit(capital.project(), waiting);
+        assertEquals(capital.report(Api.asAdmin()).getDouble("total"), 0.0);
+        assertEquals(capital.report(Api.asAdmin()).getList("tables"), List.of());
+        Entries.approve(capital.project(), waiting);
+        assertEquals(capital.report(Api.asAdmin()).getDouble("total"), 1000.0);
+        final @NotNull String rejected = Entries.capital(capital.project(), capital.first(), Api.asAdmin(), false, 500);
+        Entries.submit(capital.project(), rejected);
+        given(Api.asAdmin()).body(Map.of("reason", "المبلغ لا يطابق الإيصال")).post("/projects/" + capital.project() + "/entries/" + rejected + "/reject").then().statusCode(200);
+        assertEquals(capital.report(Api.asAdmin()).getDouble("total"), 1000.0);
+    }
+
+    @Test(description = "A movements row names its movement type and signs its amount", testName = "dce4904d-1be0-4927-b220-ae8353e7e656", priority = 13)
+    public void aMovementsRowNamesItsMovementTypeAndSignsItsAmount() {
+        final @NotNull Capital capital = Capital.made();
+        capital.moved(capital.first(), false, 300);
+        capital.moved(capital.first(), true, 100);
+        final @NotNull JsonPath rows = capital.report(Api.asAdmin()).setRootPath("tables[0].rows");
+        assertTrue(rows.getList("[0].values").contains("إضافة مبلغ"), rows.prettify());
+        assertTrue(rows.getList("[1].values").contains("سحب مبلغ"), rows.prettify());
+        assertEquals(List.of(rows.getDouble("[0].amount"), rows.getDouble("[1].amount")), List.of(300.0, -100.0));
+    }
+
+    @Test(description = "A movements text is its description and it takes a receipt or none", testName = "1541a415-b8c7-4cc0-ba94-0a646cc42386", priority = 14)
+    public void aMovementsTextIsItsDescriptionAndItTakesAReceiptOrNone() {
+        final @NotNull Capital capital = Capital.made();
+        final @NotNull String plain = capital.moved(capital.first(), false, 100);
+        final @NotNull String receipt = Files.upload(Api.asAdmin(), "/projects/" + capital.project() + "/attachments", "receipt.png", Files.png(2048), "image/png").then()
+                .statusCode(201).extract().path("id");
+        final @NotNull Map<String, Object> body = Map.of("id", UUID.randomUUID().toString(), "tableId", capital.first(), "itemId", capital.item(),
+                "accountId", Entries.bank(capital.project()), "date", Projects.today().toString(), "description", "سحب", "amount", 40, "movement", "minus", "attachmentId", receipt);
+        final @NotNull String withReceipt = Entries.record(Api.asAdmin(), capital.project(), body).then().statusCode(201).extract().path("id");
+        Entries.submit(capital.project(), withReceipt);
+        Entries.approve(capital.project(), withReceipt);
+        given(Api.asAdmin()).body(Map.of("description", "تحويل من البنك")).put("/projects/" + capital.project() + "/entries/" + plain + "/description").then().statusCode(200);
+        final @NotNull JsonPath rows = capital.report(Api.asAdmin()).setRootPath("tables[0].rows");
+        assertTrue(rows.getList("[0].values").contains("تحويل من البنك"), rows.prettify());
+        assertTrue(rows.getList("[1].values").contains("سحب"), rows.prettify());
+        final @NotNull String entries = "/projects/" + capital.project() + "/entries/";
+        assertEquals(given(Api.asAdmin()).get(entries + plain).then().statusCode(200).extract().jsonPath().getList("attachments"), List.of());
+        assertEquals(given(Api.asAdmin()).get(entries + withReceipt).then().statusCode(200).extract().jsonPath().getList("attachments.attachmentId"), List.of(receipt));
+    }
+
+    @Test(description = "A disabled capital takes no movement yet its table is still renamed", testName = "e21a2a20-7d79-41ea-bd12-51f8e5432bd7", priority = 15)
+    public void aDisabledCapitalTakesNoMovementYetItsTableIsStillRenamed() {
+        final @NotNull Capital capital = Capital.made();
+        given(Api.asAdmin()).post("/projects/" + capital.project() + "/items/" + capital.item() + "/disable").then().statusCode(200);
+        final @NotNull Map<String, Object> body = Map.of("id", UUID.randomUUID().toString(), "tableId", capital.first(), "itemId", capital.item(), "accountId",
+                Entries.bank(capital.project()), "date", Projects.today().toString(), "description", "", "amount", 100, "movement", "plus");
+        refusedAs(Entries.record(Api.asAdmin(), capital.project(), body), 400, "unknownTable");
+        Structure.renameTable(Api.asAdmin(), capital.project(), capital.item(), capital.first(), "شريك أول").then().statusCode(200);
+        assertEquals(Structure.tablesOf(capital.project(), capital.item()).getList("name"), List.of("شريك أول", SECOND));
+    }
+
+    @Test(description = "What waits names each entrys table and a movement sent tells whoever approves", testName = "4261c655-3e47-4b4f-9f63-d43a3040832c", priority = 16)
+    public void whatWaitsNamesEachEntrysTableAndAMovementSentTellsWhoeverApproves() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String item = Structure.addCapital(project, "B", "");
+        final @NotNull Person approver = People.in(project, "approveEntries");
+        final @NotNull String named = Entries.capital(project, Structure.tableId(project, Structure.CAPITAL, "B"), Api.asAdmin(), false, 1000);
+        final @NotNull String nameless = Entries.capital(project, Structure.tablesOf(project, item).getString("[1].id"), Api.asAdmin(), false, 1000);
+        final @NotNull Map<String, Object> sale = Entries.purchaseOf(project, Structure.itemId(project, Structure.SALE));
+        sale.remove("paymentMethodId");
+        final @NotNull String sold = Entries.record(Api.asAdmin(), project, sale).then().statusCode(201).extract().path("id");
+        for (final @NotNull String entry : List.of(named, nameless, sold)) {
+            Entries.submit(project, entry);
+        }
+        final @NotNull Map<String, String> want = Map.of(named, "B (" + Structure.CAPITAL + ")", nameless, Structure.CAPITAL, sold, Structure.SALE);
+        for (final @NotNull String path : List.of("/entries/pending", "/entries")) {
+            final @NotNull JsonPath rows = given(Api.asAdmin()).get("/projects/" + project + path).then().statusCode(200).extract().jsonPath();
+            want.forEach((id, name) -> assertEquals(rows.getString("find { it.id == '" + id + "' }.tableName"), name, path));
+        }
+        assertEquals(given(approver.asked()).get("/notifications").then().statusCode(200).extract().jsonPath().getList("findAll { it.entryId == '" + named + "' }.kind"),
+                List.of("entrySubmitted"));
+        assertEquals(given(Api.asAdmin()).get("/notifications").then().statusCode(200).extract().jsonPath().getList("findAll { it.entryId == '" + named + "' }"), List.of());
+    }
+
+    @Test(description = "Money in and out is an entry and the old routes are gone", testName = "f22552e3-345f-4a66-82e0-d93092502069", priority = 17)
+    public void moneyInAndOutIsAnEntryAndTheOldRoutesAreGone() {
+        final @NotNull Capital capital = Capital.made();
+        final int accounts = given(Api.asAdmin()).get("/projects/" + capital.project() + "/accounts").then().statusCode(200).extract().jsonPath().getList("$").size();
+        Structure.addTable(capital.project(), capital.item(), "Partner Three");
+        assertEquals(given(Api.asAdmin()).get("/projects/" + capital.project() + "/accounts").then().statusCode(200).extract().jsonPath().getList("$").size(), accounts);
+        for (final @NotNull String route : List.of("/capital-movements", "/capital-movements/carry", "/revenue", "/expenses", "/contractor-payments", "/partners")) {
+            given(Api.asAdmin()).body(Map.of("type", "contribution", "amount", 100)).post("/projects/" + capital.project() + route).then().statusCode(404);
+        }
+        for (final @NotNull String route : List.of("/partners", "/capital", "/partners/history", "/partners/" + capital.first() + "/movements")) {
+            given(Api.asAdmin()).get("/projects/" + capital.project() + route).then().statusCode(404);
+        }
     }
 }

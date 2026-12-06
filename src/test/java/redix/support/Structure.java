@@ -132,6 +132,12 @@ public final class Structure {
         return given(asked).body(Map.of("name", name, "setId", setId(projectId, PURCHASES_SET))).post("/projects/" + projectId + "/items/" + itemId + "/tables");
     }
 
+    /** What renaming the item's table to name, keeping its columns, answers as. */
+    public static @NotNull Response renameTable(final @NotNull RequestSpecification asked, final @NotNull String projectId, final @NotNull String itemId, final @NotNull String tableId, final @NotNull String name) {
+        final @NotNull String setId = tablesOf(projectId, itemId).getString("find { it.id == '" + tableId + "' }.setId");
+        return given(asked).body(Map.of("name", name, "setId", setId)).put("/projects/" + projectId + "/items/" + itemId + "/tables/" + tableId);
+    }
+
     /** Adds a table to the item and answers its id. */
     public static @NotNull String addTable(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String name) {
         return askForTable(Api.asAdmin(), projectId, itemId, name).then().statusCode(201).extract().path("id");

@@ -46,14 +46,19 @@ public final class Entries {
      * taken out when takeOut. recordedBy moves money and charges any account.
      */
     public static @NotNull String capital(final @NotNull String projectId, final @NotNull String tableId, final @NotNull RequestSpecification recordedBy, final boolean takeOut, final int amount) {
-        final @NotNull String project = "/projects/" + projectId;
         final @NotNull String capital = Structure.itemId(projectId, Structure.CAPITAL);
-        if (given(Api.asAdmin()).get(project + "/accounts").then().statusCode(200).extract().jsonPath().getList("$").isEmpty()) {
-            given(Api.asAdmin()).body(Map.of("name", "Bank", "type", "bank")).post(project + "/accounts").then().statusCode(200);
+        return given(recordedBy).body(Map.of("id", UUID.randomUUID().toString(), "tableId", tableId, "itemId", capital, "accountId", bank(projectId), "date",
+                LocalDate.now().toString(), "description", "Capital", "amount", amount, "movement", takeOut ? "minus" : "plus")).post("/projects/" + projectId + "/entries").then()
+                .statusCode(201).extract().path("id");
+    }
+
+    /** The project's first account, a bank named Bank added when it has none. */
+    public static @NotNull String bank(final @NotNull String projectId) {
+        final @NotNull String accounts = "/projects/" + projectId + "/accounts";
+        if (given(Api.asAdmin()).get(accounts).then().statusCode(200).extract().jsonPath().getList("$").isEmpty()) {
+            given(Api.asAdmin()).body(Map.of("name", "Bank", "type", "bank")).post(accounts).then().statusCode(200);
         }
-        final @NotNull String accountId = given(Api.asAdmin()).get(project + "/accounts").then().statusCode(200).extract().path("[0].id");
-        return given(recordedBy).body(Map.of("id", UUID.randomUUID().toString(), "tableId", tableId, "itemId", capital, "accountId", accountId, "date", LocalDate.now().toString(),
-                "description", "Capital", "amount", amount, "movement", takeOut ? "minus" : "plus")).post(project + "/entries").then().statusCode(201).extract().path("id");
+        return given(Api.asAdmin()).get(accounts).then().statusCode(200).extract().path("[0].id");
     }
 
     /**
