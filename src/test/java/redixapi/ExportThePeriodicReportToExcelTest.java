@@ -126,4 +126,72 @@ public class ExportThePeriodicReportToExcelTest {
             assertEquals(choices, list.get(4));
         }
     }
+
+    @Test(description = "The sheets follow the summarys reading order and the hidden lists sheet is last", testName = "64968090-afa8-4a44-8f2b-96c30379936a", priority = 6)
+    public void theSheetsFollowTheSummarysReadingOrderAndTheHiddenListsSheetIsLast() {
+        final @NotNull String project = Projects.approved();
+        Structure.addCapital(project, "شريك");
+        Entries.moved(project, Structure.tableId(project, Structure.CAPITAL, "شريك"), false, 1000);
+        Entries.approved(project, Map.of("amount", 320));
+        final @NotNull Workbook book = book(project);
+        assertEquals(book.sheets(), List.of("الخلاصة", Structure.CAPITAL, Structure.ITEM, "القوائم"));
+        assertEquals(book.sheets().stream().map(book::isHidden).toList(), List.of(false, false, false, true));
+    }
+
+    @Test(description = "Each summary lines name opens its sheet and each sheet links back outside what prints", testName = "3859fd59-9785-48ff-90d4-2d5f11f4dc51", priority = 7)
+    public void eachSummaryLinesNameOpensItsSheetAndEachSheetLinksBackOutsideWhatPrints() {
+        final @NotNull String project = Projects.approved();
+        Entries.approved(project, Map.of("amount", 320));
+        final @NotNull Workbook book = book(project);
+        assertEquals(book.link("الخلاصة", book.find("الخلاصة", "العظم")), "'" + Structure.ITEM + "'!A1");
+        final @NotNull String back = book.find(Structure.ITEM, "← الخلاصة");
+        assertEquals(book.link(Structure.ITEM, back), "'الخلاصة'!A1");
+        final @NotNull String printed = book.printArea(Structure.ITEM);
+        final @NotNull String lastPrinted = printed.substring(printed.lastIndexOf('$', printed.lastIndexOf('$') - 1) + 1, printed.lastIndexOf('$'));
+        assertTrue(lastPrinted.compareTo(back.replaceAll("[0-9]", "")) < 0, back + " lies inside what prints: " + printed);
+    }
+
+    @Test(description = "Every sheet prints on A4 one wide with the project and report number at its foot and across the page from eight columns", testName = "1ddda7ee-0cdb-495f-95d5-256a21d8eebb", priority = 8)
+    public void everySheetPrintsOnA4OneWideWithTheProjectAndReportNumberAtItsFootAndAcrossThePageFromEightColumns() {
+        final @NotNull String project = Projects.approved();
+        Structure.addCapital(project, "شريك");
+        Entries.moved(project, Structure.tableId(project, Structure.CAPITAL, "شريك"), false, 1000);
+        Entries.approved(project, Map.of("amount", 320));
+        final @NotNull Workbook book = book(project);
+        final @NotNull String name = given(Api.asAdmin()).get("/projects").then().extract().path("find { it.id == '" + project + "' }.name");
+        final @NotNull String foot = " | &A | &P / &N | " + name + " · التقرير 1";
+        assertEquals(book.printed(Structure.ITEM), "A4 1 wide 0 tall landscape" + foot);
+        assertEquals(book.printed(Structure.CAPITAL), "A4 1 wide 0 tall portrait" + foot);
+        assertEquals(book.printed("الخلاصة").substring(0, "A4 1 wide 0 tall".length()), "A4 1 wide 0 tall");
+    }
+
+    @Test(description = "An item that chooses percentages shows each tables share under its total and the whole under the grand total", testName = "7403dedb-45cc-464f-b06c-18a2f505d911", priority = 9)
+    public void anItemThatChoosesPercentagesShowsEachTablesShareUnderItsTotalAndTheWholeUnderTheGrandTotal() {
+        final @NotNull String project = Projects.approved();
+        Structure.addCapital(project, "سالم", "خالد");
+        Entries.moved(project, Structure.tableId(project, Structure.CAPITAL, "سالم"), false, 150);
+        Entries.moved(project, Structure.tableId(project, Structure.CAPITAL, "خالد"), false, 50);
+        Entries.approved(project, Map.of("amount", 300));
+        given(Api.asAdmin()).body(Map.of("isOn", true)).put("/projects/" + project + "/items/" + Structure.itemId(project, Structure.ITEM) + "/table-percentages").then().statusCode(200);
+        final @NotNull Workbook book = book(project);
+        assertEquals(book.column(Structure.CAPITAL, "A").stream().filter(List.of("الاجمالي", "النسبة", "اجمالي الكل", "نسبة الكل")::contains).toList(),
+                List.of("الاجمالي", "النسبة", "الاجمالي", "النسبة", "اجمالي الكل", "نسبة الكل"));
+        for (final @NotNull String label : List.of("النسبة", "اجمالي الكل", "نسبة الكل")) {
+            assertFalse(book.shows(Structure.ITEM, label), "a sheet of one table shows " + label);
+        }
+    }
+
+    @Test(description = "Every column fits its content and text past forty five characters wraps", testName = "79461e13-92e8-4fd1-b27a-de1ab769dd5f", priority = 10)
+    public void everyColumnFitsItsContentAndTextPastFortyFiveCharactersWraps() {
+        final @NotNull String project = Projects.approved();
+        Entries.approved(project, Map.of("amount", 500000, "description", "دفعات المكتب الهندسي ".repeat(6).strip()));
+        final @NotNull Workbook book = book(project);
+        final @NotNull String description = book.find(Structure.ITEM, "الوصف").replaceAll("[0-9]", "");
+        assertEquals(book.width(Structure.ITEM, description), 45);
+        assertTrue(book.wraps(Structure.ITEM, description + "3"), "a long text does not wrap");
+        for (final @NotNull String header : List.of("التاريخ", "التكلفة")) {
+            assertTrue(book.width(Structure.ITEM, book.find(Structure.ITEM, header).replaceAll("[0-9]", "")) >= 10, header + " does not show whole");
+        }
+        assertFalse(book.holdsARowHeight(Structure.ITEM), "a row keeps a height of its own");
+    }
 }

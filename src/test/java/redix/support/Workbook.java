@@ -9,10 +9,14 @@ import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.CellValue;
 import org.apache.poi.ss.usermodel.DataValidation;
 import org.apache.poi.ss.usermodel.FormulaEvaluator;
+import org.apache.poi.ss.usermodel.Font;
+import org.apache.poi.ss.usermodel.Hyperlink;
+import org.apache.poi.ss.usermodel.PrintSetup;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.util.CellReference;
 import org.apache.poi.ss.util.CellUtil;
+import org.apache.poi.xssf.usermodel.XSSFRow;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.jetbrains.annotations.NotNull;
 
@@ -67,6 +71,89 @@ public final class Workbook {
             names.add(book.getSheetName(index));
         }
         return names;
+    }
+
+    /** Whether the sheet is hidden from its reader. */
+    public boolean isHidden(final @NotNull String sheet) {
+        return book.isSheetHidden(book.getSheetIndex(sheet));
+    }
+
+    /** The address of the one cell showing text, such as D12; an AssertionError when none or more than one shows it. */
+    public @NotNull String find(final @NotNull String sheet, final @NotNull String text) {
+        final @NotNull List<String> found = new ArrayList<>();
+        for (final @NotNull Row row : sheet(sheet)) {
+            for (final @NotNull Cell cell : row) {
+                if (shown(cell).equals(text)) {
+                    found.add(new CellReference(cell).formatAsString(false));
+                }
+            }
+        }
+        if (found.size() != 1) {
+            throw new AssertionError(sheet + " shows «" + text + "» at " + found);
+        }
+        return found.getFirst();
+    }
+
+    /** Whether any cell of the sheet shows text. */
+    public boolean shows(final @NotNull String sheet, final @NotNull String text) {
+        for (final @NotNull Row row : sheet(sheet)) {
+            for (final @NotNull Cell cell : row) {
+                if (shown(cell).equals(text)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** Where the cell at address links to, such as 'الخلاصة'!A1; "" for no link. */
+    public @NotNull String link(final @NotNull String sheet, final @NotNull String address) {
+        final Hyperlink link = cell(sheet, address).getHyperlink();
+        return link == null ? "" : link.getAddress();
+    }
+
+    /** The range the sheet prints, such as 'الحديد'!$A$1:$L$4. */
+    public @NotNull String printArea(final @NotNull String sheet) {
+        return book.getPrintArea(book.getSheetIndex(sheet));
+    }
+
+    /** How the sheet prints: its paper, how many pages wide and tall it fits, whether it lies on its side, and its foot. */
+    public @NotNull String printed(final @NotNull String sheet) {
+        final @NotNull PrintSetup setup = sheet(sheet).getPrintSetup();
+        return (setup.getPaperSize() == PrintSetup.A4_PAPERSIZE ? "A4" : "paper " + setup.getPaperSize()) + " " + setup.getFitWidth() + " wide " + setup.getFitHeight()
+                + " tall " + (setup.getLandscape() ? "landscape" : "portrait") + " | " + sheet(sheet).getFooter().getLeft() + " | " + sheet(sheet).getFooter().getCenter()
+                + " | " + sheet(sheet).getFooter().getRight();
+    }
+
+    /** Whether the sheet is fitted to a page when printed. */
+    public boolean fitsToPage(final @NotNull String sheet) {
+        return sheet(sheet).getFitToPage();
+    }
+
+    /** The font of the cell at address: its name and its size, such as "Calibri 11". */
+    public @NotNull String font(final @NotNull String sheet, final @NotNull String address) {
+        final @NotNull Font font = book.getFontAt(cell(sheet, address).getCellStyle().getFontIndex());
+        return font.getFontName() + " " + font.getFontHeightInPoints();
+    }
+
+    /** How many characters wide the column of letter is. */
+    public int width(final @NotNull String sheet, final @NotNull String letter) {
+        return Math.round(sheet(sheet).getColumnWidth(CellReference.convertColStringToIndex(letter)) / 256f);
+    }
+
+    /** Whether the cell at address wraps its text. */
+    public boolean wraps(final @NotNull String sheet, final @NotNull String address) {
+        return cell(sheet, address).getCellStyle().getWrapText();
+    }
+
+    /** Whether any row of the sheet keeps a height of its own. */
+    public boolean holdsARowHeight(final @NotNull String sheet) {
+        for (final @NotNull Row row : sheet(sheet)) {
+            if (((XSSFRow) row).getCTRow().isSetCustomHeight() && ((XSSFRow) row).getCTRow().getCustomHeight()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** The formula of the cell at address, "" when it holds a value. */

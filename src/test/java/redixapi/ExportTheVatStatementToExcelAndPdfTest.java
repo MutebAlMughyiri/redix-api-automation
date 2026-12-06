@@ -39,4 +39,14 @@ public class ExportTheVatStatementToExcelAndPdfTest {
             assertFalse(book.formula(sheet, cell).isEmpty(), cell + " is no formula");
         }
     }
+
+    @Test(description = "The VAT workbook is in Excels own look Calibri 11 with no page setup", testName = "c9131228-9ddb-4951-b82d-288732e694db", priority = 2)
+    public void theVatWorkbookIsInExcelsOwnLookCalibri11WithNoPageSetup() {
+        final @NotNull String project = Projects.approved();
+        Entries.approved(project, Map.of("amount", 115, "description", ""));
+        final @NotNull Workbook book = Workbook.at(Api.asAdmin(), "/projects/" + project + "/vat-statement/xlsx" + Projects.quarter());
+        final @NotNull String sheet = book.sheets().getFirst();
+        assertEquals(book.font(sheet, "A1"), "Calibri 11");
+        assertFalse(book.fitsToPage(sheet), "the VAT workbook is fitted to a page");
+    }
 }
