@@ -6,18 +6,24 @@ package redixapi;
 import io.restassured.path.json.JsonPath;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Accounts;
 import redix.support.Api;
 import redix.support.Contracts;
 import redix.support.Entries;
+import redix.support.Files;
 import redix.support.People;
 import redix.support.Projects;
 import redix.support.Structure;
+import redix.support.Suppliers;
+import redix.support.Workbook;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertTrue;
 
 public class ItemReportTest {
     /** A purchase of amount into the table tableId of the item itemId, sent for approval; its id. */
@@ -51,5 +57,53 @@ public class ItemReportTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String other = Projects.approved();
         given(Api.asAdmin()).get("/projects/" + project + "/reports/items/" + Structure.itemId(other, Structure.ITEM)).then().statusCode(404);
+    }
+
+    @Test(description = "A purchase table prints its items columns in their order each under its own name and no invoice number", testName = "1750defd-7e18-4f07-9456-3ec6185157dc", priority = 3)
+    public void aPurchaseTablePrintsItsItemsColumnsInTheirOrderEachUnderItsOwnNameAndNoInvoiceNumber() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String file = Files.upload(Api.asAdmin(), "/projects/" + project + "/attachments", "invoice.png", Files.png(2048), "image/png").then().statusCode(201).extract().path("id");
+        final @NotNull Map<String, Object> columns = new HashMap<>(Structure.chosen(project, Structure.PURCHASES_SET, Structure.ENTRY_TYPE, "مرتجع"));
+        columns.put(Structure.key(project, Structure.PURCHASES_SET, "سعر الحبة"), "64");
+        columns.put(Structure.key(project, Structure.PURCHASES_SET, "العدد"), "5");
+        Entries.approved(project, Map.of("amount", 320, "movement", "minus", "description", "بلاط", "supplierId", Suppliers.add(project, "شركة النخيل"), "attachmentId", file,
+                "columnValues", columns));
+        final @NotNull Workbook book = Workbook.at(Api.asAdmin(), "/projects/" + project + "/reports/items/" + Structure.itemId(project, Structure.ITEM) + "/xlsx");
+        assertEquals(book.row(Structure.ITEM, 1), List.of(Structure.ITEM));
+        assertEquals(book.row(Structure.ITEM, 2), List.of("رقم القيد", "الوصف", "المورد", "التاريخ", "نوع الحركة", "سعر الحبة", "العدد", "نوع القيد", "الحساب", "طريقة الدفع", "المرفق", "التكلفة"));
+        assertEquals(book.row(Structure.ITEM, 3), List.of("1", "بلاط", "شركة النخيل", String.valueOf(Workbook.day(Projects.today())), "سحب مبلغ", "64", "5", "مرتجع", Accounts.BANK,
+                Projects.PAYMENT_METHODS.get(0), "فتح المرفق", "-320"));
+    }
+
+    @Test(description = "Every row of an items table shows its entrys number and a draft is not there", testName = "d4bee8be-c3d6-495b-ad50-477ec5a3f095", priority = 4)
+    public void everyRowOfAnItemsTableShowsItsEntrysNumberAndADraftIsNotThere() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String item = Structure.itemId(project, Structure.ITEM);
+        Entries.approved(project, Map.of("amount", 50));
+        Entries.draftIn(project, item, Structure.tablesOf(project, item).getString("[0].id"));
+        Entries.approved(project, Map.of("amount", 100));
+        assertEquals(Workbook.at(Api.asAdmin(), "/projects/" + project + "/reports/items/" + item + "/xlsx").column(Structure.ITEM, "A"), List.of(Structure.ITEM, "رقم القيد", "1", "3", "الاجمالي"));
+    }
+
+    @Test(description = "A sheets file holds only the tables its reader sees", testName = "b03505af-c86f-4c20-995e-97a8ca031349", priority = 5)
+    public void aSheetsFileHoldsOnlyTheTablesItsReaderSees() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String capital = Structure.addCapital(project, "سالم", "خالد");
+        final @NotNull String salem = Structure.tableId(project, Structure.CAPITAL, "سالم");
+        Entries.moved(project, salem, false, 300);
+        Entries.moved(project, Structure.tableId(project, Structure.CAPITAL, "خالد"), false, 100);
+        given(Api.asAdmin()).post("/projects/" + project + "/periodic-reports").then().statusCode(200);
+        final @NotNull People.Person narrowed = People.in(project, "seeReports", "generateReports");
+        People.seeTables(project, narrowed.id(), false, salem).then().statusCode(200);
+        final @NotNull String path = "/projects/" + project + "/reports/items/" + capital + "/xlsx";
+        final @NotNull List<String> managers = Workbook.at(Api.asAdmin(), path).column(Structure.CAPITAL, "A");
+        assertTrue(managers.contains("سالم") && managers.contains("خالد"), managers.toString());
+        final @NotNull Workbook seen = Workbook.at(narrowed.asked(), path);
+        final @NotNull List<String> titles = seen.column(Structure.CAPITAL, "A");
+        assertTrue(!titles.contains("سالم") && titles.contains("خالد"), titles.toString());
+        assertEquals(seen.value(Structure.CAPITAL, "G4"), "100");
+        for (final @NotNull String route : List.of("/periodic-reports/1", "/periodic-reports/1/xlsx", "/periodic-reports/1/pdf")) {
+            given(narrowed.asked()).get("/projects/" + project + route).then().statusCode(403);
+        }
     }
 }

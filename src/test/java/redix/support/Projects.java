@@ -52,6 +52,12 @@ public final class Projects {
         return id;
     }
 
+    /** The query of the quarter today is in, from its first day to its last, as the VAT statement reads a period (UC-056). */
+    public static @NotNull String quarter() {
+        final @NotNull LocalDate first = today().withDayOfMonth(1).withMonth((today().getMonthValue() - 1) / 3 * 3 + 1);
+        return "?from=" + first + "&to=" + first.plusMonths(3).minusDays(1);
+    }
+
     /** Today in a project's time zone, Riyadh's unless it names another: the last day its money may be dated (BR-12, redix-app #107). */
     public static @NotNull LocalDate today() {
         return LocalDate.now(ZoneId.of("Asia/Riyadh"));

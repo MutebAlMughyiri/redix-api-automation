@@ -7,6 +7,7 @@ import io.restassured.specification.RequestSpecification;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.CellValue;
+import org.apache.poi.ss.usermodel.DataValidation;
 import org.apache.poi.ss.usermodel.FormulaEvaluator;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
@@ -19,6 +20,8 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,6 +35,15 @@ public final class Workbook {
     private Workbook(final @NotNull XSSFWorkbook book) {
         this.book = book;
         this.evaluator = book.getCreationHelper().createFormulaEvaluator();
+    }
+
+    /** What a list cell chooses from, as its validation names it, and whether it may stay empty; an empty source when it takes anything. */
+    public record Choice(@NotNull String source, boolean allowsBlank) {
+    }
+
+    /** The figure a workbook keeps the day as: the days since 30 December 1899. */
+    public static long day(final @NotNull LocalDate day) {
+        return ChronoUnit.DAYS.between(LocalDate.of(1899, 12, 30), day);
     }
 
     /** The workbook GET path answers as; anything but 200 fails the test. */
@@ -48,10 +60,56 @@ public final class Workbook {
         return book.getSheetAt(book.getSheetIndex(name));
     }
 
+    /** The names of the sheets, in their order. */
+    public @NotNull List<String> sheets() {
+        final @NotNull List<String> names = new ArrayList<>();
+        for (int index = 0; index < book.getNumberOfSheets(); index++) {
+            names.add(book.getSheetName(index));
+        }
+        return names;
+    }
+
+    /** The formula of the cell at address, "" when it holds a value. */
+    public @NotNull String formula(final @NotNull String sheet, final @NotNull String address) {
+        final @NotNull Cell cell = cell(sheet, address);
+        return cell.getCellType() == CellType.FORMULA ? cell.getCellFormula() : "";
+    }
+
+    /** The address of the cell one column after the one cell showing label, where the label's figure stands. */
+    public @NotNull String beside(final @NotNull String sheet, final @NotNull String label) {
+        final @NotNull List<String> found = new ArrayList<>();
+        for (final @NotNull Row row : sheet(sheet)) {
+            for (final @NotNull Cell cell : row) {
+                if (shown(cell).equals(label)) {
+                    found.add(new CellReference(cell.getRowIndex(), cell.getColumnIndex() + 1).formatAsString(false));
+                }
+            }
+        }
+        if (found.size() != 1) {
+            throw new AssertionError(sheet + " shows «" + label + "» at " + found);
+        }
+        return found.getFirst();
+    }
+
+    /** What the cells from address down choose from. */
+    public @NotNull Choice choice(final @NotNull String sheet, final @NotNull String address) {
+        for (final @NotNull DataValidation validation : sheet(sheet).getDataValidations()) {
+            final @NotNull String cells = validation.getRegions().getCellRangeAddresses()[0].formatAsString();
+            if (cells.equals(address) || cells.startsWith(address + ":")) {
+                return new Choice(validation.getValidationConstraint().getFormula1(), validation.getEmptyCellAllowed());
+            }
+        }
+        return new Choice("", false);
+    }
+
+    private @NotNull Cell cell(final @NotNull String sheet, final @NotNull String address) {
+        final @NotNull CellReference reference = new CellReference(address);
+        return CellUtil.getCell(CellUtil.getRow(reference.getRow(), sheet(sheet)), reference.getCol());
+    }
+
     /** What the cell at address, such as I3, shows: its text, or its figure without trailing zeros. */
     public @NotNull String value(final @NotNull String sheet, final @NotNull String address) {
-        final @NotNull CellReference reference = new CellReference(address);
-        return shown(CellUtil.getCell(CellUtil.getRow(reference.getRow(), sheet(sheet)), reference.getCol()));
+        return shown(cell(sheet, address));
     }
 
     /** The text of each cell of the row numbered from 1, from the first column to its last filled one. */

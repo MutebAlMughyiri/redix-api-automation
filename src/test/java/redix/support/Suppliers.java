@@ -16,6 +16,15 @@ public final class Suppliers {
 
     /** A supplier the admin added to the project, named name, with no VAT number. */
     public static @NotNull String add(final @NotNull String projectId, final @NotNull String name) {
-        return given(Api.asAdmin()).body(Map.of("name", name)).post("/projects/" + projectId + "/suppliers").then().statusCode(201).extract().path("id");
+        return added(projectId, Map.of("name", name));
+    }
+
+    /** A supplier the admin added to the project, named name, with the VAT number vatNumber. */
+    public static @NotNull String add(final @NotNull String projectId, final @NotNull String name, final @NotNull String vatNumber) {
+        return added(projectId, Map.of("name", name, "vatNumber", vatNumber));
+    }
+
+    private static @NotNull String added(final @NotNull String projectId, final @NotNull Map<String, Object> supplier) {
+        return given(Api.asAdmin()).body(supplier).post("/projects/" + projectId + "/suppliers").then().statusCode(201).extract().path("id");
     }
 }

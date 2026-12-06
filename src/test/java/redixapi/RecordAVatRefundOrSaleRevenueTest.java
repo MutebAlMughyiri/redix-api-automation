@@ -14,7 +14,6 @@ import redix.support.People;
 import redix.support.Projects;
 import redix.support.Structure;
 
-import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,7 +42,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
     /** Money of amount into table of item as Add entry sends it, with no payment method, sent when submit. */
     private static @NotNull Map<String, Object> money(final @NotNull String projectId, final @NotNull String item, final @NotNull String table, final int amount, final boolean submit) {
         final @NotNull String account = given(Api.asAdmin()).get("/projects/" + projectId + "/accounts").then().statusCode(200).extract().path("[0].id");
-        return new HashMap<>(Map.of("id", UUID.randomUUID().toString(), "itemId", item, "tableId", table, "accountId", account, "date", LocalDate.now().toString(), "description", "",
+        return new HashMap<>(Map.of("id", UUID.randomUUID().toString(), "itemId", item, "tableId", table, "accountId", account, "date", Projects.today().toString(), "description", "",
                 "amount", amount, "movement", "plus", "columnValues", Map.of(), "submit", submit));
     }
 

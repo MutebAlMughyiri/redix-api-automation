@@ -23,7 +23,7 @@ public final class Structure {
             "استرجاع ضرائب", "إيرادات أخرى", "فلوس البيع المودعة بالحساب");
 
     /** Two expense items of projectfiles/tables.json with one table each, one with none, its revenue item of sales, and the item addCapital adds. */
-    public static final @NotNull String ITEM = "الحديد", OTHER_ITEM = "الحفر", EMPTY_ITEM = "دفعات العظم", SALE = "البيع", CAPITAL = "رأس المال";
+    public static final @NotNull String ITEM = "الحديد", OTHER_ITEM = "الحفر", EMPTY_ITEM = "دفعات العظم", SALE = "البيع", CAPITAL = "رأس المال", TAX_REFUND = "استرجاع الضرائب";
 
     /** The column sets of projectfiles/tables.json. */
     public static final @NotNull String PURCHASES_SET = "أعمدة المشتريات", PAYMENTS_SET = "أعمدة العقود", REVENUE_SET = "أعمدة الإيرادات",

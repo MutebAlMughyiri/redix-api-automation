@@ -9,7 +9,6 @@ import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDate;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -50,7 +49,7 @@ public final class Entries {
     public static @NotNull String capital(final @NotNull String projectId, final @NotNull String tableId, final @NotNull RequestSpecification recordedBy, final boolean takeOut, final int amount) {
         final @NotNull String capital = Structure.itemId(projectId, Structure.CAPITAL);
         return given(recordedBy).body(Map.of("id", UUID.randomUUID().toString(), "tableId", tableId, "itemId", capital, "accountId", Accounts.bank(projectId), "date",
-                LocalDate.now().toString(), "description", "Capital", "amount", amount, "movement", takeOut ? "minus" : "plus")).post("/projects/" + projectId + "/entries").then()
+                Projects.today().toString(), "description", "Capital", "amount", amount, "movement", takeOut ? "minus" : "plus")).post("/projects/" + projectId + "/entries").then()
                 .statusCode(201).extract().path("id");
     }
 
@@ -83,12 +82,17 @@ public final class Entries {
     }
 
     public static @NotNull String sold(final @NotNull String projectId, final int amount) {
-        final @NotNull Map<String, Object> body = purchaseOf(projectId, Structure.itemId(projectId, Structure.SALE));
-        body.remove("paymentMethodId");
-        body.putAll(Map.of("amount", amount, "submit", true));
-        final @NotNull String id = record(Api.asAdmin(), projectId, body).then().statusCode(201).extract().path("id");
+        final @NotNull String id = revenue(projectId, Structure.SALE, amount);
         approve(projectId, id);
         return id;
+    }
+
+    /** Revenue of amount on the revenue item named item the admin recorded and sent for approval; its id. */
+    public static @NotNull String revenue(final @NotNull String projectId, final @NotNull String item, final int amount) {
+        final @NotNull Map<String, Object> body = purchaseOf(projectId, Structure.itemId(projectId, item));
+        body.remove("paymentMethodId");
+        body.putAll(Map.of("amount", amount, "submit", true));
+        return record(Api.asAdmin(), projectId, body).then().statusCode(201).extract().path("id");
     }
 
     /** Sends the admin's draft for approval. */
@@ -105,6 +109,43 @@ public final class Entries {
     /** A purchase the admin recorded and sent for approval (UC-028). */
     public static @NotNull String waiting(final @NotNull String projectId) {
         return record(projectId, Api.asAdmin(), true);
+    }
+
+    /** A purchase on Structure.ITEM the admin recorded and sent for approval, with what changes sets: its amount, its supplier, its movement; its id. */
+    public static @NotNull String waiting(final @NotNull String projectId, final @NotNull Map<String, Object> changes) {
+        final @NotNull Map<String, Object> body = purchaseOf(projectId, Structure.itemId(projectId, Structure.ITEM));
+        body.putAll(changes);
+        body.put("submit", true);
+        return record(Api.asAdmin(), projectId, body).then().statusCode(201).extract().path("id");
+    }
+
+    /** A purchase on Structure.ITEM the admin recorded, sent and approved, with what changes sets; its id. */
+    public static @NotNull String approved(final @NotNull String projectId, final @NotNull Map<String, Object> changes) {
+        final @NotNull String entryId = waiting(projectId, changes);
+        approve(projectId, entryId);
+        return entryId;
+    }
+
+    /** A movement of amount the admin made in a partner's table of رأس المال, put in or taken out when takeOut, sent and approved; its id. */
+    public static @NotNull String moved(final @NotNull String projectId, final @NotNull String tableId, final boolean takeOut, final int amount) {
+        final @NotNull String entryId = capital(projectId, tableId, Api.asAdmin(), takeOut, amount);
+        submit(projectId, entryId);
+        approve(projectId, entryId);
+        return entryId;
+    }
+
+    /**
+     * What waits for approval on both sides beside 1000 approved into رأس المال's table of شريك: an expense of 5, and revenue of 270 - 300 put
+     * into رأس المال, 100 taken out of it and 70 of استرجاع الضرائب (findings row 147).
+     */
+    public static void waitingOnBothSides(final @NotNull String projectId) {
+        Structure.addCapital(projectId, "شريك");
+        final @NotNull String partner = Structure.tableId(projectId, Structure.CAPITAL, "شريك");
+        moved(projectId, partner, false, 1000);
+        waiting(projectId, Map.of("amount", 5));
+        submit(projectId, capital(projectId, partner, Api.asAdmin(), false, 300));
+        submit(projectId, capital(projectId, partner, Api.asAdmin(), true, 100));
+        revenue(projectId, Structure.TAX_REFUND, 70);
     }
 
     /** A purchase the admin recorded, sent and approved (UC-032). */
@@ -149,7 +190,7 @@ public final class Entries {
         }
         final @NotNull String paymentMethodId = given(Api.asAdmin()).get(project + "/payment-methods").then().statusCode(200).extract().path("[0].id");
         final @NotNull Map<String, Object> body = new HashMap<>(Map.of("id", UUID.randomUUID().toString(), "tableId", tableId, "itemId", itemId, "paymentMethodId", paymentMethodId, "accountId", accountId,
-                "date", LocalDate.now().toString(), "description", "Cement", "amount", 200, "columnValues", columns, "submit", false));
+                "date", Projects.today().toString(), "description", "Cement", "amount", 200, "columnValues", columns, "submit", false));
         body.put("movement", "plus");
         return body;
     }

@@ -1,0 +1,142 @@
+// Copyright 2026 Tech Details. All rights reserved.
+// Use of this file is governed by the LICENSE file at the root of this repository.
+
+package redixapi;
+
+import io.restassured.path.json.JsonPath;
+import io.restassured.specification.RequestSpecification;
+import org.jetbrains.annotations.NotNull;
+import org.testng.annotations.Test;
+import redix.support.Api;
+import redix.support.Contracts;
+import redix.support.Entries;
+import redix.support.People;
+import redix.support.Projects;
+import redix.support.Structure;
+
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+
+import static io.restassured.RestAssured.given;
+import static org.testng.Assert.assertEquals;
+
+public class IssueANumberedPeriodicReportTest {
+    /** The address of the project's periodic reports. */
+    private static @NotNull String reports(final @NotNull String projectId) {
+        return "/projects/" + projectId + "/periodic-reports";
+    }
+
+    /** Issues the next periodic report as the admin; its number. */
+    private static int issued(final @NotNull String projectId) {
+        return given(Api.asAdmin()).post(reports(projectId)).then().statusCode(200).extract().path("number");
+    }
+
+    private static @NotNull JsonPath read(final @NotNull RequestSpecification as, final @NotNull String path) {
+        return given(as).get(path).then().statusCode(200).extract().jsonPath();
+    }
+
+    /** What a report says of its expenses: the previous report's, its own, their difference, and its surplus. */
+    private static @NotNull List<Double> expensesOf(final @NotNull JsonPath report) {
+        return List.of(report.getDouble("previousExpenses"), report.getDouble("expenses"), report.getDouble("expensesDifference"), report.getDouble("surplus"));
+    }
+
+    /** What waits, as the summary and the next report say it: the expenses' count and amount, the revenue's count and amount. */
+    private static @NotNull List<Double> waitingOf(final @NotNull JsonPath said) {
+        return List.of(said.getDouble("waiting.expensesCount"), said.getDouble("waiting.expensesAmount"), said.getDouble("waiting.revenueCount"), said.getDouble("waiting.revenueAmount"));
+    }
+
+    @Test(description = "Reports are numbered with no gaps and the next says what waits", testName = "c438cf98-e22f-490d-91f0-ad4f85fae883", priority = 1)
+    public void reportsAreNumberedWithNoGapsAndTheNextSaysWhatWaits() {
+        final @NotNull String project = Projects.approved();
+        Entries.waiting(project, Map.of("amount", 70));
+        final @NotNull JsonPath next = read(Api.asAdmin(), reports(project) + "/next");
+        assertEquals(next.getInt("number"), 1);
+        assertEquals(waitingOf(next), List.of(1.0, 70.0, 0.0, 0.0));
+        assertEquals(List.of(issued(project), issued(project)), List.of(1, 2));
+        final @NotNull JsonPath listed = read(Api.asAdmin(), reports(project));
+        assertEquals(listed.getList("number"), List.of(2, 1));
+        assertEquals(listed.getList("expenses", Double.class), List.of(0.0, 0.0));
+        for (final @NotNull String file : List.of("", "/pdf", "/xlsx")) {
+            given(Api.asAdmin()).get(reports(project) + "/3" + file).then().statusCode(404);
+        }
+    }
+
+    @Test(description = "An entry approved later leaves the issued report as it was and is new in the next", testName = "c8577794-12f6-4535-9fee-9894cc957150", priority = 2)
+    public void anEntryApprovedLaterLeavesTheIssuedReportAsItWasAndIsNewInTheNext() {
+        final @NotNull String project = Projects.approved();
+        Entries.approved(project, Map.of("amount", 100));
+        final int first = issued(project);
+        Entries.approved(project, Map.of("amount", 40));
+        final int second = issued(project);
+        final @NotNull String rows = "items.find { it.itemName == '" + Structure.ITEM + "' }.tables[0].rows.isNew";
+        final @NotNull JsonPath one = read(Api.asAdmin(), reports(project) + "/" + first);
+        assertEquals(expensesOf(one), List.of(0.0, 100.0, 100.0, -100.0));
+        assertEquals(one.getList(rows), List.of(true));
+        final @NotNull JsonPath two = read(Api.asAdmin(), reports(project) + "/" + second);
+        assertEquals(expensesOf(two), List.of(100.0, 140.0, 40.0, -140.0));
+        assertEquals(two.getList(rows), List.of(false, true));
+    }
+
+    @Test(description = "A reports summary adds up as the statement does", testName = "24c7bd35-cee5-4c4d-9563-7c8ddddbbf41", priority = 3)
+    public void aReportsSummaryAddsUpAsTheStatementDoes() {
+        final @NotNull String project = Projects.approved();
+        Structure.addCapital(project, "شريك");
+        Entries.moved(project, Structure.tableId(project, Structure.CAPITAL, "شريك"), false, 1000);
+        Entries.approved(project, Map.of("amount", 300));
+        Entries.waiting(project, Map.of("amount", 5));
+        final @NotNull JsonPath report = read(Api.asAdmin(), reports(project) + "/" + issued(project));
+        assertEquals(List.of(report.getDouble("revenue"), report.getDouble("expenses"), report.getDouble("surplus"), report.getDouble("pendingCount"), report.getDouble("pendingAmount")),
+                List.of(1000.0, 300.0, 700.0, 1.0, 5.0));
+        assertEquals(report.getDouble("categories.find { it.name == 'العظم' }.total"), 300.0);
+    }
+
+    @Test(description = "What waits is expenses and revenue with partners money apart and the summary the next and the issued report agree", testName = "ebfa8b2d-9949-4d8b-bf55-0b9602f5c5be", priority = 4)
+    public void whatWaitsIsExpensesAndRevenueWithPartnersMoneyApartAndTheSummaryTheNextAndTheIssuedReportAgree() {
+        final @NotNull String project = Projects.approved();
+        Entries.waitingOnBothSides(project);
+        final @NotNull List<Double> waiting = List.of(1.0, 5.0, 3.0, 270.0);
+        assertEquals(waitingOf(read(Api.asAdmin(), "/projects/" + project + "/summary")), waiting);
+        assertEquals(waitingOf(read(Api.asAdmin(), reports(project) + "/next")), waiting);
+        final @NotNull JsonPath report = read(Api.asAdmin(), reports(project) + "/" + issued(project));
+        assertEquals(List.of(report.getDouble("pendingCount"), report.getDouble("pendingAmount"), report.getDouble("pendingRevenueCount"), report.getDouble("pendingRevenueAmount")), waiting);
+    }
+
+    @Test(description = "The report screens open for whoever sees reports and for no one else", testName = "a297a99d-3a15-45c8-a695-239a0b0a953c", priority = 5)
+    public void theReportScreensOpenForWhoeverSeesReportsAndForNoOneElse() {
+        final @NotNull String project = Projects.approved();
+        Entries.approved(project, Map.of("amount", 115));
+        issued(project);
+        final @NotNull RequestSpecification reader = People.in(project, "seeReports").asked();
+        final @NotNull RequestSpecification other = People.in(project, "recordEntries", "moveMoney").asked();
+        for (final @NotNull String route : List.of(reports(project), reports(project) + "/next", reports(project) + "/1", "/projects/" + project + "/reports/items/" + Structure.itemId(project, Structure.ITEM))) {
+            given(reader).get(route).then().statusCode(200);
+            given(other).get(route).then().statusCode(403);
+        }
+    }
+
+    @Test(description = "Issuing and every file need generate reports and move money no longer does", testName = "15bf2c0c-62d9-42ec-aab6-52da0d8e54b4", priority = 6)
+    public void issuingAndEveryFileNeedGenerateReportsAndMoveMoneyNoLongerDoes() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String item = Structure.itemId(project, Structure.ITEM);
+        Entries.approved(project, Map.of("amount", 115));
+        final @NotNull String contract = Contracts.add(project, item, "مؤسسة الإتقان");
+        final @NotNull String payment = Entries.payment(project, item, contract, 100, false);
+        Entries.submit(project, payment);
+        Entries.approve(project, payment);
+        issued(project);
+        final @NotNull RequestSpecification generator = People.in(project, "generateReports").asked();
+        final @NotNull RequestSpecification other = People.in(project, "seeReports", "moveMoney").asked();
+        final @NotNull String reports = "/projects/" + project + "/reports/";
+        final @NotNull Map<String, String> begins = Map.of(reports(project) + "/1/pdf", "%PDF", reports(project) + "/1/xlsx", "PK", reports + "items/" + item + "/pdf", "%PDF",
+                reports + "items/" + item + "/xlsx", "PK", reports + "contracts/" + contract + "/pdf", "%PDF", reports + "contracts/" + contract + "/xlsx", "PK",
+                "/projects/" + project + "/vat-statement/xlsx" + Projects.quarter(), "PK");
+        begins.forEach((route, begin) -> {
+            final byte @NotNull [] file = given(generator).get(route).then().statusCode(200).extract().asByteArray();
+            assertEquals(new String(file, 0, begin.length(), StandardCharsets.ISO_8859_1), begin, route);
+            given(other).get(route).then().statusCode(403);
+        });
+        given(other).post(reports(project)).then().statusCode(403);
+        assertEquals(given(generator).post(reports(project)).then().statusCode(200).extract().<Integer>path("number"), 2);
+    }
+}
