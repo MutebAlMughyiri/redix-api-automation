@@ -7,14 +7,19 @@ import io.restassured.path.json.JsonPath;
 import io.restassured.response.Response;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Accounts;
 import redix.support.Api;
 import redix.support.Entries;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
+import redix.support.Structure;
 
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
@@ -41,6 +46,23 @@ public class ManagePaymentMethodsTest {
 
     private static @NotNull String idOf(final @NotNull String projectId, final @NotNull String name) {
         return listed(projectId).getString("find { it.name == '" + name + "' }.id");
+    }
+
+    /** The accounts each payment method of projectId pays from, by the method's id, each list sorted. */
+    private static @NotNull Map<String, List<String>> paysFrom(final @NotNull String projectId) {
+        final @NotNull Map<String, List<String>> paying = new HashMap<>();
+        for (final @NotNull Map<String, Object> method : listed(projectId).<Map<String, Object>>getList("$")) {
+            paying.put((String) method.get("id"), ((List<?>) method.get("accountIds")).stream().map(Object::toString).sorted().toList());
+        }
+        return paying;
+    }
+
+    private static @NotNull Response added(final @NotNull String projectId, final @NotNull String name, final @NotNull String... accountIds) {
+        return given(Api.asAdmin()).body(Map.of("name", name, "accountIds", List.of(accountIds))).post(methods(projectId));
+    }
+
+    private static @NotNull List<String> sorted(final @NotNull String... ids) {
+        return Arrays.stream(ids).sorted().toList();
     }
 
     private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
@@ -158,5 +180,60 @@ public class ManagePaymentMethodsTest {
         add(project, "Cheque").then().statusCode(200);
         add(project, "Card").then().statusCode(200);
         assertEquals(listed(project).getList("name"), List.of("تحويل", "كاش", "Cheque", "Card"));
+    }
+
+    @Test(description = "A method pays from the accounts its dialog ticks", testName = "b957dc6a-6da2-492e-97ee-f51e96531071", priority = 16)
+    public void aMethodPaysFromTheAccountsItsDialogTicks() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String bank = Accounts.named(project, "حساب المؤسسة");
+        final @NotNull String custody = Accounts.named(project, "عهدة A");
+        added(project, "نقداً", custody).then().statusCode(200);
+        final @NotNull String method = idOf(project, "نقداً");
+        assertEquals(paysFrom(project).get(method), List.of(custody));
+        given(Api.asAdmin()).body(Map.of("name", "نقداً", "accountIds", List.of(custody, bank))).put(methods(project) + "/" + method).then().statusCode(200);
+        assertEquals(paysFrom(project).get(method), sorted(custody, bank));
+        given(Api.asAdmin()).body(Map.of("name", "نقدي")).put(methods(project) + "/" + method).then().statusCode(200);
+        assertEquals(paysFrom(project).get(method), sorted(custody, bank));
+    }
+
+    @Test(description = "Every method pays from every account until one is unticked", testName = "4f59aa80-b9df-4d1a-b44b-fa9a45ff7cac", priority = 17)
+    public void everyMethodPaysFromEveryAccountUntilOneIsUnticked() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String first = Accounts.named(project, "حساب المؤسسة");
+        add(project, "تحويل بنكي").then().statusCode(200);
+        final @NotNull String method = idOf(project, "تحويل بنكي");
+        assertEquals(paysFrom(project).get(method), List.of(first));
+        final @NotNull String second = Accounts.named(project, "حساب المشروع");
+        paysFrom(project).forEach((id, accounts) -> assertEquals(accounts, sorted(first, second), "method " + id));
+        given(Api.asAdmin()).delete("/projects/" + project + "/accounts/" + second).then().statusCode(200);
+        assertEquals(paysFrom(project).get(method), List.of(first));
+        given(Api.asAdmin()).delete(methods(project) + "/" + method).then().statusCode(200);
+        assertFalse(paysFrom(project).containsKey(method), "the deleted method is still listed");
+    }
+
+    @Test(description = "A method pays from at least one of the projects accounts", testName = "3620aef8-79d2-4135-9332-a220e1feddc1", priority = 18)
+    public void aMethodPaysFromAtLeastOneOfTheProjectsAccounts() {
+        final @NotNull String project = Projects.approved();
+        added(project, "مدى").then().statusCode(200);
+        final @NotNull String early = idOf(project, "مدى");
+        assertEquals(paysFrom(project).get(early), List.of());
+        final @NotNull String first = Accounts.named(project, "حساب المؤسسة");
+        assertEquals(paysFrom(project).get(early), List.of(first));
+        refusedAs(added(project, "نقداً"), 400, "paysFromNothing");
+        refusedAs(added(project, "نقداً", UUID.randomUUID().toString()), 400, "unknownAccount");
+    }
+
+    @Test(description = "An expense goes only through an account its method pays from", testName = "bcedb9fc-613d-4668-a025-ca04ff98ab20", priority = 19)
+    public void anExpenseGoesOnlyThroughAnAccountItsMethodPaysFrom() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String bank = Accounts.named(project, "حساب المؤسسة");
+        final @NotNull String custody = Accounts.named(project, "عهدة A");
+        added(project, "نقداً", custody).then().statusCode(200);
+        final @NotNull String method = idOf(project, "نقداً");
+        final @NotNull Map<String, Object> expense = Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM));
+        expense.putAll(Map.of("accountId", bank, "paymentMethodId", method));
+        refusedAs(Entries.record(Api.asAdmin(), project, new HashMap<>(expense)), 400, "accountNotForMethod");
+        given(Api.asAdmin()).body(Map.of("name", "نقداً", "accountIds", List.of(custody, bank))).put(methods(project) + "/" + method).then().statusCode(200);
+        Entries.record(Api.asAdmin(), project, new HashMap<>(expense)).then().statusCode(201);
     }
 }

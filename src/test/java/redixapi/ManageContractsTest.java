@@ -9,6 +9,7 @@ import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
 import redix.support.Entries;
+import redix.support.Files;
 import redix.support.History;
 import redix.support.People;
 import redix.support.People.Person;
@@ -16,6 +17,7 @@ import redix.support.Projects;
 import redix.support.Structure;
 import redix.support.Suppliers;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -374,5 +376,23 @@ public class ManageContractsTest {
         open.put("isOpenValue", true);
         open.put("value", 0);
         assertEquals(one(project, added(project, open)).getString("standingWordKey"), "contracts.openValue");
+    }
+
+    @Test(description = "A contract holds its documents each once and goes where its item is moved", testName = "52db5aea-e2b3-4e99-8baf-c95d5861d7ff", priority = 29)
+    public void aContractHoldsItsDocumentsEachOnceAndGoesWhereItsItemIsMoved() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull List<String> files = new ArrayList<>();
+        for (final @NotNull String name : List.of("first.pdf", "second.pdf")) {
+            files.add(Files.upload(Api.asAdmin(), "/projects/" + project + "/attachments", name, Files.pdf(2048), "application/pdf").then().statusCode(201).extract().path("id"));
+        }
+        final @NotNull Map<String, Object> body = terms(project);
+        body.put("attachmentIds", files.subList(0, 1));
+        final @NotNull String contract = added(project, body);
+        assertEquals(one(project, contract).getList("documents").size(), 1);
+        refusedAs(amend(project, contract, Map.of("value", 10000, "isOpenValue", false, "attachmentIds", List.of(UUID.randomUUID().toString()))), 400, "unknownAttachment");
+        final @NotNull String other = Structure.itemId(project, Structure.ITEM);
+        amend(project, contract, Map.of("value", 10000, "isOpenValue", false, "attachmentIds", files, "itemId", other)).then().statusCode(200);
+        final @NotNull JsonPath amended = one(project, contract);
+        assertEquals(List.of(amended.getList("documents").size(), amended.getString("itemId")), List.of(2, other));
     }
 }

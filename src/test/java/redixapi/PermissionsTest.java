@@ -229,4 +229,17 @@ public class PermissionsTest {
     public void reportPermissionsWhoeverReadsAProjectSeesItsReportsAndWhoeverMovedMoneyOrSawAllCapitalGeneratesThem() {
         throw new AssertionError("about the migration that ticked them on the rows it found, inside the server; Go's internal/db tests prove it");
     }
+
+    @Test(description = "No token is asked to sign in and a token that is not valid is named in the challenge", testName = "94bc1d36-d3c2-4e80-a1b6-9e5363fa0cb1", priority = 23)
+    public void noTokenIsAskedToSignInAndATokenThatIsNotValidIsNamedInTheChallenge() {
+        final @NotNull String project = Projects.approved();
+        given(Api.anonymous()).get("/projects/" + project + "/entries").then().statusCode(401).header("WWW-Authenticate", "Bearer").contentType("application/problem+json");
+        given(Api.anonymous()).header("Authorization", "Bearer not-a-token").get("/projects/" + project + "/entries").then().statusCode(401)
+                .header("WWW-Authenticate", "Bearer error=\"invalid_token\"");
+    }
+
+    @Test(description = "A route value that does not fit is not found before anyone is asked", testName = "7eccadf1-c407-4b25-a99a-541a551310aa", priority = 24)
+    public void aRouteValueThatDoesNotFitIsNotFoundBeforeAnyoneIsAsked() {
+        given(Api.anonymous()).get("/projects/12/entries").then().statusCode(404);
+    }
 }

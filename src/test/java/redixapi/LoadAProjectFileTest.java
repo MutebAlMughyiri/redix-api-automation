@@ -298,4 +298,15 @@ public class LoadAProjectFileTest {
                 new JsonPath(exported).getList("categories"));
         assertEquals(loaded(to, exported).getList("adds"), List.of(), "the second import adds nothing");
     }
+
+    @Test(description = "An actual balance that is not an amount is refused naming its account and nothing is saved", testName = "02b02c3c-d08f-4fc2-9d44-e0ae20f5fbef", priority = 23)
+    public void anActualBalanceThatIsNotAnAmountIsRefusedNamingItsAccountAndNothingIsSaved() {
+        final @NotNull String project = project();
+        final @NotNull JsonPath rows = refused(project, changed("\"actualBalance\": 345.25", "\"actualBalance\": \"ten\""));
+        assertEquals(codes(rows), List.of("reconciliation invalidAmount"));
+        assertEquals(rows.getString("rows[0].value"), "حساب المؤسسة");
+        nothingSaved(project);
+        loaded(project, changed("\"actualBalance\": 345.25", "\"actualBalance\": 10.5"));
+        given(Api.asAdmin()).get("/projects/" + project + "/reconciliations/latest").then().statusCode(200);
+    }
 }
