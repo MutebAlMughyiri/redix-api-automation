@@ -133,6 +133,8 @@ public class AttachASharedFileToARecordedEntryTest {
         final @NotNull String second = file(project);
         attach(Api.asAdmin(), project, entry, second).then().statusCode(200);
         assertEquals(read(project, entry).getList("attachments.attachmentId"), List.of(first, second));
+        assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/entries/pending").then().statusCode(200).extract().path("find { it.id == '" + entry + "' }.attachmentId"),
+                first);
     }
 
     @Test(description = "10g_r9_the entrys page carries every file it holds the oldest first each with its role name type and date", testName = "a4961fea-2be2-48cb-a909-bd95b5c0c8e1", priority = 7)
@@ -208,5 +210,24 @@ public class AttachASharedFileToARecordedEntryTest {
         final @NotNull String entry = purchaseWith(project, Map.of());
         refusedAs(attach(Api.asAdmin(), project, entry, UUID.randomUUID().toString()), 400, "unknownAttachment");
         refusedAs(attach(Api.asAdmin(), project, entry, file(Projects.approved())), 400, "unknownAttachment");
+    }
+
+    @Test(description = "An edit keeps the shared file and a file chosen in the form replaces only its own", testName = "f2f517f3-c4e5-4425-8b55-0ab916fea94a", priority = 14)
+    public void anEditKeepsTheSharedFileAndAFileChosenInTheFormReplacesOnlyItsOwn() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String own = file(project);
+        final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM));
+        body.put("attachmentId", own);
+        final @NotNull String entry = Entries.record(Api.asAdmin(), project, body).then().statusCode(201).extract().path("id");
+        final @NotNull String sharedFile = file(project);
+        attach(Api.asAdmin(), project, entry, sharedFile).then().statusCode(200);
+        body.put("description", "بعد المشاركة");
+        given(Api.asAdmin()).body(body).put("/projects/" + project + "/entries/" + entry).then().statusCode(200);
+        assertEquals(read(project, entry).getList("attachments.attachmentId"), List.of(own, sharedFile));
+        final @NotNull String chosen = file(project);
+        body.put("attachmentId", chosen);
+        given(Api.asAdmin()).body(body).put("/projects/" + project + "/entries/" + entry).then().statusCode(200);
+        final @NotNull List<String> held = read(project, entry).getList("attachments.attachmentId");
+        assertTrue(held.size() == 2 && held.containsAll(List.of(sharedFile, chosen)), held.toString());
     }
 }
