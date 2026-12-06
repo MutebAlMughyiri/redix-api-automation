@@ -17,7 +17,7 @@ import java.util.Map;
 import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
 
-public class UpdateTheActualBalancesTest {
+public class ReconcileAccountBalancesTest {
     /** A new bank account named name in projectId; its id. */
     private static @NotNull String account(final @NotNull String projectId, final @NotNull String name) {
         given(Api.asAdmin()).body(Map.of("name", name, "type", "bank")).post("/projects/" + projectId + "/accounts").then().statusCode(200);

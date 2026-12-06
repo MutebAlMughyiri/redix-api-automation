@@ -55,6 +55,15 @@ public class RecordAVatRefundOrSaleRevenueTest {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/entries/" + entryId).then().statusCode(200).extract().jsonPath();
     }
 
+    /** A sale of amount, sent for approval; its id. */
+    private static @NotNull String sold(final @NotNull Revenue revenue, final int amount) {
+        return record(Api.asAdmin(), revenue.project(), money(revenue.project(), revenue.sale(), revenue.saleTable(), amount, true)).then().statusCode(201).extract().path("id");
+    }
+
+    private static @NotNull JsonPath summary(final @NotNull RequestSpecification as, final @NotNull String projectId) {
+        return given(as).get("/projects/" + projectId + "/summary").then().statusCode(200).extract().jsonPath();
+    }
+
     /** Every table Add entry offers as. */
     private static @NotNull List<String> offered(final @NotNull RequestSpecification as, final @NotNull String projectId) {
         return given(as).get("/projects/" + projectId + "/entry-tables").then().statusCode(200).extract().jsonPath().getList("collectMany { it.items.collectMany { it.tables.id } }");
@@ -150,5 +159,75 @@ public class RecordAVatRefundOrSaleRevenueTest {
         sale.put("paymentMethodId", method);
         record(Api.asAdmin(), revenue.project(), sale).then().statusCode(400).body("code", equalTo("unknownColumn"));
         record(Api.asAdmin(), revenue.project(), money(revenue.project(), revenue.sale(), revenue.saleTable(), 70, true)).then().statusCode(201);
+    }
+
+    @Test(description = "Revenue waits for approval counts once approved and reaches its account", testName = "80023e5e-dd6b-4646-a966-3092ca3719bc", priority = 8)
+    public void revenueWaitsForApprovalCountsOnceApprovedAndReachesItsAccount() {
+        final @NotNull Revenue revenue = revenue();
+        final @NotNull Map<String, Object> body = money(revenue.project(), revenue.sale(), revenue.saleTable(), 70, true);
+        body.put("description", "إيجار");
+        final @NotNull String id = record(Api.asAdmin(), revenue.project(), body).then().statusCode(201).body("status", equalTo("pendingApproval")).extract().path("id");
+        final @NotNull JsonPath waiting = summary(Api.asAdmin(), revenue.project());
+        assertEquals(List.of(waiting.getDouble("revenue"), waiting.getDouble("waiting.revenueAmount")), List.of(0.0, 70.0));
+        final @NotNull JsonPath row = given(Api.asAdmin()).get("/projects/" + revenue.project() + "/entries").then().statusCode(200).extract().jsonPath()
+                .setRootPath("find { it.id == '" + id + "' }");
+        assertEquals(List.of(row.getString("kind"), row.getString("status"), row.getString("description")), List.of("revenue", "pendingApproval", "إيجار"));
+        Entries.approve(revenue.project(), id);
+        final @NotNull JsonPath approved = summary(Api.asAdmin(), revenue.project());
+        assertEquals(List.of(approved.getDouble("revenue"), approved.getDouble("surplus")), List.of(70.0, 70.0));
+        assertEquals(given(Api.asAdmin()).get("/projects/" + revenue.project() + "/accounts").then().statusCode(200).extract().jsonPath()
+                .getDouble("find { it.id == '" + body.get("accountId") + "' }.balance"), 70.0);
+    }
+
+    @Test(description = "An item of a disabled category takes no revenue", testName = "8b43bb5e-2aea-4763-9902-ba2839cf125d", priority = 9)
+    public void anItemOfADisabledCategoryTakesNoRevenue() {
+        final @NotNull Revenue revenue = revenue();
+        sold(revenue, 70);
+        given(Api.asAdmin()).post("/projects/" + revenue.project() + "/categories/" + Structure.categoryId(revenue.project(), "فلوس البيع المودعة بالحساب") + "/disable").then()
+                .statusCode(200);
+        record(Api.asAdmin(), revenue.project(), money(revenue.project(), revenue.sale(), revenue.saleTable(), 70, true)).then().statusCode(400).body("code", equalTo("unknownTable"));
+    }
+
+    @Test(description = "The summary keeps revenue categories apart and they add up to the revenue for every reader", testName = "c5d3508b-098e-4fd5-bcc1-62cdfcf6c092", priority = 10)
+    public void theSummaryKeepsRevenueCategoriesApartAndTheyAddUpToTheRevenueForEveryReader() {
+        final @NotNull Revenue revenue = revenue();
+        final @NotNull String moved = record(Api.asAdmin(), revenue.project(), money(revenue.project(), revenue.capital(), revenue.partner(), 500, true)).then().statusCode(201)
+                .extract().path("id");
+        Entries.approve(revenue.project(), moved);
+        Entries.approve(revenue.project(), sold(revenue, 70));
+        final @NotNull JsonPath summary = summary(People.in(revenue.project(), "seeReports").asked(), revenue.project());
+        assertEquals(summary.getDouble("revenue"), 570.0);
+        assertEquals(summary.getList("revenueCategories.total", Float.class).stream().mapToDouble(Float::doubleValue).sum(), 570.0);
+        assertEquals(summary.getString("revenueCategories[-1].name"), Structure.CAPITAL);
+        final @NotNull List<String> expenses = summary.getList("categories.id");
+        assertFalse(summary.getList("revenueCategories.id").stream().anyMatch(expenses::contains), summary.prettify());
+    }
+
+    @Test(description = "A waiting revenue entry is deleted", testName = "ec534746-cc3e-48d2-bc8d-99146e38dfcc", priority = 11)
+    public void aWaitingRevenueEntryIsDeleted() {
+        final @NotNull Revenue revenue = revenue();
+        final @NotNull String sale = sold(revenue, 70);
+        final @NotNull String movement = record(Api.asAdmin(), revenue.project(), money(revenue.project(), revenue.capital(), revenue.partner(), 500, true)).then().statusCode(201)
+                .extract().path("id");
+        for (final @NotNull String id : List.of(sale, movement)) {
+            given(Api.asAdmin()).delete("/projects/" + revenue.project() + "/entries/" + id).then().statusCode(200);
+        }
+        assertEquals(given(Api.asAdmin()).get("/projects/" + revenue.project() + "/entries").then().statusCode(200).extract().jsonPath().getList("$"), List.of());
+    }
+
+    @Test(description = "Removing an approved sale takes it out of the revenue", testName = "0e8eebaa-8d08-4811-8909-ebbdd153c0d4", priority = 12)
+    public void removingAnApprovedSaleTakesItOutOfTheRevenue() {
+        final @NotNull Revenue revenue = revenue();
+        final @NotNull String sale = sold(revenue, 1150);
+        Entries.approve(revenue.project(), sale);
+        given(People.in(revenue.project(), "removeApprovedEntries").asked()).delete("/projects/" + revenue.project() + "/entries/" + sale).then().statusCode(200);
+        assertEquals(summary(Api.asAdmin(), revenue.project()).getDouble("revenue"), 0.0);
+    }
+
+    @Test(description = "The revenue list and the sales invoice are gone", testName = "50ca1c04-b5c4-4dcc-bbd8-fd1b45f3336b", priority = 13)
+    public void theRevenueListAndTheSalesInvoiceAreGone() {
+        final @NotNull String project = Projects.approved();
+        given(Api.asAdmin()).get("/projects/" + project + "/revenue").then().statusCode(404);
+        given(Api.asAdmin()).body(Map.of("buyerName", "أحمد")).post("/projects/" + project + "/sales-invoices").then().statusCode(404);
     }
 }
