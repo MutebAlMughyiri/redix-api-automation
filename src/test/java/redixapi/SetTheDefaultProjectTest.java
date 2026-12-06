@@ -15,7 +15,6 @@ import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Words;
 
-import java.util.List;
 import java.util.Map;
 
 import static io.restassured.RestAssured.given;

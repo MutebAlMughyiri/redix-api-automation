@@ -24,7 +24,6 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
-import static org.testng.Assert.assertTrue;
 
 public class EditOrDeleteAnUnapprovedEntryTest {
     /** Someone of the field: records, deletes their own entries, adds suppliers, attaches files and charges any account. */

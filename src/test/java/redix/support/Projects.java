@@ -30,7 +30,7 @@ public final class Projects {
 
     /** A project the admin made and approved, with one unit, the tables of projectfiles/tables.json and PAYMENT_METHODS; the admin manages it. */
     public static @NotNull String approved() {
-        return approvedFrom(LocalDate.now());
+        return approvedFrom(today());
     }
 
     /** A project as approved() makes it, whose first day is first: its money may be dated from that day to its today (BR-12). */
@@ -43,7 +43,7 @@ public final class Projects {
 
     /** A project the admin made and approved, holding what a new project does: the five fixed columns and no item (redix-api #193 R34, #196 R7). */
     public static @NotNull String started() {
-        return startedFrom(LocalDate.now());
+        return startedFrom(today());
     }
 
     private static @NotNull String startedFrom(final @NotNull LocalDate first) {
@@ -88,7 +88,7 @@ public final class Projects {
 
     /** A project as someone starts it, named name with units, its start today. */
     public static @NotNull Start.StartBuilder start(final @NotNull String name, final @NotNull List<String> units) {
-        return Start.builder().name(name).startDate(LocalDate.now().toString()).units(units).description("");
+        return Start.builder().name(name).startDate(today().toString()).units(units).description("");
     }
 
     /** Starts a project as asked, whatever the API answers. */

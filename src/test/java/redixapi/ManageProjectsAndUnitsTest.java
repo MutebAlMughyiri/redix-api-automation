@@ -16,8 +16,6 @@ import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Projects.Registered;
 
-import java.time.LocalDate;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;

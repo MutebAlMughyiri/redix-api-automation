@@ -13,7 +13,6 @@ import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Projects.Registered;
 
-import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -53,7 +52,7 @@ public class RegisterAProjectAndApproveItTest {
     @Test(description = "Someone signed in registers with their own login", testName = "003fa9c0-4104-4571-9144-101184ce3a0d", priority = 3)
     public void someoneSignedInRegistersWithTheirOwnLogin() {
         final @NotNull Person person = People.in(Projects.approved());
-        final @NotNull String project = given(person.asked()).body(Map.of("name", uniqueName(), "startDate", LocalDate.now().toString(), "units", List.of("A1")))
+        final @NotNull String project = given(person.asked()).body(Map.of("name", uniqueName(), "startDate", Projects.today().toString(), "units", List.of("A1")))
                 .post("/projects").then().statusCode(201).extract().path("id");
         given(Api.asAdmin()).post("/projects/" + project + "/approve").then().statusCode(200);
         assertTrue(listedTo(person.token(), project).getList("permissions").contains("manageProject"));
