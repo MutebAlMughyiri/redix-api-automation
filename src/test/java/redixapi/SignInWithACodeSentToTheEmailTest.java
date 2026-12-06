@@ -122,7 +122,7 @@ public class SignInWithACodeSentToTheEmailTest {
 
     @Test(description = "An access token works for15 minutes by the servers clock", testName = "780bb397-efc3-4fea-b324-89e44150c9f9", priority = 3, enabled = false)
     public void anAccessTokenWorksFor15MinutesByTheServersClock() {
-        throw new AssertionError("needs the server's clock moved 15 minutes; Go's TestReplayDotNetsAnswers proves it");
+        throw new AssertionError("needs the server's clock moved 15 minutes; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "A session says when its access token expires at sign in and at each renewal", testName = "90322d93-99a3-488b-ba44-052a2f419538", priority = 4)
@@ -157,7 +157,7 @@ public class SignInWithACodeSentToTheEmailTest {
 
     @Test(description = "A migration that stops before the users table seeds nothing and succeeds_as a rollback does", testName = "e7e11692-91a6-4f9d-ab00-a5d81e83a13a", priority = 8, enabled = false)
     public void aMigrationThatStopsBeforeTheUsersTableSeedsNothingAndSucceedsAsARollbackDoes() {
-        throw new AssertionError("about the database's migrations, inside the server; Go's internal/auth tests prove it");
+        throw new AssertionError("about the database's migrations, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "A sign in is in the history with the user and the time", testName = "484ac12d-59e9-48da-8d0d-645c515d9df5", priority = 9)
@@ -204,7 +204,7 @@ public class SignInWithACodeSentToTheEmailTest {
 
     @Test(description = "A code works within15 minutes and not after", testName = "1e5be367-2ba0-4374-9c54-9199de729a75", priority = 14, enabled = false)
     public void aCodeWorksWithin15MinutesAndNotAfter() {
-        throw new AssertionError("needs the server's clock moved 15 minutes; Go's TestR190_R6_B6_ACodeHasFiveTriesAndFifteenMinutes proves it");
+        throw new AssertionError("needs the server's clock moved 15 minutes; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "Five wrong codes end it so the right one is refused after them but not with a try left", testName = "ce1491b0-bc39-48fc-86a7-744dfb15cf4f", priority = 15)
@@ -236,22 +236,22 @@ public class SignInWithACodeSentToTheEmailTest {
 
     @Test(description = "Asking again within a minute or past an emails hours and days codes is refused", testName = "794e0c6d-1f91-4fd0-a212-e132db223799", priority = 17, enabled = false)
     public void askingAgainWithinAMinuteOrPastAnEmailsHoursAndDaysCodesIsRefused() {
-        throw new AssertionError("needs a server with its rations as they are outside Dev, which lifts them so that the tests' sign-ins never meet them; Go's TestR190_B1_OneLiveCodeAndAMinuteBetweenTwo proves it");
+        throw new AssertionError("needs a server with its rations as they are outside Dev, which lifts them so that the tests' sign-ins never meet them; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "A caller asks for five codes an hour", testName = "9e13a0b4-0b79-4a8d-a650-d928d02d4fc5", priority = 18, enabled = false)
     public void aCallerAsksForFiveCodesAnHour() {
-        throw new AssertionError("needs a server with its rations as they are outside Dev, which lifts them so that the tests' sign-ins never meet them; Go's TestR190_B3_ACallerAsksForFiveCodesAnHour proves it");
+        throw new AssertionError("needs a server with its rations as they are outside Dev, which lifts them so that the tests' sign-ins never meet them; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "A device that asks with six logins in an hour is blocked for an hour", testName = "97997a5c-c7a6-4897-bce9-e867fe937c86", priority = 19, enabled = false)
     public void aDeviceThatAsksWithSixLoginsInAnHourIsBlockedForAnHour() {
-        throw new AssertionError("needs a server with its rations as they are outside Dev, which lifts them so that the tests' sign-ins never meet them; Go's TestR190_B7_ADeviceThatAsksWithSixLoginsIsBlockedForAnHour proves it");
+        throw new AssertionError("needs a server with its rations as they are outside Dev, which lifts them so that the tests' sign-ins never meet them; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "Only the codes hash is kept", testName = "291b1a89-f457-4dfc-820d-f3f6bad02d3c", priority = 20, enabled = false)
     public void onlyTheCodesHashIsKept() {
-        throw new AssertionError("about what the database keeps, inside the server; Go's internal/auth tests prove it");
+        throw new AssertionError("about what the database keeps, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "The email is in the language the phone asked in and arabic for any other", testName = "0b5c8555-1bd3-4561-9c89-a62661058d1d", priority = 21)
@@ -326,12 +326,12 @@ public class SignInWithACodeSentToTheEmailTest {
 
     @Test(description = "A Google account signs in the account holding its verified email", testName = "89345b41-c05f-4d6c-a3b7-a2b88a5cd14c", priority = 29, enabled = false)
     public void aGoogleAccountSignsInTheAccountHoldingItsVerifiedEmail() {
-        throw new AssertionError("needs a real Google account on Google's own page; Go's internal/auth tests prove it against a fake Google (TestR188_R1_AGoogleAccountSignsInTheAccountHoldingItsEmail)");
+        throw new AssertionError("needs a real Google account on Google's own page; no test proves it since redix-api's Go tests, which faked Google, were removed");
     }
 
     @Test(description = "A hand-off code opens once and only with the verifier the app began with", testName = "6c5a417d-8e5f-4e14-adb7-db70f6b67cb1", priority = 30, enabled = false)
     public void aHandOffCodeOpensOnceAndOnlyWithTheVerifierTheAppBeganWith() {
-        throw new AssertionError("needs a real Google account on Google's own page; Go's internal/auth tests prove it against a fake Google (TestR188_R8_TheHandOffCodeOpensOnceAndOnlyForTheAppThatBegan)");
+        throw new AssertionError("needs a real Google account on Google's own page; no test proves it since redix-api's Go tests, which faked Google, were removed");
     }
 
     @Test(description = "A code serves once even when requests carry it at the same moment", testName = "95206271-4669-40de-9d69-f8fd4ae82e55", priority = 31)
@@ -429,6 +429,6 @@ public class SignInWithACodeSentToTheEmailTest {
 
     @Test(description = "An email Google proved that no account holds makes its account", testName = "e74ecb12-1a64-4df9-9dc2-c7338ad795ac", priority = 40, enabled = false)
     public void anEmailGoogleProvedThatNoAccountHoldsMakesItsAccount() {
-        throw new AssertionError("needs a real Google account on Google's own page; Go's TestR190_R20_AnEmailGoogleProvedMakesItsAccount proves it against a fake Google");
+        throw new AssertionError("needs a real Google account on Google's own page; no test proves it since redix-api's Go tests, which faked Google, were removed");
     }
 }

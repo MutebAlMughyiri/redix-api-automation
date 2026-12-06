@@ -153,12 +153,12 @@ public class RecordAPurchaseExpenseTest {
 
     @Test(description = "Description for every entry_a product and its notes become one description and the columns take the workbooks words", testName = "12308480-a6d3-4dc4-8497-aa701fd63ad2", priority = 7, enabled = false)
     public void descriptionForEveryEntryAProductAndItsNotesBecomeOneDescriptionAndTheColumnsTakeTheWorkbooksWords() {
-        throw new AssertionError("about the migration that joined a purchase's product and notes into its description, inside the server; Go's internal/db tests prove it");
+        throw new AssertionError("about the migration that joined a purchase's product and notes into its description, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "Column values on the entry_every value the product the price and the quantity move to the entry unchanged and the supplier is optional", testName = "fa9cc27b-adf9-4e0d-9337-6a351f4522a8", priority = 8, enabled = false)
     public void columnValuesOnTheEntryEveryValueTheProductThePriceAndTheQuantityMoveToTheEntryUnchangedAndTheSupplierIsOptional() {
-        throw new AssertionError("about the migration that moved every value onto the entry, inside the server; Go's internal/db tests prove it");
+        throw new AssertionError("about the migration that moved every value onto the entry, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "The purchases supplier is optional so one with none is sent and holds no supplier row", testName = "f8095045-8df8-407c-8cf9-3f35348f7b48", priority = 9)
@@ -179,11 +179,6 @@ public class RecordAPurchaseExpenseTest {
         final @NotNull String id = record(project, body).then().statusCode(201).extract().path("id");
         assertEquals(read(project, id).getString("entry.supplierId"), supplier);
         given(Api.asAdmin()).get("/projects/" + project + "/entries").then().body("find { it.id == '" + id + "' }.supplierName", equalTo("Cement Co"));
-    }
-
-    @Test(description = "A purchase with no supplier is on the VAT statement with no party and no VAT number", testName = "cf4d1bac-5159-4cc3-b466-b115d7185ebd", priority = 11, enabled = false)
-    public void aPurchaseWithNoSupplierIsOnTheVatStatementWithNoPartyAndNoVatNumber() {
-        throw new AssertionError("read from the VAT statement's workbook, which no JSON route answers; Go's internal/reports tests read it cell by cell");
     }
 
     @Test(description = "A supplier not in the register is refused", testName = "1a66df66-e9a4-41be-8153-6b78c8d18317", priority = 12)

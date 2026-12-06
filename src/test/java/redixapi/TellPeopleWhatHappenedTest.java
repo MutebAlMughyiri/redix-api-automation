@@ -152,26 +152,26 @@ public class TellPeopleWhatHappenedTest {
 
     @Test(description = "A notification about an entry names it in a row of its own and one about the project has none", testName = "b960d471-d697-46f7-ab9c-cb195349f891", priority = 12, enabled = false)
     public void aNotificationAboutAnEntryNamesItInARowOfItsOwnAndOneAboutTheProjectHasNone() {
-        throw new AssertionError("about the row that keeps a notification's entry, inside the server; Go's internal/notifications tests prove it");
+        throw new AssertionError("about the row that keeps a notification's entry, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "The database refuses a notification naming an entry that is not", testName = "ea4345ee-e5ea-43b4-907e-d3cee67a51a7", priority = 13, enabled = false)
     public void theDatabaseRefusesANotificationNamingAnEntryThatIsNot() {
-        throw new AssertionError("about the table's foreign key, inside the server; Go's internal/db tests prove it");
+        throw new AssertionError("about the table's foreign key, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "The database keeps a notification naming its project", testName = "e30d3943-182e-475e-9a4d-b9df110faaca", priority = 14, enabled = false)
     public void theDatabaseKeepsANotificationNamingItsProject() {
-        throw new AssertionError("about the table's foreign key, inside the server; Go's internal/db tests prove it");
+        throw new AssertionError("about the table's foreign key, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "The database refuses a notification naming no project", testName = "53a87daf-0f7c-4aaf-8655-2a149e254bb4", priority = 15, enabled = false)
     public void theDatabaseRefusesANotificationNamingNoProject() {
-        throw new AssertionError("about the table's foreign key, inside the server; Go's internal/db tests prove it");
+        throw new AssertionError("about the table's foreign key, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "Notification project key_every notification keeps its project which the database now names", testName = "14b5911f-8eb5-4a4c-9725-95063c7119be", priority = 16, enabled = false)
     public void notificationProjectKeyEveryNotificationKeepsItsProjectWhichTheDatabaseNowNames() {
-        throw new AssertionError("about the migration that gave every notification its project's key, inside the server; Go's internal/db tests prove it");
+        throw new AssertionError("about the migration that gave every notification its project's key, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 }

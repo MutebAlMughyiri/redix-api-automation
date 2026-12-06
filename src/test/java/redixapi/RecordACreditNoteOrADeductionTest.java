@@ -89,7 +89,7 @@ public class RecordACreditNoteOrADeductionTest {
 
     @Test(description = "Entry type and movement type lists_every entry keeps its figure and takes the choice its sign says", testName = "4305b125-739e-4a78-8c73-38dde8268c4b", priority = 5, enabled = false)
     public void entryTypeAndMovementTypeListsEveryEntryKeepsItsFigureAndTakesTheChoiceItsSignSays() {
-        throw new AssertionError("about the migration that gave every purchase kept before the list its choice, inside the server; Go's internal/db tests prove it");
+        throw new AssertionError("about the migration that gave every purchase kept before the list its choice, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "A credit note needs no bill and is not held to what any bill counted", testName = "798efda8-f756-4e89-b019-16dbfe70846e", priority = 6)

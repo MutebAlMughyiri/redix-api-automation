@@ -233,7 +233,7 @@ public class ManageSuppliersTest {
 
     @Test(description = "The migration marks the row the approval named in a project approved before it", testName = "6efbc552-fe07-4ae0-b725-9d2feccd75ea", priority = 23, enabled = false)
     public void theMigrationMarksTheRowTheApprovalNamedInAProjectApprovedBeforeIt() {
-        throw new AssertionError("about the migration that set the flag on projects approved before it, inside the server; Go's internal/db tests prove it");
+        throw new AssertionError("about the migration that set the flag on projects approved before it, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "Everyone with access reads the register", testName = "f4c6e7bb-dfa6-4e94-97d6-016e954f887b", priority = 25)

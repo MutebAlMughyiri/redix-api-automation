@@ -90,7 +90,7 @@ public class SearchSuppliersTest {
 
     @Test(description = "The migration fills the normalized name of suppliers saved before it", testName = "94ca8f76-4743-4a8e-bab1-1c6b6a60f99d", priority = 7, enabled = false)
     public void theMigrationFillsTheNormalizedNameOfSuppliersSavedBeforeIt() {
-        throw new AssertionError("about the migration that filled the searched name of rows saved before it, inside the server; Go's internal/db tests prove it");
+        throw new AssertionError("about the migration that filled the searched name of rows saved before it, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "Part of the VAT number finds the supplier", testName = "82465864-e274-4b4f-808e-3b02066b9e29", priority = 8)

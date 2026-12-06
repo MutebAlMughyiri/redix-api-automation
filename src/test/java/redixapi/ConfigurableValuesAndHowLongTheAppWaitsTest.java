@@ -30,7 +30,7 @@ public class ConfigurableValuesAndHowLongTheAppWaitsTest {
 
     @Test(description = "A value changed in the database is read at the next request", testName = "7533125c-88bf-4a40-8891-dbe81a5e3bbd", priority = 2, enabled = false)
     public void aValueChangedInTheDatabaseIsReadAtTheNextRequest() {
-        throw new AssertionError("no route changes a configured value, which is kept in the database; Go's internal/config tests prove it");
+        throw new AssertionError("no route changes a configured value, which is kept in the database; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "The app reads the fixed limits the checks hold to and the public settings alone", testName = "4898144e-f5f2-4344-a5ff-7473c4c3cb51", priority = 3)

@@ -296,7 +296,7 @@ public class SubmitAnEntryForApprovalTest {
 
     @Test(description = "Entry numbers_every entry is numbered in its project by its date then when it was made and every figure stays", testName = "11b9f541-164e-4ad7-92fa-acede0e327c3", priority = 25, enabled = false)
     public void entryNumbersEveryEntryIsNumberedInItsProjectByItsDateThenWhenItWasMadeAndEveryFigureStays() {
-        throw new AssertionError("about the migration that numbered the entries that existed before, inside the server; Go's internal/db tests prove it");
+        throw new AssertionError("about the migration that numbered the entries that existed before, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "Reading a draft answers what its kind has and empty for the rest", testName = "a453c652-bc46-4a55-ba1d-72eac58ed696", priority = 26)

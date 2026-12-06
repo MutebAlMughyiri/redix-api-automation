@@ -227,7 +227,7 @@ public class PermissionsTest {
 
     @Test(description = "Report permissions_whoever reads a project sees its reports and whoever moved money or saw all capital generates them", testName = "1db9de15-b1c9-4275-9842-b1b5586e2a73", priority = 22, enabled = false)
     public void reportPermissionsWhoeverReadsAProjectSeesItsReportsAndWhoeverMovedMoneyOrSawAllCapitalGeneratesThem() {
-        throw new AssertionError("about the migration that ticked them on the rows it found, inside the server; Go's internal/db tests prove it");
+        throw new AssertionError("about the migration that ticked them on the rows it found, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "No token is asked to sign in and a token that is not valid is named in the challenge", testName = "94bc1d36-d3c2-4e80-a1b6-9e5363fa0cb1", priority = 23)

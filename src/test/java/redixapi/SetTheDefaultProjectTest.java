@@ -133,12 +133,12 @@ public class SetTheDefaultProjectTest {
 
     @Test(description = "The database refuses a second default project for one user by its key", testName = "586d8d1b-8b52-4e31-aae8-053dd2f5c102", priority = 9, enabled = false)
     public void theDatabaseRefusesASecondDefaultProjectForOneUserByItsKey() {
-        throw new AssertionError("about the table's key, inside the server; Go's internal/projects tests prove it");
+        throw new AssertionError("about the table's key, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "User default projects keyed by user_every default stays keyed by its user and its own ID goes", testName = "dcf8aea4-c451-4e82-8e9c-16522ae5cd2c", priority = 10, enabled = false)
     public void userDefaultProjectsKeyedByUserEveryDefaultStaysKeyedByItsUserAndItsOwnIdGoes() {
-        throw new AssertionError("about the migration that keyed the table by its user, inside the server; Go's internal/db tests prove it");
+        throw new AssertionError("about the migration that keyed the table by its user, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
     @Test(description = "Removing the default leaves none so sign in shows the list", testName = "bb3178b3-fb79-4caa-b09c-ef1886ad7d4e", priority = 11)
