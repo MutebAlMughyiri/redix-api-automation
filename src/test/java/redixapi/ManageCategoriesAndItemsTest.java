@@ -16,7 +16,6 @@ import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
-import redix.support.Suppliers;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -67,9 +66,9 @@ public class ManageCategoriesAndItemsTest {
         return "/projects/" + projectId + "/items/" + itemId + "/tables";
     }
 
-    /** A contract of 5,000 of a new supplier as the sheet's form types it, its table ticked «عقد». */
+    /** A contract of 5,000 named Contractor Co as the sheet's form types it, its table ticked «عقد». */
     private static @NotNull Map<String, Object> contractTable(final @NotNull String projectId) {
-        return Map.of("name", "", "columns", Structure.ticks(projectId, Structure.CONTRACT_COLUMNS), "isContract", true, "supplierId", Suppliers.add(projectId, "Contractor Co"), "value", 5000);
+        return Map.of("name", "Contractor Co", "columns", Structure.ticks(projectId, Structure.CONTRACT_COLUMNS), "isContract", true, "value", 5000);
     }
 
     private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {

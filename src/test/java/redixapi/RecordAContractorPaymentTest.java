@@ -113,8 +113,8 @@ public class RecordAContractorPaymentTest {
         assertTrue(contractOf(project, contract).getBoolean("isOverrun"));
     }
 
-    @Test(description = "An open value contract adds up with no remaining and no alert", testName = "066600e8-84c7-4566-85cf-d318465fbafc", priority = 4)
-    public void anOpenValueContractAddsUpWithNoRemainingAndNoAlert() {
+    @Test(description = "A contract with no value adds up with no remaining and no alert", testName = "066600e8-84c7-4566-85cf-d318465fbafc", priority = 4)
+    public void aContractWithNoValueAddsUpWithNoRemainingAndNoAlert() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 0);
         approved(project, Entries.paymentOf(project, item(project), contract, 30000));

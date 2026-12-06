@@ -16,7 +16,6 @@ import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
-import redix.support.Suppliers;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,6 +27,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNull;
 import static org.testng.Assert.assertTrue;
 
 public class ManageContractsTest {
@@ -35,10 +35,18 @@ public class ManageContractsTest {
         return "/projects/" + projectId + "/contracts";
     }
 
-    /** A contract's terms and parties: a value of 10,000 on an item of expenses, with a new contractor. */
+    /** A contract's terms: a new name and a value of 10,000 on an item of expenses (redix-api #197). */
     private static @NotNull Map<String, Object> terms(final @NotNull String projectId) {
-        return new HashMap<>(Map.of("supplierId", Suppliers.add(projectId, "Contractor " + UUID.randomUUID().toString().substring(0, 6)), "itemId",
-                Structure.itemId(projectId, Structure.EMPTY_ITEM), "value", 10000, "isOpenValue", false));
+        return new HashMap<>(Map.of("name", "Contract " + UUID.randomUUID().toString().substring(0, 6), "itemId", Structure.itemId(projectId, Structure.EMPTY_ITEM),
+                "value", 10000));
+    }
+
+    /** body with these terms changed, as an amendment sends a contract's terms whole. */
+    private static @NotNull Map<String, Object> with(final @NotNull Map<String, Object> body, final @NotNull Map<String, Object> changed) {
+        final @NotNull Map<String, Object> amended = new HashMap<>(body);
+        amended.remove("itemId");
+        amended.putAll(changed);
+        return amended;
     }
 
     private static @NotNull Response add(final @NotNull String projectId, final @NotNull Map<String, Object> body) {
@@ -47,7 +55,7 @@ public class ManageContractsTest {
 
     private static @NotNull String added(final @NotNull String projectId, final @NotNull Map<String, Object> body) {
         add(projectId, body).then().statusCode(200);
-        return listed(projectId).getString("find { it.supplierId == '" + body.get("supplierId") + "' }.id");
+        return listed(projectId).getString("find { it.name == '" + body.get("name") + "' }.id");
     }
 
     private static @NotNull Response amend(final @NotNull String projectId, final @NotNull String contractId, final @NotNull Map<String, Object> body) {
@@ -72,14 +80,15 @@ public class ManageContractsTest {
         answer.then().statusCode(status).body("code", equalTo(code));
     }
 
-    @Test(description = "Finance adds a contract with its contractor item and value", testName = "5e7a8583-fd35-42cf-9e66-c4ffe5ccf4a2", priority = 1)
-    public void financeAddsAContractWithItsContractorItemAndValue() {
+    @Test(description = "Finance adds a contract with its name item and value", testName = "5e7a8583-fd35-42cf-9e66-c4ffe5ccf4a2", priority = 1)
+    public void financeAddsAContractWithItsNameItemAndValue() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
         body.putAll(Map.of("unitPrice", 250, "quantity", 40, "notes", "Excavation of the plot"));
         final @NotNull JsonPath contract = one(project, added(project, body));
         assertEquals(contract.getString("itemName"), Structure.EMPTY_ITEM);
-        assertTrue(contract.getString("supplierName").startsWith("Contractor "));
+        assertEquals(contract.getString("name"), body.get("name"));
+        assertNull(contract.getString("supplierId"), "a contract asks no contractor");
         assertEquals(contract.getDouble("value"), 10000.0);
         assertEquals(contract.getDouble("unitPrice"), 250.0);
         assertEquals(contract.getDouble("quantity"), 40.0);
@@ -115,13 +124,11 @@ public class ManageContractsTest {
         assertTrue(one(project, contract).getBoolean("isOverrun"));
     }
 
-    @Test(description = "An open value contract adds up with no remaining and no alert", testName = "7256496b-53c2-4d19-ab06-e4a91e6baa73", priority = 5)
-    public void anOpenValueContractAddsUpWithNoRemainingAndNoAlert() {
+    @Test(description = "A contract with no value adds up with no remaining and no alert", testName = "7256496b-53c2-4d19-ab06-e4a91e6baa73", priority = 5)
+    public void aContractWithNoValueAddsUpWithNoRemainingAndNoAlert() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
-        body.put("isOpenValue", true);
         body.remove("value");
-        body.put("value", 0);
         final @NotNull String contract = added(project, body);
         paid(project, contract, 12000, false);
         final @NotNull JsonPath open = one(project, contract);
@@ -130,18 +137,24 @@ public class ManageContractsTest {
         assertFalse(open.getBoolean("isOverrun"));
     }
 
-    @Test(description = "An open value contract keeps no value", testName = "6d61a6e7-3f1f-4ff6-b452-6b7e2098ce5b", priority = 6)
-    public void anOpenValueContractKeepsNoValue() {
+    @Test(description = "A contract whose value is left empty or 0 has none set", testName = "6d61a6e7-3f1f-4ff6-b452-6b7e2098ce5b", priority = 6)
+    public void aContractWhoseValueIsLeftEmptyOr0HasNoneSet() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Map<String, Object> body = terms(project);
-        body.put("isOpenValue", true);
-        assertEquals(one(project, added(project, body)).getDouble("value"), 0.0);
+        final @NotNull Map<String, Object> empty = terms(project);
+        empty.remove("value");
+        final @NotNull Map<String, Object> zero = terms(project);
+        zero.put("value", 0);
+        for (final @NotNull JsonPath contract : List.of(one(project, added(project, empty)), one(project, added(project, zero)))) {
+            assertEquals(contract.getDouble("value"), 0.0);
+            assertTrue(contract.getBoolean("isOpenValue"));
+        }
+        assertFalse(one(project, added(project, terms(project))).getBoolean("isOpenValue"));
     }
 
-    @Test(description = "A value is above zero with at most two decimals", testName = "40fcafb0-8f76-4830-892a-06d70f9c19db", priority = 7)
-    public void aValueIsAboveZeroWithAtMostTwoDecimals() {
+    @Test(description = "A value typed is not below zero with at most two decimals", testName = "40fcafb0-8f76-4830-892a-06d70f9c19db", priority = 7)
+    public void aValueTypedIsNotBelowZeroWithAtMostTwoDecimals() {
         final @NotNull String project = Projects.approved();
-        for (final Object value : List.of(0, -5, 100.123, "x")) {
+        for (final Object value : List.of(-5, 100.123, "x")) {
             final @NotNull Map<String, Object> body = terms(project);
             body.put("value", value);
             refusedAs(add(project, body), 400, "invalidValue");
@@ -176,15 +189,19 @@ public class ManageContractsTest {
         add(project, body).then().statusCode(200);
     }
 
-    @Test(description = "The contractor is an active supplier of the project", testName = "8c47c896-d598-4bd5-9a55-503642074ef2", priority = 10)
-    public void theContractorIsAnActiveSupplierOfTheProject() {
+    @Test(description = "A contract is named by its table and never as another table of the item", testName = "8c47c896-d598-4bd5-9a55-503642074ef2", priority = 10)
+    public void aContractIsNamedByItsTableAndNeverAsAnotherTableOfTheItem() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Map<String, Object> theirs = terms(project);
-        theirs.put("supplierId", Suppliers.add(Projects.approved(), "Elsewhere Co"));
-        refusedAs(add(project, theirs), 400, "unknownSupplier");
-        final @NotNull Map<String, Object> disabled = terms(project);
-        given(Api.asAdmin()).post("/projects/" + project + "/suppliers/" + disabled.get("supplierId") + "/disable").then().statusCode(200);
-        refusedAs(add(project, disabled), 400, "unknownSupplier");
+        final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
+        final @NotNull Map<String, Object> body = terms(project);
+        body.put("itemId", item);
+        final @NotNull String contract = added(project, body);
+        assertEquals(Structure.tablesOf(project, item).getString("find { it.id == '" + contract + "' }.name"), body.get("name"));
+        refusedAs(add(project, body), 409, "tableNameTaken");
+        body.put("name", "");
+        refusedAs(add(project, body), 409, "tableNameTaken");
+        body.put("name", "n".repeat(101));
+        refusedAs(add(project, body), 400, "invalidName");
     }
 
     @Test(description = "An item of expenses takes contracts and one of revenue takes none", testName = "438b80e1-f487-4311-8f46-9d22f408198b", priority = 11)
@@ -204,23 +221,27 @@ public class ManageContractsTest {
         refusedAs(add(project, terms(project)), 400, "itemNotOffered");
     }
 
-    @Test(description = "An amendment changes the terms and keeps the contractor", testName = "da2dd624-4591-4dc6-86ae-ea36189ce8f6", priority = 13)
-    public void anAmendmentChangesTheTermsAndKeepsTheContractor() {
+    @Test(description = "An amendment changes the terms and the name", testName = "da2dd624-4591-4dc6-86ae-ea36189ce8f6", priority = 13)
+    public void anAmendmentChangesTheTermsAndTheName() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
         final @NotNull String contract = added(project, body);
-        amend(project, contract, Map.of("value", 15000, "isOpenValue", false, "unitPrice", 300, "quantity", 50, "notes", "Amended")).then().statusCode(200);
+        amend(project, contract, Map.of("name", "Fencing", "value", 15000, "unitPrice", 300, "quantity", 50, "notes", "Amended")).then().statusCode(200);
         final @NotNull JsonPath amended = one(project, contract);
         assertEquals(amended.getDouble("value"), 15000.0);
         assertEquals(amended.getString("notes"), "Amended");
-        assertEquals(amended.getString("supplierId"), body.get("supplierId"));
+        assertEquals(amended.getString("name"), "Fencing");
+        assertEquals(amended.getString("itemId"), body.get("itemId"));
     }
 
-    @Test(description = "An amendment can make a contract open value", testName = "657761e0-b894-4fc0-9f6c-9c473f87e621", priority = 14)
-    public void anAmendmentCanMakeAContractOpenValue() {
+    @Test(description = "An amendment with the value left empty leaves the contract with none", testName = "657761e0-b894-4fc0-9f6c-9c473f87e621", priority = 14)
+    public void anAmendmentWithTheValueLeftEmptyLeavesTheContractWithNone() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String contract = added(project, terms(project));
-        amend(project, contract, Map.of("value", 0, "isOpenValue", true)).then().statusCode(200);
+        final @NotNull Map<String, Object> body = terms(project);
+        final @NotNull String contract = added(project, body);
+        final @NotNull Map<String, Object> empty = with(body, Map.of());
+        empty.remove("value");
+        amend(project, contract, empty).then().statusCode(200);
         assertTrue(one(project, contract).getBoolean("isOpenValue"));
         assertEquals(one(project, contract).getDouble("value"), 0.0);
     }
@@ -228,60 +249,63 @@ public class ManageContractsTest {
     @Test(description = "An amendment answers as adding does", testName = "48541e2f-1ef8-468f-bacb-98bf6379ee2e", priority = 15)
     public void anAmendmentAnswersAsAddingDoes() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String contract = added(project, terms(project));
-        refusedAs(amend(project, contract, Map.of("value", -1, "isOpenValue", false)), 400, "invalidValue");
-        refusedAs(amend(project, contract, Map.of("value", 100, "isOpenValue", false, "notes", "n".repeat(1001))), 400, "invalidNotes");
+        final @NotNull Map<String, Object> body = terms(project);
+        final @NotNull String contract = added(project, body);
+        refusedAs(amend(project, contract, with(body, Map.of("value", -1))), 400, "invalidValue");
+        refusedAs(amend(project, contract, with(body, Map.of("notes", "n".repeat(1001)))), 400, "invalidNotes");
+        refusedAs(amend(project, contract, with(body, Map.of("name", "n".repeat(101)))), 400, "invalidName");
         assertEquals(one(project, contract).getDouble("value"), 10000.0);
     }
 
-    @Test(description = "A contract answers its parties and that it has no payments", testName = "c24a6cf5-286b-47f4-a9c4-601dcd33a9c1", priority = 16)
-    public void aContractAnswersItsPartiesAndThatItHasNoPayments() {
+    @Test(description = "A contract answers its name item and that it has no payments", testName = "c24a6cf5-286b-47f4-a9c4-601dcd33a9c1", priority = 16)
+    public void aContractAnswersItsNameItemAndThatItHasNoPayments() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
         final @NotNull JsonPath contract = one(project, added(project, body));
-        assertEquals(contract.getString("supplierId"), body.get("supplierId"));
+        assertEquals(contract.getString("name"), body.get("name"));
         assertEquals(contract.getString("itemId"), body.get("itemId"));
         assertFalse(contract.getBoolean("hasPayments"));
     }
 
-    @Test(description = "A contracts parties change while it has no payments and the history shows them old and new", testName = "9b3bb22f-e0c5-4724-b7ed-36eeea161160", priority = 17)
-    public void aContractsPartiesChangeWhileItHasNoPaymentsAndTheHistoryShowsThemOldAndNew() {
+    @Test(description = "A contracts item changes while it has no payments", testName = "9b3bb22f-e0c5-4724-b7ed-36eeea161160", priority = 17)
+    public void aContractsItemChangesWhileItHasNoPayments() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String contract = added(project, terms(project));
-        final @NotNull String contractor = Suppliers.add(project, "New Contractor");
+        final @NotNull Map<String, Object> body = terms(project);
+        final @NotNull String contract = added(project, body);
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
-        amend(project, contract, Map.of("value", 10000, "isOpenValue", false, "supplierId", contractor, "itemId", item)).then().statusCode(200);
-        assertEquals(one(project, contract).getString("supplierId"), contractor);
+        amend(project, contract, with(body, Map.of("itemId", item))).then().statusCode(200);
         assertEquals(one(project, contract).getString("itemId"), item);
+        assertEquals(Structure.tablesOf(project, item).getString("last().id"), contract);
     }
 
-    @Test(description = "New parties answer as adding does", testName = "9c3a94f9-6f37-4942-b4b0-61001b2c31f5", priority = 18)
-    public void newPartiesAnswerAsAddingDoes() {
+    @Test(description = "A new item answers as adding does", testName = "9c3a94f9-6f37-4942-b4b0-61001b2c31f5", priority = 18)
+    public void aNewItemAnswersAsAddingDoes() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String contract = added(project, terms(project));
-        refusedAs(amend(project, contract, Map.of("value", 10000, "isOpenValue", false, "supplierId", Suppliers.add(Projects.approved(), "Elsewhere Co"))), 400,
-                "unknownSupplier");
-        refusedAs(amend(project, contract, Map.of("value", 10000, "isOpenValue", false, "itemId", Structure.itemId(project, Structure.SALE))), 400, "itemNotOffered");
+        final @NotNull Map<String, Object> body = terms(project);
+        final @NotNull String contract = added(project, body);
+        refusedAs(amend(project, contract, with(body, Map.of("itemId", Structure.itemId(project, Structure.SALE)))), 400, "itemNotOffered");
+        assertEquals(one(project, contract).getString("itemId"), body.get("itemId"));
     }
 
-    @Test(description = "A contract with any payment keeps its parties and changes nothing", testName = "b7fe778b-d7ea-4f35-b985-4d0d293117e0", priority = 19)
-    public void aContractWithAnyPaymentKeepsItsPartiesAndChangesNothing() {
+    @Test(description = "A contract with any payment keeps its item and changes nothing", testName = "b7fe778b-d7ea-4f35-b985-4d0d293117e0", priority = 19)
+    public void aContractWithAnyPaymentKeepsItsItemAndChangesNothing() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
         final @NotNull String contract = added(project, body);
         Entries.payment(project, Structure.itemId(project, Structure.EMPTY_ITEM), contract, 1000, false);
         assertTrue(one(project, contract).getBoolean("hasPayments"));
-        refusedAs(amend(project, contract, Map.of("value", 20000, "isOpenValue", false, "supplierId", Suppliers.add(project, "New Contractor"))), 409, "contractHasPayments");
-        assertEquals(one(project, contract).getString("supplierId"), body.get("supplierId"));
+        refusedAs(amend(project, contract, with(body, Map.of("value", 20000, "itemId", Structure.itemId(project, Structure.OTHER_ITEM)))), 409, "contractHasPayments");
+        assertEquals(one(project, contract).getString("itemId"), body.get("itemId"));
         assertEquals(one(project, contract).getDouble("value"), 10000.0, "a refusal changes nothing");
     }
 
     @Test(description = "A contract with a payment still changes its terms", testName = "cdd8f952-f4f3-47d1-8104-ac270a982c44", priority = 20)
     public void aContractWithAPaymentStillChangesItsTerms() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String contract = added(project, terms(project));
+        final @NotNull Map<String, Object> body = terms(project);
+        final @NotNull String contract = added(project, body);
         paid(project, contract, 1000, false);
-        amend(project, contract, Map.of("value", 20000, "isOpenValue", false)).then().statusCode(200);
+        amend(project, contract, with(body, Map.of("value", 20000))).then().statusCode(200);
         assertEquals(one(project, contract).getDouble("remaining"), 19000.0);
     }
 
@@ -323,7 +347,7 @@ public class ManageContractsTest {
         final @NotNull Person reader = People.in(project, "recordEntries");
         given(reader.asked()).get(contracts(project)).then().statusCode(200).body("size()", equalTo(1));
         given(reader.asked()).body(terms(project)).post(contracts(project)).then().statusCode(403);
-        given(reader.asked()).body(Map.of("value", 1, "isOpenValue", false)).put(contracts(project) + "/" + contract).then().statusCode(403);
+        given(reader.asked()).body(Map.of("value", 1)).put(contracts(project) + "/" + contract).then().statusCode(403);
         given(People.in(project, "manageSettings").asked()).body(terms(project)).post(contracts(project)).then().statusCode(200);
     }
 
@@ -333,7 +357,7 @@ public class ManageContractsTest {
         final @NotNull String other = Projects.approved();
         final @NotNull String theirs = added(other, terms(other));
         assertEquals(listed(project).getList("$"), List.of());
-        amend(project, theirs, Map.of("value", 1, "isOpenValue", false)).then().statusCode(404);
+        amend(project, theirs, Map.of("value", 1)).then().statusCode(404);
         given(Api.asAdmin()).post(contracts(project) + "/" + theirs + "/disable").then().statusCode(404);
     }
 
@@ -344,7 +368,7 @@ public class ManageContractsTest {
         final @NotNull Map<String, Object> another = terms(project);
         given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
         refusedAs(add(project, another), 409, "projectFinished");
-        refusedAs(amend(project, contract, Map.of("value", 1, "isOpenValue", false)), 409, "projectFinished");
+        refusedAs(amend(project, contract, Map.of("value", 1)), 409, "projectFinished");
         refusedAs(given(Api.asAdmin()).post(contracts(project) + "/" + contract + "/disable"), 409, "projectFinished");
         assertEquals(listed(project).getList("id"), List.of(contract));
     }
@@ -372,7 +396,6 @@ public class ManageContractsTest {
         given(Api.asAdmin()).post(contracts(project) + "/" + contract + "/disable").then().statusCode(200);
         assertEquals(one(project, contract).getString("standingWordKey"), "contracts.disabled");
         final @NotNull Map<String, Object> open = terms(project);
-        open.put("isOpenValue", true);
         open.put("value", 0);
         assertEquals(one(project, added(project, open)).getString("standingWordKey"), "contracts.openValue");
     }
@@ -388,9 +411,9 @@ public class ManageContractsTest {
         body.put("attachmentIds", files.subList(0, 1));
         final @NotNull String contract = added(project, body);
         assertEquals(one(project, contract).getList("documents").size(), 1);
-        refusedAs(amend(project, contract, Map.of("value", 10000, "isOpenValue", false, "attachmentIds", List.of(UUID.randomUUID().toString()))), 400, "unknownAttachment");
+        refusedAs(amend(project, contract, with(body, Map.of("attachmentIds", List.of(UUID.randomUUID().toString())))), 400, "unknownAttachment");
         final @NotNull String other = Structure.itemId(project, Structure.ITEM);
-        amend(project, contract, Map.of("value", 10000, "isOpenValue", false, "attachmentIds", files, "itemId", other)).then().statusCode(200);
+        amend(project, contract, with(body, Map.of("attachmentIds", files, "itemId", other))).then().statusCode(200);
         final @NotNull JsonPath amended = one(project, contract);
         assertEquals(List.of(amended.getList("documents").size(), amended.getString("itemId")), List.of(2, other));
     }

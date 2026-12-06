@@ -114,7 +114,7 @@ public class LoadAProjectFileTest {
         assertEquals(answer.getInt("entries"), 8);
         assertEquals(answer.getInt("tables"), 6);
         assertEquals(answer.getInt("report"), 7);
-        assertTrue(answer.getList("adds.collect { it.part + ' ' + it.count }").containsAll(List.of("categories 3", "items 4", "tables 6", "columns 7", "choices 2", "suppliers 2")),
+        assertTrue(answer.getList("adds.collect { it.part + ' ' + it.count }").containsAll(List.of("categories 3", "items 4", "tables 6", "columns 7", "choices 2", "suppliers 1")),
                 answer.prettify());
     }
 
@@ -157,7 +157,9 @@ public class LoadAProjectFileTest {
         assertEquals(structure.getList("find { it.name == 'فئة الاختبار' }.items.name"), List.of("بند الاختبار"));
         assertEquals(Structure.tablesOf(project, Structure.itemId(project, "بلاط")).getList("name"), List.of("بلاط", "مواد الاختبار", "دفعات مقاول الاختبار"));
         assertEquals(Structure.tablesOf(project, Structure.itemId(project, Structure.CAPITAL)).getList("name"), List.of("شريك الاختبار"));
-        assertTrue(given(Api.asAdmin()).get("/projects/" + project + "/suppliers").then().extract().jsonPath().getList("name").containsAll(List.of("شركة النخيل", "مورد الاختبار")));
+        final @NotNull List<String> suppliers = given(Api.asAdmin()).get("/projects/" + project + "/suppliers").then().extract().jsonPath().getList("name");
+        assertTrue(suppliers.containsAll(List.of("شركة النخيل", "مورد الاختبار")));
+        assertFalse(suppliers.contains("دفعات مقاول الاختبار"), "a contract adds no supplier (redix-api #197 R7)");
         assertTrue(given(Api.asAdmin()).get("/projects/" + project + "/payment-methods").then().extract().jsonPath().getList("name").contains("طريقة الاختبار"));
         final @NotNull JsonPath listed = entries(project);
         assertEquals(listed.getList("status").stream().distinct().toList(), List.of("approved"));

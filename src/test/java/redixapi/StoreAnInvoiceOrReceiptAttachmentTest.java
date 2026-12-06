@@ -14,7 +14,6 @@ import redix.support.History;
 import redix.support.People;
 import redix.support.Projects;
 import redix.support.Structure;
-import redix.support.Suppliers;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -56,8 +55,8 @@ public class StoreAnInvoiceOrReceiptAttachmentTest {
     }
 
     private static @NotNull Map<String, Object> contract(final @NotNull String projectId, final @NotNull List<String> attachmentIds) {
-        return new HashMap<>(Map.of("supplierId", Suppliers.add(projectId, "Contractor " + System.nanoTime()), "itemId", Structure.itemId(projectId, Structure.EMPTY_ITEM),
-                "value", 10000, "isOpenValue", false, "attachmentIds", attachmentIds));
+        return new HashMap<>(Map.of("name", "Contract " + System.nanoTime(), "itemId", Structure.itemId(projectId, Structure.EMPTY_ITEM), "value", 10000, "attachmentIds",
+                attachmentIds));
     }
 
     private static @NotNull JsonPath contracts(final @NotNull String projectId) {
@@ -192,7 +191,7 @@ public class StoreAnInvoiceOrReceiptAttachmentTest {
         given(Api.asAdmin()).body(contract(project, List.of(first))).post("/projects/" + project + "/contracts").then().statusCode(200);
         final @NotNull String contract = contracts(project).getString("[0].id");
         final @NotNull String second = kept(project, Files.png(1024));
-        given(Api.asAdmin()).body(Map.of("value", 10000, "isOpenValue", false, "attachmentIds", List.of(second))).put("/projects/" + project + "/contracts/" + contract)
+        given(Api.asAdmin()).body(Map.of("name", contracts(project).getString("[0].name"), "value", 10000, "attachmentIds", List.of(second))).put("/projects/" + project + "/contracts/" + contract)
                 .then().statusCode(200);
         assertTrue(contracts(project).getList("[0].documents.id").containsAll(List.of(first, second)));
     }

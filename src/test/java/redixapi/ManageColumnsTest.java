@@ -14,7 +14,6 @@ import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
-import redix.support.Suppliers;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -465,11 +464,10 @@ public class ManageColumnsTest {
         final @NotNull String stage = Structure.newColumn(project, "Stage", "text");
         final @NotNull List<Map<String, Object>> ticked = new ArrayList<>(Structure.ticks(project, Structure.CONTRACT_COLUMNS));
         ticked.add(Map.of("columnId", stage, "isRequired", false));
-        Structure.addItem(Api.asAdmin(), project, "", "Guarding", "expenses", List.of(Map.of("name", "", "columns", ticked, "isContract", true, "supplierId",
-                Suppliers.add(project, "Guard Co"), "value", 5000))).then().statusCode(201);
+        Structure.addItem(Api.asAdmin(), project, "", "Guarding", "expenses", List.of(Map.of("name", "Guard Co", "columns", ticked, "isContract", true, "value",
+                5000))).then().statusCode(201);
         final @NotNull String item = Structure.itemId(project, Structure.EMPTY_ITEM);
-        final @NotNull String supplier = Suppliers.add(project, "Contractor Co");
-        given(Api.asAdmin()).body(Map.of("itemId", item, "supplierId", supplier, "value", 10000, "isOpenValue", false)).post("/projects/" + project + "/contracts").then().statusCode(200);
+        given(Api.asAdmin()).body(Map.of("itemId", item, "name", "Contractor Co", "value", 10000)).post("/projects/" + project + "/contracts").then().statusCode(200);
         assertTrue(Structure.tablesOf(project, item).getList("find { it.kind == 'contract' }.columns.columnId").contains(stage));
     }
 }
