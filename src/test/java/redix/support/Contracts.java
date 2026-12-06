@@ -16,9 +16,14 @@ public final class Contracts {
 
     /** A contract of 10,000 the admin made on the item with a new supplier named contractor, answering its id. */
     public static @NotNull String add(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String contractor) {
-        final @NotNull String supplierId = Suppliers.add(projectId, contractor);
-        given(Api.asAdmin()).body(Map.of("itemId", itemId, "supplierId", supplierId, "setId", Structure.setId(projectId, Structure.PAYMENTS_SET), "value", 10000, "isOpenValue", false)).post("/projects/" + projectId + "/contracts")
-                .then().statusCode(200);
-        return given(Api.asAdmin()).get("/projects/" + projectId + "/contracts").then().statusCode(200).extract().path("find { it.supplierId == '" + supplierId + "' }.id");
+        return add(projectId, itemId, contractor, 10000);
+    }
+
+    /** A contract of value, or an open one for a value of 0, the admin made on the item with a new supplier named contractor as Add table makes one, its
+     *  table ticking a contract's columns; its id (redix-api #193 R24, #196 R3). */
+    public static @NotNull String add(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String contractor, final int value) {
+        final @NotNull Map<String, Object> table = Map.of("name", "", "columns", Structure.ticks(projectId, Structure.CONTRACT_COLUMNS), "isContract", true, "supplierId",
+                Suppliers.add(projectId, contractor), "value", value, "isOpenValue", value == 0);
+        return given(Api.asAdmin()).body(table).post("/projects/" + projectId + "/items/" + itemId + "/tables").then().statusCode(201).extract().path("id");
     }
 }

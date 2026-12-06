@@ -63,10 +63,12 @@ public final class Entries {
         return record(Api.asAdmin(), projectId, body).then().statusCode(201).extract().path("id");
     }
 
-    /** A contractor payment's body of amount on a contract, as a purchase's is; a draft inside the contract. */
+    /** A contractor payment's body of amount on a contract, as a purchase's is with no payment method, a column the contract's table may not tick (redix-api #196
+     *  G10); a draft inside the contract. */
     public static @NotNull Map<String, Object> paymentOf(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String contractId, final int amount) {
         final @NotNull Map<String, Object> body = purchaseInto(projectId, itemId, contractId, Map.of());
         body.putAll(Map.of("amount", amount, "description", "Payment"));
+        body.remove("paymentMethodId");
         return body;
     }
 
@@ -74,10 +76,10 @@ public final class Entries {
     /** Loads count approved purchases of 100, dated today, into the table of Structure.ITEM through a project file (UC-052), as a project's history arrives. */
     public static void many(final @NotNull String projectId, final int count) {
         final @NotNull String row = "{\"الوصف\": \"\", \"التاريخ\": \"" + Projects.today() + "\", \"نوع الحركة\": \"إضافة مبلغ\", \"نوع القيد\": \"شراء\", \"الحساب\": \""
-                + Accounts.BANK + "\", \"طريقة الدفع\": \"" + Projects.PAYMENT_METHODS.get(0) + "\", \"التكلفة\": 100}";
-        final @NotNull String file = "{\"format\": \"redix.project\", \"version\": 4, \"accounts\": [{\"name\": \"" + Accounts.BANK + "\", \"type\": \"bank\"}], \"categories\": [{\"name\": \"العظم\", "
-                + "\"isRevenue\": false, \"items\": [{\"name\": \"" + Structure.ITEM + "\", \"side\": \"expenses\", \"tables\": [{\"name\": \"" + Structure.ITEM + "\", \"columnSet\": \""
-                + Structure.PURCHASES_SET + "\", \"rows\": [" + String.join(", ", Collections.nCopies(count, row)) + "]}]}]}]}";
+                + Accounts.BANK + "\", \"طريقة الدفع\": \"" + Projects.PAYMENT_METHODS.get(0) + "\", \"المبلغ\": 100}";
+        final @NotNull String file = "{\"format\": \"redix.project\", \"version\": 5, \"accounts\": [{\"name\": \"" + Accounts.BANK + "\", \"type\": \"bank\"}], \"categories\": [{\"name\": \"العظم\", "
+                + "\"isRevenue\": false, \"items\": [{\"name\": \"" + Structure.ITEM + "\", \"side\": \"expenses\", \"tables\": [{\"name\": \"" + Structure.ITEM + "\", "
+                + "\"columns\": [{\"name\": \"نوع القيد\"}, {\"name\": \"طريقة الدفع\"}], \"rows\": [" + String.join(", ", Collections.nCopies(count, row)) + "]}]}]}]}";
         Files.upload(Api.asAdmin(), "/projects/" + projectId + "/project-file", "project.json", file.getBytes(StandardCharsets.UTF_8), "application/json").then().statusCode(200);
     }
 

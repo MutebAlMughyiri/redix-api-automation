@@ -8,6 +8,7 @@ import io.restassured.response.Response;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
+import redix.support.Contracts;
 import redix.support.Entries;
 import redix.support.Files;
 import redix.support.History;
@@ -15,7 +16,6 @@ import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
-import redix.support.Suppliers;
 import redix.support.Workbook;
 
 import java.time.LocalDate;
@@ -27,7 +27,6 @@ import java.util.UUID;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
-import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
 public class RecordAContractorPaymentTest {
@@ -37,10 +36,7 @@ public class RecordAContractorPaymentTest {
 
     /** A contract of value on an item, or an open one for a value of 0. */
     private static @NotNull String contract(final @NotNull String projectId, final @NotNull String itemId, final int value) {
-        final @NotNull String supplier = Suppliers.add(projectId, "Contractor " + UUID.randomUUID().toString().substring(0, 6));
-        given(Api.asAdmin()).body(Map.of("itemId", itemId, "supplierId", supplier, "setId", Structure.setId(projectId, Structure.PAYMENTS_SET), "value", value, "isOpenValue", value == 0)).post("/projects/" + projectId + "/contracts").then()
-                .statusCode(200);
-        return given(Api.asAdmin()).get("/projects/" + projectId + "/contracts").then().statusCode(200).extract().path("find { it.supplierId == '" + supplier + "' }.id");
+        return Contracts.add(projectId, itemId, "Contractor " + UUID.randomUUID().toString().substring(0, 6), value);
     }
 
     private static @NotNull Response record(final @NotNull String projectId, final @NotNull Map<String, Object> body) {
@@ -247,8 +243,9 @@ public class RecordAContractorPaymentTest {
     @Test(description = "A required custom column is asked of a payment when sending", testName = "6d60f54e-ad74-4c59-8371-74f77020d6d8", priority = 16)
     public void aRequiredCustomColumnIsAskedOfAPaymentWhenSending() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String key = Structure.addColumn(project, Structure.PAYMENTS_SET, "Stage", "text", true);
-        final @NotNull Map<String, Object> body = Entries.paymentOf(project, item(project), contract(project, item(project), 10000), 1000);
+        final @NotNull String contract = contract(project, item(project), 10000);
+        final @NotNull String key = Structure.addColumn(project, item(project), contract, "Stage", "text", true);
+        final @NotNull Map<String, Object> body = Entries.paymentOf(project, item(project), contract, 1000);
         body.put("submit", true);
         record(project, body).then().statusCode(400).body("code", equalTo("requiredColumnMissing")).body("columnKey", equalTo(key));
         body.putAll(Map.of("id", UUID.randomUUID().toString(), "columnValues", Map.of(key, "Foundations")));
@@ -259,7 +256,7 @@ public class RecordAContractorPaymentTest {
     public void whatOnlyAPurchaseHoldsIsNeverAskedOfAPayment() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
-        Structure.addColumn(project, Structure.PURCHASES_SET, "Truck number", "text", true);
+        Structure.addColumn(project, "Truck number", "text", true);
         final @NotNull Map<String, Object> body = Entries.paymentOf(project, item, contract(project, item, 10000), 1000);
         body.put("submit", true);
         record(project, body).then().statusCode(201);
@@ -374,8 +371,8 @@ public class RecordAContractorPaymentTest {
         final @NotNull JsonPath read = given(Api.asAdmin()).get(report).then().statusCode(200).extract().jsonPath().setRootPath("tables.find { it.id == '" + contract + "' }");
         assertEquals(List.of(read.getDouble("paid"), read.getDouble("total")), List.of(1000.0, 3000.0));
         final @NotNull Workbook book = Workbook.at(Api.asAdmin(), report + "/xlsx");
-        assertEquals(List.of(under(book, Structure.EMPTY_ITEM, "الاتفاق", 3), under(book, Structure.EMPTY_ITEM, "الدفعة", 3)), List.of("داخل الاتفاق", "1000"));
-        assertEquals(List.of(under(book, Structure.EMPTY_ITEM, "الاتفاق", 4), under(book, Structure.EMPTY_ITEM, "الدفعة", 4)), List.of("خارج الاتفاق", "2000"));
+        assertEquals(List.of(under(book, Structure.EMPTY_ITEM, "الاتفاق", 3), under(book, Structure.EMPTY_ITEM, "المبلغ", 3)), List.of("داخل الاتفاق", "1000"));
+        assertEquals(List.of(under(book, Structure.EMPTY_ITEM, "الاتفاق", 4), under(book, Structure.EMPTY_ITEM, "المبلغ", 4)), List.of("خارج الاتفاق", "2000"));
     }
 
     @Test(description = "A contracts report and its files hold its own payments alone", testName = "7a702f78-8189-4aaf-8c41-7e0947e4315e", priority = 27)
@@ -390,8 +387,8 @@ public class RecordAContractorPaymentTest {
         assertEquals(List.of(report.getDouble("tables[0].total"), report.getDouble("total")), List.of(3000.0, 3777.0));
         final @NotNull Workbook book = Workbook.at(Api.asAdmin(), route + "/xlsx");
         assertEquals(book.column(Structure.EMPTY_ITEM, "A").subList(1, 6), List.of("رقم القيد", read(project, paid).getString("entry.number"), "الاجمالي", "قيمة العقد", "المبلغ المتبقي"));
-        assertEquals(List.of(under(book, Structure.EMPTY_ITEM, "الدفعة", 3), under(book, Structure.EMPTY_ITEM, "الدفعة", 4), under(book, Structure.EMPTY_ITEM, "الدفعة", 5),
-                under(book, Structure.EMPTY_ITEM, "الدفعة", 6)), List.of("3000", "3000", "34000", "31000"));
+        assertEquals(List.of(under(book, Structure.EMPTY_ITEM, "المبلغ", 3), under(book, Structure.EMPTY_ITEM, "المبلغ", 4), under(book, Structure.EMPTY_ITEM, "المبلغ", 5),
+                under(book, Structure.EMPTY_ITEM, "المبلغ", 6)), List.of("3000", "3000", "34000", "31000"));
         assertTrue(given(Api.asAdmin()).get(route + "/pdf").then().statusCode(200).extract().asString().startsWith("%PDF"));
     }
 

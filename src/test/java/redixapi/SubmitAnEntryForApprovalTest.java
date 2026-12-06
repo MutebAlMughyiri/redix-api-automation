@@ -18,7 +18,6 @@ import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -86,7 +85,7 @@ public class SubmitAnEntryForApprovalTest {
     public void everyRequiredColumnLeftEmptyIsNamed() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
-        final @NotNull List<String> keys = Stream.of("Truck number", "Driver").map(name -> Structure.addColumn(project, Structure.PURCHASES_SET, name, "text", true)).toList();
+        final @NotNull List<String> keys = Stream.of("Truck number", "Driver").map(name -> Structure.addColumn(project, name, "text", true)).toList();
         final @NotNull String id = recorded(Api.asAdmin(), project, body).getString("id");
         submit(Api.asAdmin(), project, id).then().statusCode(400).body("code", equalTo("entryIncomplete")).body("missing", hasItems(keys.toArray()));
     }
@@ -95,7 +94,7 @@ public class SubmitAnEntryForApprovalTest {
     public void whatADraftHoldsIsWhatAnswersItsColumns() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
-        body.put("columnValues", Map.of(Structure.addColumn(project, Structure.PURCHASES_SET, "Truck number", "text", true), "Truck 7"));
+        body.put("columnValues", Map.of(Structure.addColumn(project, "Truck number", "text", true), "Truck 7"));
         submit(Api.asAdmin(), project, recorded(Api.asAdmin(), project, body).getString("id")).then().statusCode(200);
     }
 

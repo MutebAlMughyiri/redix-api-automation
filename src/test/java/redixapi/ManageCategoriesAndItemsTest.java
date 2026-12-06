@@ -28,7 +28,6 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
-import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertTrue;
 
 public class ManageCategoriesAndItemsTest {
@@ -70,7 +69,7 @@ public class ManageCategoriesAndItemsTest {
 
     /** A contract of 5,000 of a new supplier as the sheet's form types it, its table ticked «عقد». */
     private static @NotNull Map<String, Object> contractTable(final @NotNull String projectId) {
-        return Map.of("name", "", "setId", Structure.setId(projectId, Structure.PAYMENTS_SET), "isContract", true, "supplierId", Suppliers.add(projectId, "Contractor Co"), "value", 5000);
+        return Map.of("name", "", "columns", Structure.ticks(projectId, Structure.CONTRACT_COLUMNS), "isContract", true, "supplierId", Suppliers.add(projectId, "Contractor Co"), "value", 5000);
     }
 
     private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
@@ -99,13 +98,15 @@ public class ManageCategoriesAndItemsTest {
         changeSide(project, capital, "expenses").then().statusCode(200);
     }
 
-    @Test(description = "A new project holds no item and no column set and no list", testName = "34c2ece3-c74b-4478-8c57-29ccb2ea52de", priority = 3)
-    public void aNewProjectHoldsNoItemAndNoColumnSetAndNoList() {
+    @Test(description = "A new project holds no item and the five fixed columns alone", testName = "34c2ece3-c74b-4478-8c57-29ccb2ea52de", priority = 3)
+    public void aNewProjectHoldsNoItemAndTheFiveFixedColumnsAlone() {
         final @NotNull String project = Projects.started();
         assertEquals(Structure.of(project).getList("$"), List.of());
-        for (final @NotNull String part : List.of("column-sets", "lists", "payment-methods")) {
-            assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/" + part).then().statusCode(200).extract().jsonPath().getList("$"), List.of(), part);
-        }
+        assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/payment-methods").then().statusCode(200).extract().jsonPath().getList("$"), List.of());
+        final @NotNull JsonPath columns = Structure.columns(project);
+        assertEquals(columns.getList("name"), Structure.FIXED_COLUMNS);
+        assertEquals(columns.getList("holds"), List.of("entryDate", "description", "movement", "account", "entryAmount"));
+        assertEquals(columns.getList("showInReports"), List.of(true, true, true, true, true));
     }
 
     @Test(description = "The tables of ras al mal show to whoever manages users and to anyone else those ticked for them", testName = "3ce63de0-c0fb-4f7c-b453-be5e08e5ae70", priority = 4)
@@ -223,7 +224,7 @@ public class ManageCategoriesAndItemsTest {
         final @NotNull String other = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
         final @NotNull String theirs = Structure.addTable(other, Structure.itemId(other, Structure.OTHER_ITEM), "Villa 1");
-        asAdmin("PUT", tables(project, item) + "/" + theirs, Map.of("name", "Taken", "setId", Structure.setId(project, Structure.PURCHASES_SET))).then().statusCode(404);
+        asAdmin("PUT", tables(project, item) + "/" + theirs, Map.of("name", "Taken", "columns", Structure.ticks(project, Structure.PURCHASE_COLUMNS))).then().statusCode(404);
         given(Api.asAdmin()).delete(tables(project, item) + "/" + theirs).then().statusCode(404);
         assertEquals(Structure.tablesOf(other, Structure.itemId(other, Structure.OTHER_ITEM)).getList("name"), List.of(Structure.OTHER_ITEM, "Villa 1"));
     }
@@ -317,19 +318,21 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.item(project, "Guarding").get("type"), "expenses");
     }
 
-    @Test(description = "A table takes another name and another column set at any time", testName = "cd0184d9-7bda-43fe-8756-5bd44bc7f0b8", priority = 23)
-    public void aTableTakesAnotherNameAndAnotherColumnSetAtAnyTime() {
+    @Test(description = "A table takes another name and other columns at any time", testName = "cd0184d9-7bda-43fe-8756-5bd44bc7f0b8", priority = 23)
+    public void aTableTakesAnotherNameAndOtherColumnsAtAnyTime() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
         final @NotNull String table = firstTableOf(project, item);
         final @NotNull String entry = Entries.draftIn(project, item, table);
         Entries.submit(project, entry);
         Entries.approve(project, entry);
-        final @NotNull String own = Structure.setId(project, Structure.REVENUE_SET);
-        asAdmin("PUT", tables(project, item) + "/" + table, Map.of("name", "Steel", "setId", own)).then().statusCode(200);
-        assertEquals(Structure.tablesOf(project, item).getString("[0].name") + Structure.tablesOf(project, item).getString("[0].setId"), "Steel" + own);
+        asAdmin("PUT", tables(project, item) + "/" + table, Map.of("name", "Steel", "columns", Structure.ticks(project, Structure.REVENUE_COLUMNS))).then().statusCode(200);
+        assertEquals(Structure.tablesOf(project, item).getString("[0].name"), "Steel");
+        assertEquals(Structure.tablesOf(project, item).getList("[0].columns.columnId"), Structure.tickedIds(project, Structure.REVENUE_COLUMNS));
         assertEquals(Structure.tablesOf(project, item).getInt("[0].count"), 1);
-        asAdmin("PUT", tables(project, item) + "/" + table, Map.of("name", "Steel", "setId", UUID.randomUUID().toString())).then().statusCode(404);
+        final @NotNull List<Map<String, Object>> lacking = List.of(Map.of("columnId", UUID.randomUUID().toString(), "isRequired", false));
+        refusedAs(asAdmin("PUT", tables(project, item) + "/" + table, Map.of("name", "Iron", "columns", lacking)), 400, "unknownColumn");
+        assertEquals(Structure.tablesOf(project, item).getString("[0].name"), "Steel");
     }
 
     @Test(description = "An item is added on its side and revenue entry offers every revenue item and no expense one", testName = "36f4c864-2dde-44b6-83d1-41155d6149f9", priority = 24)
@@ -345,13 +348,14 @@ public class ManageCategoriesAndItemsTest {
     @Test(description = "An item is added with its tables each with its name and its columns", testName = "7f766d99-eb66-44f0-9100-0b390a64e2a4", priority = 25)
     public void anItemIsAddedWithItsTablesEachWithItsNameAndItsColumns() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String purchases = Structure.setId(project, Structure.PURCHASES_SET);
-        final @NotNull String payments = Structure.setId(project, Structure.PAYMENTS_SET);
-        final @NotNull String item = Structure.addItem(Api.asAdmin(), project, "", "Plumbing", "expenses", List.of(Map.of("name", "Materials", "setId", purchases),
-                Map.of("name", "Wages", "setId", payments), contractTable(project))).then().statusCode(201).extract().path("id");
+        final @NotNull List<Map<String, Object>> purchases = Structure.ticks(project, Structure.PURCHASE_COLUMNS);
+        final @NotNull List<Map<String, Object>> payments = Structure.ticks(project, Structure.CONTRACT_COLUMNS);
+        final @NotNull String item = Structure.addItem(Api.asAdmin(), project, "", "Plumbing", "expenses", List.of(Map.of("name", "Materials", "columns", purchases),
+                Map.of("name", "Wages", "columns", payments), contractTable(project))).then().statusCode(201).extract().path("id");
         final @NotNull JsonPath listed = Structure.tablesOf(project, item);
         assertEquals(listed.getList("collect { it.name + ' ' + it.kind }"), List.of("Materials table", "Wages table", "Contractor Co contract"));
-        assertEquals(listed.getList("setId"), List.of(purchases, payments, payments));
+        assertEquals(listed.getList("columns.columnId"), List.of(Structure.tickedIds(project, Structure.PURCHASE_COLUMNS), Structure.tickedIds(project, Structure.CONTRACT_COLUMNS),
+                Structure.tickedIds(project, Structure.CONTRACT_COLUMNS)));
         assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/contracts").then().extract().jsonPath().getFloat("find { it.itemId == '" + item + "' }.value"), 5000f);
     }
 
@@ -359,7 +363,7 @@ public class ManageCategoriesAndItemsTest {
     public void anItemIsAddedOnItsSideAtTheEndOfItsCategory() {
         final @NotNull String project = Projects.approved();
         Structure.addItem(Api.asAdmin(), project, Structure.categoryId(project, "الإشراف"), "  Safety  ", "expenses").then().statusCode(201).body("name", equalTo("Safety"))
-                .body("type", equalTo("expenses")).body("tables.name", equalTo(List.of("Safety"))).body("tables.setId", equalTo(List.of(Structure.setId(project, Structure.PURCHASES_SET))));
+                .body("type", equalTo("expenses")).body("tables.name", equalTo(List.of("Safety"))).body("tables[0].columns.columnId", equalTo(Structure.tickedIds(project, Structure.PURCHASE_COLUMNS)));
         assertEquals(Structure.of(project).getList("find { it.name == 'الإشراف' }.items.name").getLast(), "Safety");
     }
 
@@ -509,7 +513,7 @@ public class ManageCategoriesAndItemsTest {
         final @NotNull String table = Structure.addTable(project, item, "Villa 1");
         refusedAs(Structure.askForTable(Api.asAdmin(), project, item, " Villa 1 "), 409, "tableNameTaken");
         refusedAs(Structure.askForTable(Api.asAdmin(), project, item, ""), 409, "tableNameTaken");
-        refusedAs(asAdmin("PUT", tables(project, item) + "/" + table, Map.of("name", "", "setId", Structure.setId(project, Structure.PURCHASES_SET))), 409, "tableNameTaken");
+        refusedAs(asAdmin("PUT", tables(project, item) + "/" + table, Map.of("name", "", "columns", Structure.ticks(project, Structure.PURCHASE_COLUMNS))), 409, "tableNameTaken");
         Structure.addTable(project, Structure.itemId(project, Structure.ITEM), "Villa 1");
     }
 
@@ -612,7 +616,7 @@ public class ManageCategoriesAndItemsTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
         final @NotNull String contract = Contracts.add(project, item, "Contractor Co");
-        asAdmin("PUT", tables(project, item) + "/" + contract, Map.of("name", "Villa 1", "setId", Structure.setId(project, Structure.PURCHASES_SET))).then().statusCode(200);
+        asAdmin("PUT", tables(project, item) + "/" + contract, Map.of("name", "Villa 1", "columns", Structure.ticks(project, Structure.PURCHASE_COLUMNS))).then().statusCode(200);
         assertEquals(Structure.tablesOf(project, item).getList("collect { it.name + ' ' + it.kind }"), List.of(Structure.OTHER_ITEM + " table", "Villa 1 table"));
         assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/contracts").then().extract().jsonPath().getList("$"), List.of());
     }
@@ -624,28 +628,15 @@ public class ManageCategoriesAndItemsTest {
         refusedAs(Structure.addItem(Api.asAdmin(), project, "", "Rent", "revenue", List.of(contractTable(project))), 400, "itemNotOffered");
     }
 
-    @Test(description = "A table takes columns of its own copied from its set", testName = "d34673c7-14f0-4fe8-8387-4104ec6cd2ec", priority = 52)
-    public void aTableTakesColumnsOfItsOwnCopiedFromItsSet() {
+    @Test(description = "A table ticking a column the project lacks is refused and adds nothing", testName = "1976f34e-e21c-4119-8322-a423a9fbb220", priority = 53)
+    public void aTableTickingAColumnTheProjectLacksIsRefusedAndAddsNothing() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
-        final @NotNull String table = Structure.addTable(project, item, "Villa 1");
-        given(Api.asAdmin()).post(tables(project, item) + "/" + table + "/own-columns").then().statusCode(200);
-        final @NotNull JsonPath listed = Structure.tablesOf(project, item);
-        assertEquals(listed.getString("[0].setId"), Structure.setId(project, Structure.PURCHASES_SET));
-        assertNotEquals(listed.getString("[1].setId"), listed.getString("[0].setId"));
-        given(Api.asAdmin()).post(tables(project, item) + "/" + table + "/own-columns").then().statusCode(200);
-        assertTrue(given(Api.asAdmin()).get("/projects/" + project + "/column-sets").then().extract().jsonPath().getList("name").containsAll(List.of("Villa 1", "Villa 1 2")), "a name taken takes a number");
-    }
-
-    @Test(description = "A table needs a column set", testName = "1976f34e-e21c-4119-8322-a423a9fbb220", priority = 53)
-    public void aTableNeedsAColumnSet() {
-        final @NotNull String project = Projects.approved();
-        final @NotNull Map<String, Object> table = Map.of("name", "Extra", "setId", "00000000-0000-0000-0000-000000000000");
+        final @NotNull Map<String, Object> table = Map.of("name", "Extra", "columns", List.of(Map.of("columnId", "00000000-0000-0000-0000-000000000000", "isRequired", false)));
         final @NotNull Object before = Structure.of(project).getList("items.flatten().name");
-        Structure.addItem(Api.asAdmin(), project, "", "Extra", "expenses", List.of(table)).then().statusCode(400).body("code", equalTo("setNeeded"));
+        Structure.addItem(Api.asAdmin(), project, "", "Extra", "expenses", List.of(table)).then().statusCode(400).body("code", equalTo("unknownColumn"));
         assertEquals(Structure.of(project).getList("items.flatten().name"), before);
         final @NotNull String item = Structure.addCapital(project, "Partner One");
-        given(Api.asAdmin()).body(table).post("/projects/" + project + "/items/" + item + "/tables").then().statusCode(400).body("code", equalTo("setNeeded"));
+        given(Api.asAdmin()).body(table).post("/projects/" + project + "/items/" + item + "/tables").then().statusCode(400).body("code", equalTo("unknownColumn"));
         assertEquals(Structure.tablesOf(project, item).getList("name"), List.of("Partner One"));
     }
 
@@ -655,7 +646,7 @@ public class ManageCategoriesAndItemsTest {
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
         final @NotNull String contract = Contracts.add(project, item, "Contractor Co");
         Entries.payment(project, item, contract, 300, false);
-        refusedAs(asAdmin("PUT", tables(project, item) + "/" + contract, Map.of("name", "Villa 1", "setId", Structure.setId(project, Structure.PURCHASES_SET))), 409, "tableHasEntries");
+        refusedAs(asAdmin("PUT", tables(project, item) + "/" + contract, Map.of("name", "Villa 1", "columns", Structure.ticks(project, Structure.PURCHASE_COLUMNS))), 409, "tableHasEntries");
         refusedAs(given(Api.asAdmin()).delete(tables(project, item) + "/" + contract), 409, "tableHasEntries");
         assertEquals(Structure.tablesOf(project, item).getString("find { it.id == '" + contract + "' }.kind"), "contract");
     }

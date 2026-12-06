@@ -59,15 +59,16 @@ public class RecordACreditNoteOrADeductionTest {
         assertEquals(itemTotal(project), 800.0);
     }
 
-    @Test(description = "The movement type is a column every set has with no list of its own", testName = "88b1ac1b-2ec2-4518-ab01-c7b8208a1f3e", priority = 2)
-    public void theMovementTypeIsAColumnEverySetHasWithNoListOfItsOwn() {
+    @Test(description = "The movement type is a column every table ticks with no list of its own", testName = "88b1ac1b-2ec2-4518-ab01-c7b8208a1f3e", priority = 2)
+    public void theMovementTypeIsAColumnEveryTableTicksWithNoListOfItsOwn() {
         final @NotNull String project = Projects.approved();
-        for (final @NotNull String set : List.of(Structure.PURCHASES_SET, Structure.PAYMENTS_SET, Structure.REVENUE_SET, Structure.CAPITAL_SET)) {
-            final @NotNull JsonPath columns = Structure.columns(project, set);
-            final @NotNull String movement = "find { it.name == '" + Structure.MOVEMENT_TYPE + "' }";
-            assertEquals(columns.getString(movement + ".holds"), "movement", set);
-            assertTrue(columns.getBoolean(movement + ".isRequired") && columns.getBoolean(movement + ".showInReports"), set);
-            assertEquals(columns.getList(movement + ".choices"), List.of(), set);
+        final @NotNull JsonPath columns = Structure.columns(project);
+        final @NotNull String movement = "find { it.name == '" + Structure.MOVEMENT_TYPE + "' }";
+        assertEquals(columns.getString(movement + ".holds"), "movement");
+        assertTrue(columns.getBoolean(movement + ".isRequired") && columns.getBoolean(movement + ".showInReports"));
+        assertEquals(columns.getList(movement + ".choices"), List.of());
+        for (final @NotNull String item : List.of(Structure.ITEM, Structure.SALE, Structure.TAX_REFUND)) {
+            assertTrue(Structure.tablesOf(project, Structure.itemId(project, item)).getList("[0].columns.columnId").contains(columns.getString(movement + ".id")), item);
         }
     }
 
@@ -82,7 +83,7 @@ public class RecordACreditNoteOrADeductionTest {
     public void aChoiceNotOfTheListIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = typed(project, 200, false);
-        final @NotNull String key = Structure.key(project, Structure.PURCHASES_SET, Structure.ENTRY_TYPE);
+        final @NotNull String key = Structure.key(project, Structure.ENTRY_TYPE);
         body.put("columnValues", Map.of(key, UUID.randomUUID().toString()));
         record(project, body).then().statusCode(400).body("code", equalTo("invalidColumnValue")).body("columnKey", equalTo(key));
     }

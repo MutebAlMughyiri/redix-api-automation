@@ -9,6 +9,7 @@ import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,58 +26,88 @@ public final class Structure {
     /** Two expense items of projectfiles/tables.json with one table each, one with none, its revenue item of sales, and the item addCapital adds. */
     public static final @NotNull String ITEM = "الحديد", OTHER_ITEM = "الحفر", EMPTY_ITEM = "دفعات العظم", SALE = "البيع", CAPITAL = "رأس المال", TAX_REFUND = "استرجاع الضرائب";
 
-    /** The column sets of projectfiles/tables.json. */
-    public static final @NotNull String PURCHASES_SET = "أعمدة المشتريات", PAYMENTS_SET = "أعمدة العقود", REVENUE_SET = "أعمدة الإيرادات",
-            CAPITAL_SET = "أعمدة رأس المال";
+    /** The columns of projectfiles/tables.json a table of each kind ticks, beside the five fixed ones every table has (redix-api #196 R3, R7). */
+    public static final @NotNull List<String> PURCHASE_COLUMNS = List.of("المورد", "سعر الحبة", "العدد", "نوع القيد", "طريقة الدفع", "المرفق"),
+            CONTRACT_COLUMNS = List.of("الاتفاق", "طريقة الدفع", "المرفق"), REVENUE_COLUMNS = List.of("المرفق");
 
-    /** The list of projectfiles/tables.json, of a column of purchases, and the movement type every set has (redix-api #193 R47). */
+    /** The five fixed columns an approved project starts with, in their order, which every table ticks (redix-api #196 R7, D7). */
+    public static final @NotNull List<String> FIXED_COLUMNS = List.of("التاريخ", "الوصف", "نوع الحركة", "الحساب", "المبلغ");
+
+    /** The list column of projectfiles/tables.json, which purchases tick, and the fixed column of the movement type (redix-api #193 R47). */
     public static final @NotNull String ENTRY_TYPE = "نوع القيد", MOVEMENT_TYPE = "نوع الحركة";
 
     private Structure() {
     }
 
-    /** Imports projectfiles/tables.json into the project, as asked (UC-071): every set, list, category and item the tests record in. */
+    /** Imports projectfiles/tables.json into the project, as asked (UC-071): every column, category and item the tests record in. */
     static void importTables(final @NotNull String projectId, final @NotNull RequestSpecification asked) {
         Files.upload(asked, "/projects/" + projectId + "/project-file", "tables.json", Files.kept("tables").getBytes(StandardCharsets.UTF_8), "application/json").then()
                 .statusCode(200);
     }
 
-    /** The id of the column set named name. */
-    public static @NotNull String setId(final @NotNull String projectId, final @NotNull String name) {
-        return given(Api.asAdmin()).get("/projects/" + projectId + "/column-sets").then().statusCode(200).extract().path("find { it.name == '" + name + "' }.id");
+    /** The project's columns, in their one order (redix-api #196 R2). */
+    public static @NotNull JsonPath columns(final @NotNull String projectId) {
+        return given(Api.asAdmin()).get("/projects/" + projectId + "/columns").then().statusCode(200).extract().jsonPath();
     }
 
-    /** The address of the columns of the set named name. */
-    public static @NotNull String columnsOf(final @NotNull String projectId, final @NotNull String name) {
-        return "/projects/" + projectId + "/column-sets/" + setId(projectId, name) + "/columns";
+    /** The id of the project's column named name. */
+    public static @NotNull String columnId(final @NotNull String projectId, final @NotNull String name) {
+        return columns(projectId).getString("find { it.name == '" + name + "' }.id");
     }
 
-    /** The columns of the set named name, in order. */
-    public static @NotNull JsonPath columns(final @NotNull String projectId, final @NotNull String name) {
-        return given(Api.asAdmin()).get(columnsOf(projectId, name)).then().statusCode(200).extract().jsonPath();
+    /** The key an entry keeps the value of the project's column named name under. */
+    public static @NotNull String key(final @NotNull String projectId, final @NotNull String name) {
+        return columns(projectId).getString("find { it.name == '" + name + "' }.key");
     }
 
-    /** The key an entry keeps the value of the column named column under, of the set named name. */
-    public static @NotNull String key(final @NotNull String projectId, final @NotNull String name, final @NotNull String column) {
-        return columns(projectId, name).getString("find { it.name == '" + column + "' }.key");
+    /** What a table ticks for the project's columns named names, none of them required (redix-api #196 R3). */
+    public static @NotNull List<Map<String, Object>> ticks(final @NotNull String projectId, final @NotNull List<String> names) {
+        final @NotNull JsonPath columns = columns(projectId);
+        return names.stream().map(name -> Map.<String, Object>of("columnId", columns.getString("find { it.name == '" + name + "' }.id"), "isRequired", false)).toList();
     }
 
-    /** Adds a column holding holds to the set named name, and answers its key. */
-    public static @NotNull String addColumn(final @NotNull String projectId, final @NotNull String name, final @NotNull String column, final @NotNull String holds, final boolean required) {
-        given(Api.asAdmin()).body(Map.of("name", column, "holds", holds, "isRequired", required, "showInReports", false)).post(columnsOf(projectId, name)).then().statusCode(200);
-        return key(projectId, name, column);
+    /** The ids of the columns a table ticking the columns named names holds, in the project's order: the five fixed ones and those named (redix-api #196 R3, R7). */
+    public static @NotNull List<String> tickedIds(final @NotNull String projectId, final @NotNull List<String> names) {
+        return columns(projectId).<Map<String, Object>>getList("$").stream().filter(column -> FIXED_COLUMNS.contains(column.get("name")) || names.contains(column.get("name")))
+                .map(column -> (String) column.get("id")).toList();
     }
 
-    /** What an entry keeps for choosing choice in the column named column of the set named name: its key and the choice's id. */
-    public static @NotNull Map<String, Object> chosen(final @NotNull String projectId, final @NotNull String name, final @NotNull String column, final @NotNull String choice) {
+    /** Adds the column name holding holds to the project, ticks it in the table of Structure.ITEM, required or not, and answers its key (redix-api #196 R2, R8). */
+    public static @NotNull String addColumn(final @NotNull String projectId, final @NotNull String name, final @NotNull String holds, final boolean required) {
+        final @NotNull String itemId = itemId(projectId, ITEM);
+        return addColumn(projectId, itemId, tablesOf(projectId, itemId).getString("[0].id"), name, holds, required);
+    }
+
+    /** Adds the column name holding holds to the project, ticks it in the item's table tableId, required or not, and answers its key. */
+    public static @NotNull String addColumn(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String tableId, final @NotNull String name, final @NotNull String holds, final boolean required) {
+        tick(projectId, itemId, tableId, newColumn(projectId, name, holds), required);
+        return key(projectId, name);
+    }
+
+    /** Adds the column name holding holds to the project, last, out of the reports and ticked by no table, and answers its id (redix-api #196 R2). */
+    public static @NotNull String newColumn(final @NotNull String projectId, final @NotNull String name, final @NotNull String holds) {
+        return given(Api.asAdmin()).body(Map.of("name", name, "holds", holds, "showInReports", false)).post("/projects/" + projectId + "/columns").then().statusCode(201).extract()
+                .path("id");
+    }
+
+    /** Ticks the column columnId in the item's table tableId, required or not, keeping its name and what else it ticks (redix-api #196 R3, R8). */
+    public static void tick(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String tableId, final @NotNull String columnId, final boolean required) {
+        final @NotNull List<Map<String, Object>> ticked = new ArrayList<>(tablesOf(projectId, itemId).<Map<String, Object>>getList("find { it.id == '" + tableId + "' }.columns"));
+        ticked.removeIf(tick -> columnId.equals(tick.get("columnId")));
+        ticked.add(Map.of("columnId", columnId, "isRequired", required));
+        editTable(Api.asAdmin(), projectId, itemId, tableId, Map.of("name", tableName(projectId, itemId, tableId), "columns", ticked)).then().statusCode(200);
+    }
+
+    /** What an entry keeps for choosing choice in the project's list column named column: its key and the choice's id. */
+    public static @NotNull Map<String, Object> chosen(final @NotNull String projectId, final @NotNull String column, final @NotNull String choice) {
         final @NotNull String found = "find { it.name == '" + column + "' }";
-        final @NotNull JsonPath columns = columns(projectId, name);
+        final @NotNull JsonPath columns = columns(projectId);
         return Map.of(columns.getString(found + ".key"), columns.getString(found + ".choices.find { it.name == '" + choice + "' }.id"));
     }
 
     /** Asks for the item name on the side type, expenses or revenue, in categoryId, "" to stand alone, with one table that takes its name, as asked. */
     public static @NotNull Response addItem(final @NotNull RequestSpecification asked, final @NotNull String projectId, final @NotNull String categoryId, final @NotNull String name, final @NotNull String type) {
-        return addItem(asked, projectId, categoryId, name, type, List.of(Map.of("name", "", "setId", setId(projectId, type.equals("revenue") ? REVENUE_SET : PURCHASES_SET))));
+        return addItem(asked, projectId, categoryId, name, type, List.of(Map.of("name", "", "columns", ticks(projectId, type.equals("revenue") ? REVENUE_COLUMNS : PURCHASE_COLUMNS))));
     }
 
     /** Asks for the item name on the side type in categoryId, "" to stand alone, with tables, as asked (redix-api #193 R21). */
@@ -90,8 +121,8 @@ public final class Structure {
 
     /** Adds رأس المال standing alone, a table of it for each partner and their shares shown, and answers its id (redix-api #193 R33, R37). */
     public static @NotNull String addCapital(final @NotNull String projectId, final @NotNull String... partners) {
-        final @NotNull String set = setId(projectId, CAPITAL_SET);
-        final @NotNull List<Map<String, Object>> tables = Stream.of(partners).map(partner -> Map.<String, Object>of("name", partner, "setId", set)).toList();
+        final @NotNull List<Map<String, Object>> ticked = ticks(projectId, REVENUE_COLUMNS);
+        final @NotNull List<Map<String, Object>> tables = Stream.of(partners).map(partner -> Map.<String, Object>of("name", partner, "columns", ticked)).toList();
         final @NotNull String id = addItem(Api.asAdmin(), projectId, "", CAPITAL, "revenue", tables).then().statusCode(201).extract().path("id");
         given(Api.asAdmin()).body(Map.of("isOn", true)).put("/projects/" + projectId + "/items/" + id + "/table-percentages").then().statusCode(200);
         return id;
@@ -127,15 +158,25 @@ public final class Structure {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/items/" + itemId + "/tables").then().statusCode(200).extract().jsonPath();
     }
 
-    /** Asks for the table name of the item, its columns a purchase's, as asked (redix-api #193 R22, R23). */
+    /** Asks for the table name of the item, ticking a purchase's columns, as asked (redix-api #193 R22, #196 R3). */
     public static @NotNull Response askForTable(final @NotNull RequestSpecification asked, final @NotNull String projectId, final @NotNull String itemId, final @NotNull String name) {
-        return given(asked).body(Map.of("name", name, "setId", setId(projectId, PURCHASES_SET))).post("/projects/" + projectId + "/items/" + itemId + "/tables");
+        return given(asked).body(Map.of("name", name, "columns", ticks(projectId, PURCHASE_COLUMNS))).post("/projects/" + projectId + "/items/" + itemId + "/tables");
     }
 
-    /** What renaming the item's table to name, keeping its columns, answers as. */
+    /** What making the item's table tableId as table asks, its name and the columns it ticks, answers as (redix-api #196 G1). */
+    public static @NotNull Response editTable(final @NotNull RequestSpecification asked, final @NotNull String projectId, final @NotNull String itemId, final @NotNull String tableId, final @NotNull Map<String, Object> table) {
+        return given(asked).body(table).put("/projects/" + projectId + "/items/" + itemId + "/tables/" + tableId);
+    }
+
+    /** What renaming the item's table to name, keeping the columns it ticks, answers as. */
     public static @NotNull Response renameTable(final @NotNull RequestSpecification asked, final @NotNull String projectId, final @NotNull String itemId, final @NotNull String tableId, final @NotNull String name) {
-        final @NotNull String setId = tablesOf(projectId, itemId).getString("find { it.id == '" + tableId + "' }.setId");
-        return given(asked).body(Map.of("name", name, "setId", setId)).put("/projects/" + projectId + "/items/" + itemId + "/tables/" + tableId);
+        final @NotNull List<Object> ticked = tablesOf(projectId, itemId).getList("find { it.id == '" + tableId + "' }.columns");
+        return editTable(asked, projectId, itemId, tableId, Map.of("name", name, "columns", ticked));
+    }
+
+    /** The name the item's table tableId shows. */
+    public static @NotNull String tableName(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String tableId) {
+        return tablesOf(projectId, itemId).getString("find { it.id == '" + tableId + "' }.name");
     }
 
     /** Adds a table to the item and answers its id. */

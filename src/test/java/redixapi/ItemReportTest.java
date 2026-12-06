@@ -63,15 +63,15 @@ public class ItemReportTest {
     public void aPurchaseTablePrintsItsItemsColumnsInTheirOrderEachUnderItsOwnNameAndNoInvoiceNumber() {
         final @NotNull String project = Projects.approved();
         final @NotNull String file = Files.upload(Api.asAdmin(), "/projects/" + project + "/attachments", "invoice.png", Files.png(2048), "image/png").then().statusCode(201).extract().path("id");
-        final @NotNull Map<String, Object> columns = new HashMap<>(Structure.chosen(project, Structure.PURCHASES_SET, Structure.ENTRY_TYPE, "مرتجع"));
-        columns.put(Structure.key(project, Structure.PURCHASES_SET, "سعر الحبة"), "64");
-        columns.put(Structure.key(project, Structure.PURCHASES_SET, "العدد"), "5");
+        final @NotNull Map<String, Object> columns = new HashMap<>(Structure.chosen(project, Structure.ENTRY_TYPE, "مرتجع"));
+        columns.put(Structure.key(project, "سعر الحبة"), "64");
+        columns.put(Structure.key(project, "العدد"), "5");
         Entries.approved(project, Map.of("amount", 320, "movement", "minus", "description", "بلاط", "supplierId", Suppliers.add(project, "شركة النخيل"), "attachmentId", file,
                 "columnValues", columns));
         final @NotNull Workbook book = Workbook.at(Api.asAdmin(), "/projects/" + project + "/reports/items/" + Structure.itemId(project, Structure.ITEM) + "/xlsx");
         assertEquals(book.row(Structure.ITEM, 1), List.of(Structure.ITEM));
-        assertEquals(book.row(Structure.ITEM, 2), List.of("رقم القيد", "الوصف", "المورد", "التاريخ", "نوع الحركة", "سعر الحبة", "العدد", "نوع القيد", "الحساب", "طريقة الدفع", "المرفق", "التكلفة"));
-        assertEquals(book.row(Structure.ITEM, 3), List.of("1", "بلاط", "شركة النخيل", String.valueOf(Workbook.day(Projects.today())), "سحب مبلغ", "64", "5", "مرتجع", Accounts.BANK,
+        assertEquals(book.row(Structure.ITEM, 2), List.of("رقم القيد", "التاريخ", "الوصف", "نوع الحركة", "الحساب", "المورد", "سعر الحبة", "العدد", "نوع القيد", "طريقة الدفع", "المرفق", "المبلغ"));
+        assertEquals(book.row(Structure.ITEM, 3), List.of("1", String.valueOf(Workbook.day(Projects.today())), "بلاط", "سحب مبلغ", Accounts.BANK, "شركة النخيل", "64", "5", "مرتجع",
                 Projects.PAYMENT_METHODS.get(0), "فتح المرفق", "-320"));
     }
 

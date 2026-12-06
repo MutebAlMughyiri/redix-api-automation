@@ -24,7 +24,7 @@ import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertTrue;
 
 public class SendChangesSinceTheLastSyncTest {
-    private static final @NotNull List<String> LISTS = List.of("/categories/offered?itemType=expenses", "/entry-tables",
+    private static final @NotNull List<String> LISTS = List.of("/categories/offered?itemType=expenses", "/entry-tables", "/columns",
             "/suppliers", "/suppliers/search?text=", "/contracts", "/accounts", "/accounts/offered", "/payment-methods", "/payment-methods/offered", "/entries/mine");
 
     private static @NotNull JsonPath sync(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String since) {
@@ -43,7 +43,6 @@ public class SendChangesSinceTheLastSyncTest {
         for (final String address : LISTS) {
             assertTrue(synced.getMap("lists").containsKey("/projects/" + project + address), address + " is not among " + synced.getMap("lists").keySet());
         }
-        assertTrue(synced.getMap("lists").containsKey(Structure.columnsOf(project, Structure.PURCHASES_SET)));
     }
 
     @Test(description = "Each list holds what its own read answers", testName = "ff9f2df3-413c-49e3-8874-e6b96dfb7a67", priority = 2)

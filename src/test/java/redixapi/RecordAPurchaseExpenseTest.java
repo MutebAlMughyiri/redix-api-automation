@@ -63,7 +63,7 @@ public class RecordAPurchaseExpenseTest {
     }
 
     private static @NotNull String column(final @NotNull String projectId, final @NotNull String name, final @NotNull String holds, final boolean required) {
-        return Structure.addColumn(projectId, Structure.PURCHASES_SET, name, holds, required);
+        return Structure.addColumn(projectId, name, holds, required);
     }
 
     private static @NotNull String upload(final @NotNull String projectId, final byte @NotNull [] file) {
@@ -131,7 +131,7 @@ public class RecordAPurchaseExpenseTest {
     public void aContractsTableIsRefusedAColumnOfItsItemsPurchases() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
-        final @NotNull String price = Structure.key(project, Structure.PURCHASES_SET, "سعر الحبة");
+        final @NotNull String price = Structure.key(project, "سعر الحبة");
         final @NotNull Map<String, Object> body = Entries.paymentOf(project, item, Contracts.add(project, item, "Contractor Co"), 3000);
         body.put("columnValues", Map.of(price, "100"));
         refusedOver(record(project, body), "unknownColumn", price);
@@ -143,7 +143,7 @@ public class RecordAPurchaseExpenseTest {
     public void whatWasTypedIsRefusedWhenItCannotBeKept() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
-        final @NotNull String quantity = Structure.key(project, Structure.PURCHASES_SET, "العدد");
+        final @NotNull String quantity = Structure.key(project, "العدد");
         columns(body).put(quantity, "two");
         refusedOver(record(project, body), "invalidColumnValue", quantity);
         columns(body).put(quantity, "2");
@@ -270,16 +270,16 @@ public class RecordAPurchaseExpenseTest {
         refusedAs(record(project, body), 400, "unknownPaymentMethod");
     }
 
-    @Test(description = "A required column is asked of every item of its set when sending", testName = "32c25c4f-082a-4c13-a043-505dc8e21ee1", priority = 20)
-    public void aRequiredColumnIsAskedOfEveryItemOfItsSetWhenSending() {
+    @Test(description = "A required column is asked of its table alone when sending", testName = "32c25c4f-082a-4c13-a043-505dc8e21ee1", priority = 20)
+    public void aRequiredColumnIsAskedOfItsTableAloneWhenSending() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
         final @NotNull String key = column(project, "Truck number", "text", true);
         body.put("submit", true);
         refusedOver(record(project, body), "requiredColumnMissing", key);
-        final @NotNull Map<String, Object> sameSet = Entries.purchaseOf(project, Structure.itemId(project, "الخرسانة"));
-        sameSet.put("submit", true);
-        refusedOver(record(project, sameSet), "requiredColumnMissing", key);
+        final @NotNull Map<String, Object> otherTable = Entries.purchaseOf(project, Structure.itemId(project, "الخرسانة"));
+        otherTable.put("submit", true);
+        record(project, otherTable).then().statusCode(201);
         final @NotNull String item = Structure.itemId(project, Structure.EMPTY_ITEM);
         final @NotNull Map<String, Object> payment = Entries.paymentOf(project, item, Contracts.add(project, item, "Contractor Co"), 3000);
         payment.put("submit", true);
@@ -294,15 +294,14 @@ public class RecordAPurchaseExpenseTest {
         record(project, body).then().statusCode(201).body("status", equalTo("draft"));
     }
 
-    @Test(description = "A column that is made required is asked when sending", testName = "6394fb7e-4d0e-4043-84f4-25b154b1fea0", priority = 22)
-    public void aColumnThatIsMadeRequiredIsAskedWhenSending() {
+    @Test(description = "A column its table makes required is asked when sending", testName = "6394fb7e-4d0e-4043-84f4-25b154b1fea0", priority = 22)
+    public void aColumnItsTableMakesRequiredIsAskedWhenSending() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
-        final @NotNull String columns = Structure.columnsOf(project, Structure.PURCHASES_SET);
-        final @NotNull String quantity = given(Api.asAdmin()).get(columns).then().extract().path("find { it.name == 'العدد' }.id");
-        given(Api.asAdmin()).body(Map.of("name", "العدد", "isRequired", true, "showInReports", true)).put(columns + "/" + quantity).then().statusCode(200);
+        final @NotNull String item = Structure.itemId(project, Structure.ITEM);
+        Structure.tick(project, item, Structure.tablesOf(project, item).getString("[0].id"), Structure.columnId(project, "العدد"), true);
         body.put("submit", true);
-        refusedOver(record(project, body), "requiredColumnMissing", Structure.key(project, Structure.PURCHASES_SET, "العدد"));
+        refusedOver(record(project, body), "requiredColumnMissing", Structure.key(project, "العدد"));
     }
 
     @Test(description = "Custom values are stored with the entry and an empty one is no value", testName = "b44b32c4-463d-4210-9378-90df171fff25", priority = 23)
@@ -337,11 +336,12 @@ public class RecordAPurchaseExpenseTest {
         assertTrue(kept.contains("12.5") && kept.contains("2026-11-01"), kept);
     }
 
-    @Test(description = "A value for a column the items set does not hold is refused", testName = "bdc86e8e-335c-4561-8316-067d88f756d2", priority = 26)
-    public void aValueForAColumnTheItemsSetDoesNotHoldIsRefused() {
+    @Test(description = "A value for a column its table does not tick is refused", testName = "bdc86e8e-335c-4561-8316-067d88f756d2", priority = 26)
+    public void aValueForAColumnItsTableDoesNotTickIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
-        final @NotNull String elsewhere = Structure.addColumn(project, Structure.PAYMENTS_SET, "Stage", "text", false);
+        Structure.newColumn(project, "Stage", "text");
+        final @NotNull String elsewhere = Structure.key(project, "Stage");
         columns(body).put(elsewhere, "Foundations");
         refusedOver(record(project, body), "unknownColumn", elsewhere);
     }
@@ -350,9 +350,8 @@ public class RecordAPurchaseExpenseTest {
     public void aRemovedColumnIsNoLongerAsked() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
-        final @NotNull String columns = Structure.columnsOf(project, Structure.PURCHASES_SET);
-        final @NotNull String key = column(project, "Truck number", "text", true);
-        given(Api.asAdmin()).delete(columns + "/" + given(Api.asAdmin()).get(columns).then().extract().path("find { it.key == '" + key + "' }.id")).then().statusCode(200);
+        column(project, "Truck number", "text", true);
+        given(Api.asAdmin()).delete("/projects/" + project + "/columns/" + Structure.columnId(project, "Truck number")).then().statusCode(200);
         body.put("submit", true);
         record(project, body).then().statusCode(201);
     }
@@ -496,8 +495,8 @@ public class RecordAPurchaseExpenseTest {
     public void aPriceAndAQuantityAreValuesKeptWithTheEntryAndReckonNothing() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
-        final @NotNull String price = Structure.key(project, Structure.PURCHASES_SET, "سعر الحبة");
-        final @NotNull String quantity = Structure.key(project, Structure.PURCHASES_SET, "العدد");
+        final @NotNull String price = Structure.key(project, "سعر الحبة");
+        final @NotNull String quantity = Structure.key(project, "العدد");
         columns(body).putAll(Map.of(price, "125.5", quantity, "4"));
         body.put("amount", 450);
         final @NotNull String id = record(project, body).then().statusCode(201).body("amount", equalTo(450)).extract().path("id");
@@ -509,7 +508,7 @@ public class RecordAPurchaseExpenseTest {
     public void anEntryWithNoAmountIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
-        columns(body).putAll(Map.of(Structure.key(project, Structure.PURCHASES_SET, "سعر الحبة"), "100", Structure.key(project, Structure.PURCHASES_SET, "العدد"), "2"));
+        columns(body).putAll(Map.of(Structure.key(project, "سعر الحبة"), "100", Structure.key(project, "العدد"), "2"));
         body.remove("amount");
         refusedAs(record(project, body), 400, "invalidAmount");
     }
@@ -558,8 +557,8 @@ public class RecordAPurchaseExpenseTest {
             columns(body).put(unknown, "1");
             refusedOver(record(project, body), "unknownColumn", unknown);
         }
-        final @NotNull String price = Structure.key(project, Structure.PURCHASES_SET, "سعر الحبة");
-        final @NotNull String quantity = Structure.key(project, Structure.PURCHASES_SET, "العدد");
+        final @NotNull String price = Structure.key(project, "سعر الحبة");
+        final @NotNull String quantity = Structure.key(project, "العدد");
         for (final @NotNull List<String> typed : List.of(List.of(price, "1.234"), List.of(price, "-5"), List.of(quantity, "كثير"), List.of(quantity, "-2"), List.of(quantity, "2.125"))) {
             final @NotNull Map<String, Object> body = purchase(project);
             columns(body).put(typed.get(0), typed.get(1));

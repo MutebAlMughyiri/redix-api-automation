@@ -91,10 +91,12 @@ public class LoadAProjectFileTest {
     @Test(description = "A file that is not a redix project file or is of an older version is refused and nothing is read", testName = "e6458fd6-3c88-44a8-afe0-9b9bae40ffda", priority = 2)
     public void aFileThatIsNotARedixProjectFileOrIsOfAnOlderVersionIsRefusedAndNothingIsRead() {
         final @NotNull String project = project();
-        for (final String text : List.of("{ \"format\": \"another.app\", \"version\": 4 }", "not a file at all", "{ \"format\": \"redix.project\", \"version\": 1 }", "{ \"format\": \"redix.project\", \"version\": 2 }", "{ \"format\": \"redix.project\", \"version\": 3 }",
-                "{ \"format\": \"redix.project\", \"version\": 4, \"lists\": 5 }",
-                "{ \"format\": \"redix.project\", \"version\": 4, \"report\": { \"number\": 7, \"date\": \"2026-11-10\", \"time\": \"9\" } }")) {
+        for (final String text : List.of("{ \"format\": \"another.app\", \"version\": 5 }", "not a file at all", "{ \"format\": \"redix.project\", \"version\": 5, \"columns\": 5 }",
+                "{ \"format\": \"redix.project\", \"version\": 5, \"report\": { \"number\": 7, \"date\": \"2026-11-10\", \"time\": \"9\" } }")) {
             load(Api.asAdmin(), project, text).then().statusCode(400).body("code", equalTo("notAProjectFile"));
+        }
+        for (int version = 1; version < 5; version++) {
+            load(Api.asAdmin(), project, "{ \"format\": \"redix.project\", \"version\": " + version + ", \"lists\": 5 }").then().statusCode(400).body("code", equalTo("projectFileTooOld"));
         }
         nothingSaved(project);
     }
@@ -102,7 +104,7 @@ public class LoadAProjectFileTest {
     @Test(description = "A file of a newer version is refused before its shape is read", testName = "1da235f7-ec5a-462a-a3fb-c26543672f0e", priority = 3)
     public void aFileOfANewerVersionIsRefusedBeforeItsShapeIsRead() {
         final @NotNull String project = project();
-        load(Api.asAdmin(), project, "{ \"format\": \"redix.project\", \"version\": 5, \"categories\": \"nothing like a list\" }").then().statusCode(400)
+        load(Api.asAdmin(), project, "{ \"format\": \"redix.project\", \"version\": 6, \"categories\": \"nothing like a list\" }").then().statusCode(400)
                 .body("code", equalTo("newerVersion"));
     }
 
@@ -112,7 +114,7 @@ public class LoadAProjectFileTest {
         assertEquals(answer.getInt("entries"), 8);
         assertEquals(answer.getInt("tables"), 6);
         assertEquals(answer.getInt("report"), 7);
-        assertTrue(answer.getList("adds.collect { it.part + ' ' + it.count }").containsAll(List.of("categories 3", "items 4", "tables 6", "columnSets 4", "lists 1", "choices 2", "suppliers 2")),
+        assertTrue(answer.getList("adds.collect { it.part + ' ' + it.count }").containsAll(List.of("categories 3", "items 4", "tables 6", "columns 7", "choices 2", "suppliers 2")),
                 answer.prettify());
     }
 
@@ -308,5 +310,22 @@ public class LoadAProjectFileTest {
         nothingSaved(project);
         loaded(project, changed("\"actualBalance\": 345.25", "\"actualBalance\": 10.5"));
         given(Api.asAdmin()).get("/projects/" + project + "/reconciliations/latest").then().statusCode(200);
+    }
+
+    @Test(description = "A file naming a fact of the entry otherwise loads it into the projects own column", testName = "a9abe138-4a61-4114-9d10-7f9dabaf0e3d", priority = 24)
+    public void aFileNamingAFactOfTheEntryOtherwiseLoadsItIntoTheProjectsOwnColumn() {
+        final @NotNull String project = project();
+        final @NotNull List<String> before = Structure.columns(project).getList("name");
+        final @NotNull String file = "{\"format\": \"redix.project\", \"version\": 5, \"columns\": [{\"name\": \"التكلفة\", \"holds\": \"entryAmount\", \"showInReports\": true}], "
+                + "\"categories\": [{\"name\": \"\", \"isRevenue\": false, \"items\": [{\"name\": \"الحراسة\", \"side\": \"expenses\", \"tables\": [{\"name\": \"الحراسة\", "
+                + "\"columns\": [{\"name\": \"التكلفة\"}], \"rows\": [{\"التاريخ\": \"2026-11-02\", \"الوصف\": \"حراسة ليلية\", \"نوع الحركة\": \"إضافة مبلغ\", \"الحساب\": \"" + BANK + "\", \"التكلفة\": 75}]}]}]}]}";
+        assertEquals(loaded(project, file).getInt("entries"), 1);
+        assertEquals(Structure.columns(project).getList("name"), before);
+        assertEquals(entries(project).getFloat("find { it.description == 'حراسة ليلية' }.amount"), 75f);
+        final @NotNull String lacking = file.replace("[{\"name\": \"التكلفة\"}]", "[{\"name\": \"الكلفة\"}]");
+        final @NotNull String other = project();
+        final @NotNull JsonPath rows = refused(other, lacking);
+        assertTrue(codes(rows).contains("file unknownColumn"), rows.prettify());
+        nothingSaved(other);
     }
 }

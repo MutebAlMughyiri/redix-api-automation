@@ -77,8 +77,8 @@ public class ExportThePeriodicReportToExcelTest {
                 .forEach((cell, shown) -> assertEquals(book.value("الخلاصة", cell), shown, cell));
         Map.of(Structure.CAPITAL, "'رأس المال'!G4", "فرق المصروفات", "B6-B5", "مجموع الايرادات", "SUM(B10:B13)", "مجموع المصروفات", "SUM(E10:E14)", "العظم", "'الحديد'!L4")
                 .forEach((label, formula) -> assertEquals(book.formula("الخلاصة", book.beside("الخلاصة", label)), formula, label));
-        assertEquals(book.row(Structure.CAPITAL, 3), List.of("1", "إضافة مبلغ", "Capital", today, Accounts.BANK, "", "1000"));
-        assertEquals(book.row(Structure.ITEM, 3).get(1), "P1");
+        assertEquals(book.row(Structure.CAPITAL, 3), List.of("1", today, "Capital", "إضافة مبلغ", Accounts.BANK, "", "1000"));
+        assertEquals(book.row(Structure.ITEM, 3).get(2), "P1");
         assertEquals(book.formula(Structure.ITEM, "L4"), "SUM(L3:L3)");
     }
 
@@ -89,7 +89,7 @@ public class ExportThePeriodicReportToExcelTest {
         Entries.approved(project, Map.of("amount", 320, "movement", "minus", "description", "مرتجع"));
         final @NotNull Workbook book = book(project);
         final @NotNull List<String> row = book.row(Structure.ITEM, 4);
-        assertEquals(List.of(row.get(0), row.get(4), row.get(11)), List.of("2", "سحب مبلغ", "-320"));
+        assertEquals(List.of(row.get(0), row.get(3), row.get(11)), List.of("2", "سحب مبلغ", "-320"));
         assertEquals(book.value(Structure.ITEM, "L5"), "830");
     }
 
@@ -111,8 +111,8 @@ public class ExportThePeriodicReportToExcelTest {
         Entries.approved(project, Map.of("amount", 320));
         final @NotNull Workbook book = book(project);
         final @NotNull List<String> titles = book.column("القوائم", "A");
-        final @NotNull List<List<Object>> lists = List.of(List.of(Structure.CAPITAL, "B3", Structure.MOVEMENT_TYPE, false, List.of("إضافة مبلغ", "سحب مبلغ")),
-                List.of(Structure.ITEM, "C3", "المورد", true, List.of()), List.of(Structure.ITEM, "I3", "الحساب", false, List.of()),
+        final @NotNull List<List<Object>> lists = List.of(List.of(Structure.CAPITAL, "D3", Structure.MOVEMENT_TYPE, false, List.of("إضافة مبلغ", "سحب مبلغ")),
+                List.of(Structure.ITEM, "F3", "المورد", true, List.of()), List.of(Structure.ITEM, "E3", "الحساب", false, List.of()),
                 List.of(Structure.ITEM, "J3", "طريقة الدفع", true, List.of()));
         for (final @NotNull List<Object> list : lists) {
             final int first = titles.indexOf((String) list.get(2)) + 3;
@@ -189,7 +189,7 @@ public class ExportThePeriodicReportToExcelTest {
         final @NotNull String description = book.find(Structure.ITEM, "الوصف").replaceAll("[0-9]", "");
         assertEquals(book.width(Structure.ITEM, description), 45);
         assertTrue(book.wraps(Structure.ITEM, description + "3"), "a long text does not wrap");
-        for (final @NotNull String header : List.of("التاريخ", "التكلفة")) {
+        for (final @NotNull String header : List.of("التاريخ", "المبلغ")) {
             assertTrue(book.width(Structure.ITEM, book.find(Structure.ITEM, header).replaceAll("[0-9]", "")) >= 10, header + " does not show whole");
         }
         assertFalse(book.holdsARowHeight(Structure.ITEM), "a row keeps a height of its own");

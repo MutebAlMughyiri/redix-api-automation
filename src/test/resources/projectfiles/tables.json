@@ -1,10 +1,52 @@
 {
  "format": "redix.project",
- "version": 4,
+ "version": 5,
  "project": "مشروع A",
- "lists": [
+ "columns": [
+  {
+   "name": "التاريخ",
+   "holds": "entryDate",
+   "showInReports": true
+  },
+  {
+   "name": "الوصف",
+   "holds": "description",
+   "showInReports": true
+  },
+  {
+   "name": "نوع الحركة",
+   "holds": "movement",
+   "showInReports": true
+  },
+  {
+   "name": "الحساب",
+   "holds": "account",
+   "showInReports": true
+  },
+  {
+   "name": "المبلغ",
+   "holds": "entryAmount",
+   "showInReports": true
+  },
+  {
+   "name": "المورد",
+   "holds": "supplier",
+   "showInReports": true
+  },
+  {
+   "name": "سعر الحبة",
+   "holds": "money",
+   "showInReports": true
+  },
+  {
+   "name": "العدد",
+   "holds": "number",
+   "showInReports": true
+  },
   {
    "name": "نوع القيد",
+   "holds": "list",
+   "showInReports": true,
    "choices": [
     {
      "name": "شراء"
@@ -13,215 +55,21 @@
      "name": "مرتجع"
     }
    ]
-  }
- ],
- "columnSets": [
-  {
-   "name": "أعمدة رأس المال",
-   "columns": [
-    {
-     "name": "نوع الحركة",
-     "holds": "movement",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "الوصف",
-     "holds": "description",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "التاريخ",
-     "holds": "entryDate",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "الحساب",
-     "holds": "account",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "المرفق",
-     "holds": "file",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "المبلغ",
-     "holds": "entryAmount",
-     "isRequired": true,
-     "showInReports": true
-    }
-   ]
   },
   {
-   "name": "أعمدة المشتريات",
-   "columns": [
-    {
-     "name": "الوصف",
-     "holds": "description",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "المورد",
-     "holds": "supplier",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "التاريخ",
-     "holds": "entryDate",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "نوع الحركة",
-     "holds": "movement",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "سعر الحبة",
-     "holds": "money",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "العدد",
-     "holds": "number",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "نوع القيد",
-     "holds": "list",
-     "list": "نوع القيد",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "الحساب",
-     "holds": "account",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "طريقة الدفع",
-     "holds": "paymentMethod",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "المرفق",
-     "holds": "file",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "التكلفة",
-     "holds": "entryAmount",
-     "isRequired": true,
-     "showInReports": true
-    }
-   ]
+   "name": "طريقة الدفع",
+   "holds": "paymentMethod",
+   "showInReports": true
   },
   {
-   "name": "أعمدة العقود",
-   "columns": [
-    {
-     "name": "الوصف",
-     "holds": "description",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "التاريخ",
-     "holds": "entryDate",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "نوع الحركة",
-     "holds": "movement",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "الاتفاق",
-     "holds": "agreement",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "الحساب",
-     "holds": "account",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "طريقة الدفع",
-     "holds": "paymentMethod",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "المرفق",
-     "holds": "file",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "الدفعة",
-     "holds": "entryAmount",
-     "isRequired": true,
-     "showInReports": true
-    }
-   ]
+   "name": "المرفق",
+   "holds": "file",
+   "showInReports": true
   },
   {
-   "name": "أعمدة الإيرادات",
-   "columns": [
-    {
-     "name": "الوصف",
-     "holds": "description",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "التاريخ",
-     "holds": "entryDate",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "نوع الحركة",
-     "holds": "movement",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "الحساب",
-     "holds": "account",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "المرفق",
-     "holds": "file",
-     "isRequired": false,
-     "showInReports": false
-    },
-    {
-     "name": "المبلغ",
-     "holds": "entryAmount",
-     "isRequired": true,
-     "showInReports": true
-    }
-   ]
+   "name": "الاتفاق",
+   "holds": "agreement",
+   "showInReports": true
   }
  ],
  "categories": [
@@ -235,7 +83,26 @@
      "tables": [
       {
        "name": "تكلفة الأرض",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     }
@@ -251,7 +118,26 @@
      "tables": [
       {
        "name": "المكتب الهندسي",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -261,7 +147,26 @@
      "tables": [
       {
        "name": "رسوم الأمانة",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -271,7 +176,26 @@
      "tables": [
       {
        "name": "المكتب المشرف",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -281,7 +205,26 @@
      "tables": [
       {
        "name": "التأمين",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -291,7 +234,26 @@
      "tables": [
       {
        "name": "المحاسب",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -301,7 +263,26 @@
      "tables": [
       {
        "name": "أخرى",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     }
@@ -317,7 +298,26 @@
      "tables": [
       {
        "name": "الحفر",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -327,7 +327,26 @@
      "tables": [
       {
        "name": "الحديد",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -337,7 +356,26 @@
      "tables": [
       {
        "name": "الخرسانة",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -347,7 +385,26 @@
      "tables": [
       {
        "name": "البناء",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -362,7 +419,26 @@
      "tables": [
       {
        "name": "الكهرباء",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -372,7 +448,26 @@
      "tables": [
       {
        "name": "السباكة",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -382,7 +477,26 @@
      "tables": [
       {
        "name": "ردود الماء",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -392,7 +506,26 @@
      "tables": [
       {
        "name": "أغراض الموقع",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     }
@@ -408,7 +541,26 @@
      "tables": [
       {
        "name": "السباكة",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -418,7 +570,26 @@
      "tables": [
       {
        "name": "الكهرباء",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -428,7 +599,26 @@
      "tables": [
       {
        "name": "أبواب خارجية",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -438,7 +628,26 @@
      "tables": [
       {
        "name": "لياسة",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -448,7 +657,26 @@
      "tables": [
       {
        "name": "جبس",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -458,7 +686,26 @@
      "tables": [
       {
        "name": "بلاط",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -468,7 +715,26 @@
      "tables": [
       {
        "name": "بويه",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -478,7 +744,26 @@
      "tables": [
       {
        "name": "ألمنيوم",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -488,7 +773,26 @@
      "tables": [
       {
        "name": "درابزين",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -498,7 +802,26 @@
      "tables": [
       {
        "name": "حجر الواجهة",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -508,7 +831,26 @@
      "tables": [
       {
        "name": "أبواب داخلية",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -518,7 +860,26 @@
      "tables": [
       {
        "name": "العوازل",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -528,7 +889,26 @@
      "tables": [
       {
        "name": "معدات تشطيب",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -538,7 +918,26 @@
      "tables": [
       {
        "name": "رواتب الحارس",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     }
@@ -554,7 +953,26 @@
      "tables": [
       {
        "name": "إشراف مالي",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     },
@@ -564,7 +982,26 @@
      "tables": [
       {
        "name": "إشراف ميداني",
-       "columnSet": "أعمدة المشتريات"
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     }
@@ -580,7 +1017,11 @@
      "tables": [
       {
        "name": "استرجاع الضرائب",
-       "columnSet": "أعمدة الإيرادات"
+       "columns": [
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     }
@@ -596,7 +1037,11 @@
      "tables": [
       {
        "name": "إيرادات أخرى",
-       "columnSet": "أعمدة الإيرادات"
+       "columns": [
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     }
@@ -612,7 +1057,11 @@
      "tables": [
       {
        "name": "البيع",
-       "columnSet": "أعمدة الإيرادات"
+       "columns": [
+        {
+         "name": "المرفق"
+        }
+       ]
       }
      ]
     }

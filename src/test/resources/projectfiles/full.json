@@ -1,15 +1,57 @@
 {
  "format": "redix.project",
- "version": 4,
+ "version": 5,
  "project": "مشروع الاختبار",
  "report": {
   "number": 7,
   "date": "2026-11-10",
   "time": "09:30"
  },
- "lists": [
+ "columns": [
+  {
+   "name": "التاريخ",
+   "holds": "entryDate",
+   "showInReports": true
+  },
+  {
+   "name": "الوصف",
+   "holds": "description",
+   "showInReports": true
+  },
+  {
+   "name": "نوع الحركة",
+   "holds": "movement",
+   "showInReports": true
+  },
+  {
+   "name": "الحساب",
+   "holds": "account",
+   "showInReports": true
+  },
+  {
+   "name": "المبلغ",
+   "holds": "entryAmount",
+   "showInReports": true
+  },
+  {
+   "name": "المورد",
+   "holds": "supplier",
+   "showInReports": true
+  },
+  {
+   "name": "سعر الحبة",
+   "holds": "money",
+   "showInReports": true
+  },
+  {
+   "name": "العدد",
+   "holds": "number",
+   "showInReports": true
+  },
   {
    "name": "نوع القيد",
+   "holds": "list",
+   "showInReports": true,
    "choices": [
     {
      "name": "شراء"
@@ -18,215 +60,21 @@
      "name": "مرتجع"
     }
    ]
-  }
- ],
- "columnSets": [
-  {
-   "name": "أعمدة رأس المال",
-   "columns": [
-    {
-     "name": "نوع الحركة",
-     "holds": "movement",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "الوصف",
-     "holds": "description",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "التاريخ",
-     "holds": "entryDate",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "الحساب",
-     "holds": "account",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "المرفق",
-     "holds": "file",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "المبلغ",
-     "holds": "entryAmount",
-     "isRequired": true,
-     "showInReports": true
-    }
-   ]
   },
   {
-   "name": "أعمدة المشتريات",
-   "columns": [
-    {
-     "name": "الوصف",
-     "holds": "description",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "المورد",
-     "holds": "supplier",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "التاريخ",
-     "holds": "entryDate",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "نوع الحركة",
-     "holds": "movement",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "سعر الحبة",
-     "holds": "money",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "العدد",
-     "holds": "number",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "نوع القيد",
-     "holds": "list",
-     "list": "نوع القيد",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "الحساب",
-     "holds": "account",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "طريقة الدفع",
-     "holds": "paymentMethod",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "المرفق",
-     "holds": "file",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "التكلفة",
-     "holds": "entryAmount",
-     "isRequired": true,
-     "showInReports": true
-    }
-   ]
+   "name": "طريقة الدفع",
+   "holds": "paymentMethod",
+   "showInReports": true
   },
   {
-   "name": "أعمدة العقود",
-   "columns": [
-    {
-     "name": "الوصف",
-     "holds": "description",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "التاريخ",
-     "holds": "entryDate",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "نوع الحركة",
-     "holds": "movement",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "الاتفاق",
-     "holds": "agreement",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "الحساب",
-     "holds": "account",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "طريقة الدفع",
-     "holds": "paymentMethod",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "المرفق",
-     "holds": "file",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "الدفعة",
-     "holds": "entryAmount",
-     "isRequired": true,
-     "showInReports": true
-    }
-   ]
+   "name": "المرفق",
+   "holds": "file",
+   "showInReports": true
   },
   {
-   "name": "أعمدة الإيرادات",
-   "columns": [
-    {
-     "name": "الوصف",
-     "holds": "description",
-     "isRequired": false,
-     "showInReports": true
-    },
-    {
-     "name": "التاريخ",
-     "holds": "entryDate",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "نوع الحركة",
-     "holds": "movement",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "الحساب",
-     "holds": "account",
-     "isRequired": true,
-     "showInReports": true
-    },
-    {
-     "name": "المرفق",
-     "holds": "file",
-     "isRequired": false,
-     "showInReports": false
-    },
-    {
-     "name": "المبلغ",
-     "holds": "entryAmount",
-     "isRequired": true,
-     "showInReports": true
-    }
-   ]
+   "name": "الاتفاق",
+   "holds": "agreement",
+   "showInReports": true
   }
  ],
  "categories": [
@@ -240,7 +88,26 @@
      "tables": [
       {
        "name": "بلاط",
-       "columnSet": "أعمدة المشتريات",
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ],
        "rows": [
         {
          "الوصف": "بلاط أرضي",
@@ -250,7 +117,7 @@
          "نوع القيد": "شراء",
          "الحساب": "حساب المؤسسة",
          "طريقة الدفع": "شبكة",
-         "التكلفة": 100
+         "المبلغ": 100
         },
         {
          "الوصف": "بلاط مرتجع",
@@ -260,13 +127,32 @@
          "نوع القيد": "مرتجع",
          "الحساب": "حساب المؤسسة",
          "طريقة الدفع": "شبكة",
-         "التكلفة": 20.25
+         "المبلغ": 20.25
         }
        ]
       },
       {
        "name": "مواد الاختبار",
-       "columnSet": "أعمدة المشتريات",
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ],
        "rows": [
         {
          "الوصف": "مواد",
@@ -276,7 +162,7 @@
          "نوع القيد": "شراء",
          "الحساب": "حساب المؤسسة",
          "طريقة الدفع": "طريقة الاختبار",
-         "التكلفة": 50,
+         "المبلغ": 50,
          "سعر الحبة": 10,
          "العدد": 5
         }
@@ -285,7 +171,17 @@
       {
        "name": "دفعات مقاول الاختبار",
        "kind": "contract",
-       "columnSet": "أعمدة العقود",
+       "columns": [
+        {
+         "name": "الاتفاق"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ],
        "contractAmount": 1000,
        "rows": [
         {
@@ -295,7 +191,7 @@
          "الاتفاق": "داخل الاتفاق",
          "الحساب": "حساب المؤسسة",
          "طريقة الدفع": "شبكة",
-         "الدفعة": 300
+         "المبلغ": 300
         }
        ]
       }
@@ -313,7 +209,26 @@
      "tables": [
       {
        "name": "بند الاختبار",
-       "columnSet": "أعمدة المشتريات",
+       "columns": [
+        {
+         "name": "المورد"
+        },
+        {
+         "name": "سعر الحبة"
+        },
+        {
+         "name": "العدد"
+        },
+        {
+         "name": "نوع القيد"
+        },
+        {
+         "name": "طريقة الدفع"
+        },
+        {
+         "name": "المرفق"
+        }
+       ],
        "rows": [
         {
          "الوصف": "صنف",
@@ -323,7 +238,7 @@
          "نوع القيد": "شراء",
          "الحساب": "حساب المؤسسة",
          "طريقة الدفع": "شبكة",
-         "التكلفة": 40
+         "المبلغ": 40
         }
        ]
       }
@@ -342,7 +257,11 @@
      "tables": [
       {
        "name": "شريك الاختبار",
-       "columnSet": "أعمدة رأس المال",
+       "columns": [
+        {
+         "name": "المرفق"
+        }
+       ],
        "rows": [
         {
          "نوع الحركة": "إضافة مبلغ",
@@ -374,7 +293,11 @@
      "tables": [
       {
        "name": "استرجاع الضرائب",
-       "columnSet": "أعمدة الإيرادات",
+       "columns": [
+        {
+         "name": "المرفق"
+        }
+       ],
        "rows": [
         {
          "الوصف": "استرجاع",

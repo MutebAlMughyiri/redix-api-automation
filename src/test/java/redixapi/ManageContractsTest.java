@@ -8,6 +8,7 @@ import io.restassured.response.Response;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
+import redix.support.Contracts;
 import redix.support.Entries;
 import redix.support.Files;
 import redix.support.History;
@@ -37,7 +38,7 @@ public class ManageContractsTest {
     /** A contract's terms and parties: a value of 10,000 on an item of expenses, with a new contractor. */
     private static @NotNull Map<String, Object> terms(final @NotNull String projectId) {
         return new HashMap<>(Map.of("supplierId", Suppliers.add(projectId, "Contractor " + UUID.randomUUID().toString().substring(0, 6)), "itemId",
-                Structure.itemId(projectId, Structure.EMPTY_ITEM), "setId", Structure.setId(projectId, Structure.PAYMENTS_SET), "value", 10000, "isOpenValue", false));
+                Structure.itemId(projectId, Structure.EMPTY_ITEM), "value", 10000, "isOpenValue", false));
     }
 
     private static @NotNull Response add(final @NotNull String projectId, final @NotNull Map<String, Object> body) {
@@ -50,9 +51,7 @@ public class ManageContractsTest {
     }
 
     private static @NotNull Response amend(final @NotNull String projectId, final @NotNull String contractId, final @NotNull Map<String, Object> body) {
-        final @NotNull Map<String, Object> asked = new HashMap<>(body);
-        asked.putIfAbsent("setId", Structure.setId(projectId, Structure.PAYMENTS_SET));
-        return given(Api.asAdmin()).body(asked).put(contracts(projectId) + "/" + contractId);
+        return given(Api.asAdmin()).body(body).put(contracts(projectId) + "/" + contractId);
     }
 
     private static @NotNull JsonPath listed(final @NotNull String projectId) {
@@ -100,7 +99,7 @@ public class ManageContractsTest {
     @Test(description = "The remaining is the value less what was paid inside the contract", testName = "df1b79fd-aed1-460d-923a-4ea125116c94", priority = 3)
     public void theRemainingIsTheValueLessWhatWasPaidInsideTheContract() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String contract = added(project, terms(project));
+        final @NotNull String contract = Contracts.add(project, Structure.itemId(project, Structure.EMPTY_ITEM), "Contractor Co");
         paid(project, contract, 3000, false);
         paid(project, contract, 1500, true);
         assertEquals(one(project, contract).getDouble("paid"), 3000.0);
