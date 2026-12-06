@@ -22,10 +22,10 @@ import java.util.Map;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class AttachASharedFileToARecordedEntryTest {
     private static @NotNull String file(final @NotNull String projectId) {
@@ -44,26 +44,16 @@ public class AttachASharedFileToARecordedEntryTest {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/entries/" + entryId).then().statusCode(200).extract().jsonPath();
     }
 
-    private static @NotNull String purchaseWith(final @NotNull String projectId, final @NotNull Map<String, Object> changes) {
-        final @NotNull Map<String, Object> body = Entries.purchaseOf(projectId, Structure.itemId(projectId, Structure.ITEM));
-        body.putAll(changes);
-        return Entries.record(Api.asAdmin(), projectId, body).then().statusCode(201).extract().path("id");
-    }
-
     private static @NotNull String payment(final @NotNull String projectId) {
         final @NotNull String item = Structure.itemId(projectId, Structure.EMPTY_ITEM);
         return Entries.payment(projectId, item, Contracts.add(projectId, item, "Contractor " + System.nanoTime()), 1000, false);
     }
 
-    private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
-        answer.then().statusCode(status).body("code", equalTo(code));
-    }
-
     @Test(description = "10c_d5_every kind that pays something is listed with or without a file", testName = "d4917ab1-bb24-4b2d-81e9-9c1be17bcfb0", priority = 1)
     public void _10cD5EveryKindThatPaysSomethingIsListedWithOrWithoutAFile() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String bare = purchaseWith(project, Map.of("submit", true));
-        final @NotNull String filed = purchaseWith(project, Map.of("submit", true, "attachmentId", file(project)));
+        final @NotNull String bare = Entries.purchase(project, Map.of("submit", true));
+        final @NotNull String filed = Entries.purchase(project, Map.of("submit", true, "attachmentId", file(project)));
         final @NotNull String paid = payment(project);
         Entries.submit(project, paid);
         assertTrue(attachable(Api.asAdmin(), project).containsAll(List.of(bare, filed, paid)));
@@ -72,9 +62,9 @@ public class AttachASharedFileToARecordedEntryTest {
     @Test(description = "10c_a deduction a credit note and a removed entry are not listed and cannot take one", testName = "69a1a3c9-dc8e-4bd3-baf4-e3c50627bebe", priority = 2)
     public void _10cADeductionACreditNoteAndARemovedEntryAreNotListedAndCannotTakeOne() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String deduction = purchaseWith(project, Map.of("amount", 50, "movement", "minus", "description", "Discount", "submit", true));
-        final @NotNull String credit = purchaseWith(project, Map.of("amount", 80, "movement", "minus", "submit", true));
-        final @NotNull String removed = purchaseWith(project, Map.of("submit", true));
+        final @NotNull String deduction = Entries.purchase(project, Map.of("amount", 50, "movement", "minus", "description", "Discount", "submit", true));
+        final @NotNull String credit = Entries.purchase(project, Map.of("amount", 80, "movement", "minus", "submit", true));
+        final @NotNull String removed = Entries.purchase(project, Map.of("submit", true));
         Entries.approve(project, removed);
         given(Api.asAdmin()).post("/projects/" + project + "/users/" + People.admin().userId() + "/permissions/removeApprovedEntries").then().statusCode(200);
         given(Api.asAdmin()).delete("/projects/" + project + "/entries/" + removed).then().statusCode(200);
@@ -92,7 +82,7 @@ public class AttachASharedFileToARecordedEntryTest {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = People.in(project, "recordEntries", "chargeAnyAccount");
         final @NotNull String mine = Entries.draft(project, field.asked());
-        final @NotNull String theirs = purchaseWith(project, Map.of("submit", true));
+        final @NotNull String theirs = Entries.purchase(project, Map.of("submit", true));
         assertEquals(attachable(field.asked(), project), List.of(mine));
         attach(field.asked(), project, mine, file(project)).then().statusCode(200);
         refusedAs(attach(field.asked(), project, theirs, file(project)), 403, "notYourEntry");
@@ -128,7 +118,7 @@ public class AttachASharedFileToARecordedEntryTest {
     public void _10eR5AnEntryWithAFileIsListedAndKeepsBothFilesAfterTheAttach() {
         final @NotNull String project = Projects.approved();
         final @NotNull String first = file(project);
-        final @NotNull String entry = purchaseWith(project, Map.of("attachmentId", first, "submit", true));
+        final @NotNull String entry = Entries.purchase(project, Map.of("attachmentId", first, "submit", true));
         assertTrue(attachable(Api.asAdmin(), project).contains(entry));
         final @NotNull String second = file(project);
         attach(Api.asAdmin(), project, entry, second).then().statusCode(200);
@@ -141,7 +131,7 @@ public class AttachASharedFileToARecordedEntryTest {
     public void _10gR9TheEntrysPageCarriesEveryFileItHoldsTheOldestFirstEachWithItsRoleNameTypeAndDate() {
         final @NotNull String project = Projects.approved();
         final @NotNull String first = file(project);
-        final @NotNull String entry = purchaseWith(project, Map.of("attachmentId", first));
+        final @NotNull String entry = Entries.purchase(project, Map.of("attachmentId", first));
         final @NotNull String second = file(project);
         attach(Api.asAdmin(), project, entry, second).then().statusCode(200);
         final @NotNull JsonPath files = read(project, entry);
@@ -157,15 +147,15 @@ public class AttachASharedFileToARecordedEntryTest {
     @Test(description = "10g_an entry with no file carries none and no other entrys file", testName = "23247592-1f3a-44e1-9dc8-da24dc43bcb2", priority = 8)
     public void _10gAnEntryWithNoFileCarriesNoneAndNoOtherEntrysFile() {
         final @NotNull String project = Projects.approved();
-        purchaseWith(project, Map.of("attachmentId", file(project)));
-        final @NotNull String bare = purchaseWith(project, Map.of());
+        Entries.purchase(project, Map.of("attachmentId", file(project)));
+        final @NotNull String bare = Entries.purchase(project, Map.of());
         assertEquals(read(project, bare).getList("attachments"), List.of());
     }
 
     @Test(description = "Each file takes its tables role", testName = "b2def98b-35bf-4a5d-bc6c-e7fdc8ac7cc7", priority = 9)
     public void eachFileTakesItsTablesRole() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String purchase = purchaseWith(project, Map.of());
+        final @NotNull String purchase = Entries.purchase(project, Map.of());
         final @NotNull String paid = payment(project);
         attach(Api.asAdmin(), project, purchase, file(project)).then().statusCode(200);
         attach(Api.asAdmin(), project, paid, file(project)).then().statusCode(200);
@@ -199,15 +189,15 @@ public class AttachASharedFileToARecordedEntryTest {
     public void aFileAlreadyOnAnEntryIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull String shared = file(project);
-        final @NotNull String entry = purchaseWith(project, Map.of("attachmentId", shared));
+        final @NotNull String entry = Entries.purchase(project, Map.of("attachmentId", shared));
         refusedAs(attach(Api.asAdmin(), project, entry, shared), 409, "invoiceAlreadyAttached");
-        refusedAs(attach(Api.asAdmin(), project, purchaseWith(project, Map.of()), shared), 409, "invoiceAlreadyAttached");
+        refusedAs(attach(Api.asAdmin(), project, Entries.purchase(project, Map.of()), shared), 409, "invoiceAlreadyAttached");
     }
 
     @Test(description = "A file of no such attachment is refused", testName = "e9e7655d-516d-4eb0-8a00-b264c1b78356", priority = 13)
     public void aFileOfNoSuchAttachmentIsRefused() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String entry = purchaseWith(project, Map.of());
+        final @NotNull String entry = Entries.purchase(project, Map.of());
         refusedAs(attach(Api.asAdmin(), project, entry, UUID.randomUUID().toString()), 400, "unknownAttachment");
         refusedAs(attach(Api.asAdmin(), project, entry, file(Projects.approved())), 400, "unknownAttachment");
     }

@@ -43,13 +43,6 @@ public class TransferBetweenAccountsTest {
         }
     }
 
-    /** A purchase of amount from the account accountId, sent for approval when submit; its id. */
-    private static @NotNull String bought(final @NotNull String projectId, final @NotNull String accountId, final int amount, final boolean submit) {
-        final @NotNull Map<String, Object> body = Entries.purchaseOf(projectId, Structure.itemId(projectId, Structure.ITEM));
-        body.putAll(Map.of("accountId", accountId, "amount", amount, "submit", submit));
-        return Entries.record(Api.asAdmin(), projectId, body).then().statusCode(201).extract().path("id");
-    }
-
     private static @NotNull Person field(final @NotNull String projectId) {
         return People.in(projectId, "addSupplier", "recordEntries", "deleteEntries", "attachFiles", "seeReports", "chargeAnyAccount");
     }
@@ -97,7 +90,7 @@ public class TransferBetweenAccountsTest {
         final @NotNull String checked = Accounts.named(funded.project(), "حساب مطابق");
         Accounts.count(funded.project(), Map.of(checked, 0, funded.bank(), 4900, funded.treasury(), 100)).then().statusCode(200);
         final @NotNull String drafted = Accounts.named(funded.project(), "حساب المسودة");
-        bought(funded.project(), drafted, 50, false);
+        Entries.purchase(funded.project(), Map.of("accountId", drafted, "amount", 50));
         for (final @NotNull String used : List.of(funded.treasury(), checked, drafted)) {
             given(Api.asAdmin()).delete("/projects/" + funded.project() + "/accounts/" + used).then().statusCode(409).body("code", equalTo("accountInUse"));
         }
@@ -126,10 +119,10 @@ public class TransferBetweenAccountsTest {
     @Test(description = "A balance moves only with approved entries and may go below zero", testName = "3bb6d1f4-db4d-4071-95e0-2418b33ca406", priority = 5)
     public void aBalanceMovesOnlyWithApprovedEntriesAndMayGoBelowZero() {
         final @NotNull Funded funded = Funded.with(1000);
-        bought(funded.project(), funded.bank(), 300, true);
-        bought(funded.project(), funded.bank(), 70, false);
+        Entries.waiting(funded.project(), Map.of("accountId", funded.bank(), "amount", 300));
+        Entries.purchase(funded.project(), Map.of("accountId", funded.bank(), "amount", 70));
         assertEquals(Accounts.balanceOf(funded.project(), funded.bank()), 1000.0);
-        Entries.approve(funded.project(), bought(funded.project(), funded.bank(), 1500, true));
+        Entries.approve(funded.project(), Entries.waiting(funded.project(), Map.of("accountId", funded.bank(), "amount", 1500)));
         assertEquals(Accounts.balanceOf(funded.project(), funded.bank()), -500.0);
     }
 
@@ -140,15 +133,15 @@ public class TransferBetweenAccountsTest {
         intoTreasury.remove("paymentMethodId");
         intoTreasury.putAll(Map.of("accountId", funded.treasury(), "amount", 500, "submit", true));
         Entries.approve(funded.project(), Entries.record(Api.asAdmin(), funded.project(), intoTreasury).then().statusCode(201).extract().path("id"));
-        final @NotNull String covered = bought(funded.project(), funded.bank(), 400, true);
+        final @NotNull String covered = Entries.waiting(funded.project(), Map.of("accountId", funded.bank(), "amount", 400));
         assertEquals(shortBy(funded.project(), covered), 0.0);
-        final @NotNull String first = bought(funded.project(), funded.bank(), 300, true);
-        final @NotNull String second = bought(funded.project(), funded.bank(), 600, true);
+        final @NotNull String first = Entries.waiting(funded.project(), Map.of("accountId", funded.bank(), "amount", 300));
+        final @NotNull String second = Entries.waiting(funded.project(), Map.of("accountId", funded.bank(), "amount", 600));
         final @NotNull Map<String, Object> sale = Entries.purchaseOf(funded.project(), Structure.itemId(funded.project(), Structure.SALE));
         sale.remove("paymentMethodId");
         sale.putAll(Map.of("amount", 9000, "submit", true));
         final @NotNull String coming = Entries.record(Api.asAdmin(), funded.project(), sale).then().statusCode(201).extract().path("id");
-        final @NotNull String elsewhere = bought(funded.project(), funded.treasury(), 50, true);
+        final @NotNull String elsewhere = Entries.waiting(funded.project(), Map.of("accountId", funded.treasury(), "amount", 50));
         final @NotNull Map<String, Double> want = Map.of(covered, 300.0, first, 300.0, second, 300.0, coming, 0.0, elsewhere, 0.0);
         want.forEach((id, shortfall) -> assertEquals(shortBy(funded.project(), id), shortfall, id));
         Accounts.transfer(Api.asAdmin(), funded.project(), funded.treasury(), funded.bank(), 300, "").then().statusCode(200);
@@ -162,8 +155,8 @@ public class TransferBetweenAccountsTest {
     @Test(description = "The entries list carries the shortfall a draft counts itself and approval forgets it", testName = "a2e6c65d-83fa-4fd8-b1d3-2fc378a9f88b", priority = 7)
     public void theEntriesListCarriesTheShortfallADraftCountsItselfAndApprovalForgetsIt() {
         final @NotNull Funded funded = Funded.with(100);
-        final @NotNull String waiting = bought(funded.project(), funded.bank(), 150, true);
-        final @NotNull String draft = bought(funded.project(), funded.bank(), 20, false);
+        final @NotNull String waiting = Entries.waiting(funded.project(), Map.of("accountId", funded.bank(), "amount", 150));
+        final @NotNull String draft = Entries.purchase(funded.project(), Map.of("accountId", funded.bank(), "amount", 20));
         final @NotNull JsonPath listed = given(Api.asAdmin()).get("/projects/" + funded.project() + "/entries").then().statusCode(200).extract().jsonPath();
         assertEquals(List.of(listed.getDouble("find { it.id == '" + waiting + "' }.accountShortBy"), listed.getDouble("find { it.id == '" + draft + "' }.accountShortBy")),
                 List.of(50.0, 70.0));

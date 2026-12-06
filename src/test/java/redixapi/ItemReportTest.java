@@ -26,13 +26,6 @@ import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
 
 public class ItemReportTest {
-    /** A purchase of amount into the table tableId of the item itemId, sent for approval; its id. */
-    private static @NotNull String sent(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String tableId, final int amount) {
-        final @NotNull Map<String, Object> body = Entries.purchaseOf(projectId, itemId);
-        body.putAll(Map.of("tableId", tableId, "amount", amount, "submit", true));
-        return Entries.record(Api.asAdmin(), projectId, body).then().statusCode(201).extract().path("id");
-    }
-
     @Test(description = "An items tables and its contracts among them add up to its total", testName = "d0ec9674-4566-4a12-b7a2-88c1dac30dbe", priority = 1)
     public void anItemsTablesAndItsContractsAmongThemAddUpToItsTotal() {
         final @NotNull String project = Projects.approved();
@@ -40,7 +33,7 @@ public class ItemReportTest {
         final @NotNull JsonPath tables = Structure.tablesOf(project, item);
         final @NotNull String table = tables.getString("[0].id");
         final @NotNull String contract = Contracts.add(project, item, "شركة النخيل " + People.tag());
-        for (final @NotNull String id : List.of(sent(project, item, table, 115), sent(project, item, table, 50), sent(project, item, contract, 300))) {
+        for (final @NotNull String id : List.of(Entries.waiting(project, Map.of("itemId", item, "tableId", table, "amount", 115)), Entries.waiting(project, Map.of("itemId", item, "tableId", table, "amount", 50)), Entries.waiting(project, Map.of("itemId", item, "tableId", contract, "amount", 300)))) {
             Entries.approve(project, id);
         }
         final @NotNull JsonPath report = given(Api.asAdmin()).get("/projects/" + project + "/reports/items/" + item).then().statusCode(200).extract().jsonPath();

@@ -5,8 +5,11 @@ package redix.support;
 
 import io.restassured.builder.RequestSpecBuilder;
 import io.restassured.http.ContentType;
+import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
+
+import static org.hamcrest.Matchers.equalTo;
 
 /**
  * The REDIX API every test calls: its address, the JSON it speaks, and who calls it. Every request and its answer are written into the
@@ -32,5 +35,10 @@ public final class Api {
     /** A request with token, the access token of a session. */
     public static @NotNull RequestSpecification as(final @NotNull String token) {
         return new RequestSpecBuilder().addRequestSpecification(anonymous()).addHeader("Authorization", "Bearer " + token).build();
+    }
+
+    /** answer is the API's refusal: status, and code, the word that names it. */
+    public static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
+        answer.then().statusCode(status).body("code", equalTo(code));
     }
 }

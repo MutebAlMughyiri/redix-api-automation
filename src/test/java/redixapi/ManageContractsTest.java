@@ -29,6 +29,7 @@ import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNull;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class ManageContractsTest {
     private static @NotNull String contracts(final @NotNull String projectId) {
@@ -74,10 +75,6 @@ public class ManageContractsTest {
         final @NotNull String entry = Entries.payment(projectId, Structure.itemId(projectId, Structure.EMPTY_ITEM), contractId, amount, outside);
         Entries.submit(projectId, entry);
         Entries.approve(projectId, entry);
-    }
-
-    private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
-        answer.then().statusCode(status).body("code", equalTo(code));
     }
 
     @Test(description = "Finance adds a contract with its name item and value", testName = "5e7a8583-fd35-42cf-9e66-c4ffe5ccf4a2", priority = 1)

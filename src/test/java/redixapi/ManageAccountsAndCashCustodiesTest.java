@@ -28,6 +28,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class ManageAccountsAndCashCustodiesTest {
     private static final @NotNull String RETIRED = "accounts have no opening balance since 10 Nov 2026 (redix-api 0073f6f, redix-app #89): money enters an account only through "
@@ -85,19 +86,13 @@ public class ManageAccountsAndCashCustodiesTest {
         Entries.sold(projectId, 1000);
         final @NotNull String treasury = Accounts.named(projectId, TREASURY);
         Accounts.transfer(Api.asAdmin(), projectId, Accounts.bank(projectId), treasury, 400, "").then().statusCode(200);
-        final @NotNull Map<String, Object> purchase = Entries.purchaseOf(projectId, Structure.itemId(projectId, Structure.ITEM));
-        purchase.putAll(Map.of("amount", 300, "submit", true));
-        Entries.approve(projectId, Entries.record(Api.asAdmin(), projectId, purchase).then().statusCode(201).extract().path("id"));
+        Entries.approved(projectId, Map.of("amount", 300));
         Accounts.count(projectId, Map.of(Accounts.bank(projectId), 300, treasury, 400)).then().statusCode(200);
         return treasury;
     }
 
     private static @NotNull List<Object> lineIds(final @NotNull Person person, final @NotNull String projectId, final @NotNull String query) {
         return Accounts.history(person.asked(), projectId, query).stream().map(line -> line.get("id")).toList();
-    }
-
-    private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
-        answer.then().statusCode(status).body("code", equalTo(code));
     }
 
     @Test(description = "Finance adds a bank account with its opening balance", testName = "60b84ca4-2ff6-47d7-a5f6-e8e9dff7757e", priority = 1)

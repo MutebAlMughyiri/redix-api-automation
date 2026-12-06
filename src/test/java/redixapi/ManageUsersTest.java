@@ -32,6 +32,7 @@ import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class ManageUsersTest {
     private static @NotNull Response create(final @NotNull String projectId, final @NotNull NewPerson request) {
@@ -52,10 +53,6 @@ public class ManageUsersTest {
 
     private static @NotNull JsonPath listedTo(final @NotNull Person person, final @NotNull String projectId) {
         return new JsonPath(given(person.asked()).get("/projects").then().statusCode(200).extract().asString()).setRootPath("find { it.id == '" + projectId + "' }");
-    }
-
-    private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
-        answer.then().statusCode(status).body("code", equalTo(code));
     }
 
     private static void takeOut(final @NotNull String projectId, final @NotNull String userId) {

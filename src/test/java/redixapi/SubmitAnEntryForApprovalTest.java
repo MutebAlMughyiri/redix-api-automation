@@ -30,6 +30,7 @@ import static org.hamcrest.Matchers.hasItems;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class SubmitAnEntryForApprovalTest {
     private static @NotNull Map<String, Object> purchase(final @NotNull String projectId) {
@@ -58,10 +59,6 @@ public class SubmitAnEntryForApprovalTest {
 
     private static @NotNull Person field(final @NotNull String projectId) {
         return People.in(projectId, "recordEntries", "chargeAnyAccount");
-    }
-
-    private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
-        answer.then().statusCode(status).body("code", equalTo(code));
     }
 
     @Test(description = "A draft with its file is sent and is pending", testName = "3d46d196-11cc-4735-a600-4e9e3bcbb6b1", priority = 1)

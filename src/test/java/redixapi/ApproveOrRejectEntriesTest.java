@@ -38,18 +38,11 @@ public class ApproveOrRejectEntriesTest {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/entries/" + entryId).then().statusCode(200).extract().jsonPath();
     }
 
-    /** A purchase of amount the admin recorded and sent for approval. */
-    private static @NotNull String sent(final @NotNull String projectId, final int amount) {
-        final @NotNull Map<String, Object> body = Entries.purchaseOf(projectId, Structure.itemId(projectId, Structure.ITEM));
-        body.putAll(Map.of("amount", amount, "submit", true));
-        return Entries.record(Api.asAdmin(), projectId, body).then().statusCode(201).extract().path("id");
-    }
-
     /** A project whose admin approved a purchase of 1150, then rejected one of 300 because «فاتورة مكررة». */
     private static @NotNull String decided() {
         final @NotNull String project = Projects.approved();
-        Entries.approve(project, sent(project, 1150));
-        reject(project, sent(project, 300), "فاتورة مكررة").then().statusCode(200);
+        Entries.approve(project, Entries.waiting(project, Map.of("amount", 1150)));
+        reject(project, Entries.waiting(project, Map.of("amount", 300)), "فاتورة مكررة").then().statusCode(200);
         return project;
     }
 

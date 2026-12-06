@@ -33,6 +33,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class RecordAPurchaseExpenseTest {
     private static @NotNull Map<String, Object> purchase(final @NotNull String projectId) {
@@ -52,10 +53,6 @@ public class RecordAPurchaseExpenseTest {
 
     private static @NotNull JsonPath read(final @NotNull String projectId, final @NotNull String entryId) {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/entries/" + entryId).then().statusCode(200).extract().jsonPath();
-    }
-
-    private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
-        answer.then().statusCode(status).body("code", equalTo(code));
     }
 
     private static void refusedOver(final @NotNull Response answer, final @NotNull String code, final @NotNull String columnKey) {

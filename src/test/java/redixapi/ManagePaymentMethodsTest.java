@@ -26,6 +26,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class ManagePaymentMethodsTest {
     private static @NotNull String methods(final @NotNull String projectId) {
@@ -63,10 +64,6 @@ public class ManagePaymentMethodsTest {
 
     private static @NotNull List<String> sorted(final @NotNull String... ids) {
         return Arrays.stream(ids).sorted().toList();
-    }
-
-    private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
-        answer.then().statusCode(status).body("code", equalTo(code));
     }
 
     @Test(description = "Finance adds a method at the end of the list", testName = "871066b1-95fb-4804-850c-3ce34eeba1e7", priority = 4)

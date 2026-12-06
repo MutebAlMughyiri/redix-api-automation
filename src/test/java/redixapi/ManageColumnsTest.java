@@ -26,6 +26,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 /** UC-013, redix-api #196: a project keeps one list of columns of its own, in one order, and each table ticks the ones it asks. */
 public class ManageColumnsTest {
@@ -74,10 +75,6 @@ public class ManageColumnsTest {
 
     private static @NotNull String columnValuesOf(final @NotNull String projectId, final @NotNull String entryId) {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/entries/" + entryId).then().statusCode(200).extract().path("entry.columnValues");
-    }
-
-    private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
-        answer.then().statusCode(status).body("code", equalTo(code));
     }
 
     @Test(description = "A column is added last renamed and removed", testName = "b9bd9b81-dc05-4c5d-afa1-4478a0db9c80", priority = 1)

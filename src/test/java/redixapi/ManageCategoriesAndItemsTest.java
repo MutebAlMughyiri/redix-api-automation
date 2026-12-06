@@ -28,6 +28,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class ManageCategoriesAndItemsTest {
     private static @NotNull Response asAdmin(final @NotNull String method, final @NotNull String path, final @NotNull Object body) {
@@ -79,10 +80,6 @@ public class ManageCategoriesAndItemsTest {
     /** The project's contract contractId, as its contracts list shows it. */
     private static @NotNull JsonPath contractOf(final @NotNull String projectId, final @NotNull String contractId) {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/contracts").then().statusCode(200).extract().jsonPath().setRootPath("find { it.id == '" + contractId + "' }");
-    }
-
-    private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
-        answer.then().statusCode(status).body("code", equalTo(code));
     }
 
     private static @NotNull Response move(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String categoryId) {

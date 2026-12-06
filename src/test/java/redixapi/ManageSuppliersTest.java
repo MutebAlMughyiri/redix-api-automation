@@ -23,6 +23,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class ManageSuppliersTest {
     private static @NotNull String suppliers(final @NotNull String projectId) {
@@ -59,10 +60,6 @@ public class ManageSuppliersTest {
 
     private static @NotNull String general(final @NotNull String projectId) {
         return listed(projectId).getString("[0].id");
-    }
-
-    private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
-        answer.then().statusCode(status).body("code", equalTo(code));
     }
 
     @Test(description = "Finance adds a supplier with all its details", testName = "a8d4b80a-f035-45c6-949b-0b900b1d685d", priority = 1)

@@ -28,6 +28,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class RecordAContractorPaymentTest {
     private static @NotNull String item(final @NotNull String projectId) {
@@ -77,10 +78,6 @@ public class RecordAContractorPaymentTest {
     /** The cell under the header named header, of the row numbered row, in the sheet of the item's report workbook. */
     private static @NotNull String under(final @NotNull Workbook book, final @NotNull String sheet, final @NotNull String header, final int row) {
         return book.row(sheet, row).get(book.row(sheet, 2).indexOf(header));
-    }
-
-    private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
-        answer.then().statusCode(status).body("code", equalTo(code));
     }
 
     @Test(description = "A payment goes into its contracts table even when the item has others", testName = "e0f45690-43cc-4a7a-aa66-881d9d64b7f6", priority = 1)

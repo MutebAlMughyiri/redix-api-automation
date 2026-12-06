@@ -26,6 +26,7 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class ManageProjectsAndUnitsTest {
     private static @NotNull String uniqueName() {
@@ -70,10 +71,6 @@ public class ManageProjectsAndUnitsTest {
 
     private static @NotNull Response close(final @NotNull String projectId) {
         return given(Api.asAdmin()).post("/projects/" + projectId + "/close");
-    }
-
-    private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
-        answer.then().statusCode(status).body("code", equalTo(code));
     }
 
     @Test(description = "More_info_a description is kept for everyone in the project and in the history", testName = "9f8499bc-1e97-414e-b75e-5e2da38d2dc1", priority = 1)

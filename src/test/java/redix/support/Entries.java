@@ -113,12 +113,18 @@ public final class Entries {
         return record(projectId, Api.asAdmin(), true);
     }
 
-    /** A purchase on Structure.ITEM the admin recorded and sent for approval, with what changes sets: its amount, its supplier, its movement; its id. */
-    public static @NotNull String waiting(final @NotNull String projectId, final @NotNull Map<String, Object> changes) {
+    /** A purchase on Structure.ITEM the admin recorded with what changes sets: its amount, its account, its table, whether it is sent; a draft unless sent; its id. */
+    public static @NotNull String purchase(final @NotNull String projectId, final @NotNull Map<String, Object> changes) {
         final @NotNull Map<String, Object> body = purchaseOf(projectId, Structure.itemId(projectId, Structure.ITEM));
         body.putAll(changes);
-        body.put("submit", true);
         return record(Api.asAdmin(), projectId, body).then().statusCode(201).extract().path("id");
+    }
+
+    /** A purchase on Structure.ITEM the admin recorded and sent for approval, with what changes sets: its amount, its supplier, its movement; its id. */
+    public static @NotNull String waiting(final @NotNull String projectId, final @NotNull Map<String, Object> changes) {
+        final @NotNull Map<String, Object> sent = new HashMap<>(changes);
+        sent.put("submit", true);
+        return purchase(projectId, sent);
     }
 
     /** A purchase on Structure.ITEM the admin recorded, sent and approved, with what changes sets; its id. */

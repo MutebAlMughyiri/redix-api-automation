@@ -4,7 +4,6 @@
 package redixapi;
 
 import io.restassured.path.json.JsonPath;
-import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
@@ -26,6 +25,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class KeepCapitalAsTablesTest {
     private static final @NotNull String FIRST = "Partner One", SECOND = "Partner Two";
@@ -57,10 +57,6 @@ public class KeepCapitalAsTablesTest {
 
     private static double revenueOf(final @NotNull String projectId) {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/summary").then().statusCode(200).extract().jsonPath().getDouble("revenue");
-    }
-
-    private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
-        answer.then().statusCode(status).body("code", equalTo(code));
     }
 
     @Test(description = "A partners table needs a name no other table of the item has", testName = "396cb81c-ce5b-475b-93b3-ca00936d2f17", priority = 1)

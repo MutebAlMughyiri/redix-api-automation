@@ -41,6 +41,7 @@ import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class SignInWithACodeSentToTheEmailTest {
     private static @NotNull Person person() {
@@ -66,10 +67,6 @@ public class SignInWithACodeSentToTheEmailTest {
     /** An email no account holds. */
     private static @NotNull String newcomer() {
         return "newcomer" + People.tag() + "@redix.test";
-    }
-
-    private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
-        answer.then().statusCode(status).body("code", equalTo(code));
     }
 
     /** The verifier the app keeps while Google's page is open, which only it shows at the end (redix-api #188 R8). */

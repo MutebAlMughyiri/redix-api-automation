@@ -27,6 +27,7 @@ import static org.hamcrest.Matchers.not;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class AddPeopleToAProjectAndTickTheirPermissionsTest {
     private static @NotNull Response create(final @NotNull String projectId, final @NotNull NewPerson request) {
@@ -60,10 +61,6 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
 
     private static @NotNull List<Integer> atOnce(final @NotNull Supplier<Response> request) {
         return IntStream.range(0, 8).parallel().mapToObj(i -> request.get().statusCode()).distinct().toList();
-    }
-
-    private static void refusedAs(final @NotNull Response answer, final int status, final @NotNull String code) {
-        answer.then().statusCode(status).body("code", equalTo(code));
     }
 
     @Test(description = "A user sees only their projects", testName = "dc6df5d5-9718-47d5-8b58-81cd9e9730d2", priority = 1)
