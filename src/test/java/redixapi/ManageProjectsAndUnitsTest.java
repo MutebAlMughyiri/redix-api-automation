@@ -379,4 +379,13 @@ public class ManageProjectsAndUnitsTest {
         close(started.getString("id")).then().statusCode(200);
         assertEquals(History.said(Api.asAdmin(), started.getString("id"), "?area=project").get(0), "closed project " + started.getString("name"));
     }
+
+    @Test(description = "An entry waiting in another project holds this one open no more", testName = "96d5edcf-ea0d-4a46-94fc-b19d2d36c3d7", priority = 38)
+    public void anEntryWaitingInAnotherProjectHoldsThisOneOpenNoMore() {
+        final @NotNull String waiting = Projects.approved();
+        Entries.waiting(waiting);
+        final @NotNull String project = Projects.approved();
+        close(project).then().statusCode(200).body("status", equalTo("finished"));
+        refusedAs(close(waiting), 409, "pendingEntries");
+    }
 }

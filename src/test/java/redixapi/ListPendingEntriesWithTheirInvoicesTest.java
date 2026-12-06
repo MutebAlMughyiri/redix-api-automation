@@ -79,9 +79,11 @@ public class ListPendingEntriesWithTheirInvoicesTest {
     public void onlyWhoeverDecidesEntriesSeesTheInboxOrDecides() {
         final @NotNull String project = Projects.approved();
         final @NotNull String waiting = Entries.waiting(project);
-        final @NotNull Person field = People.in(project, "recordEntries");
-        given(field.asked()).get("/projects/" + project + "/entries/pending").then().statusCode(403);
-        given(field.asked()).body(Map.of("entryIds", List.of(waiting))).post("/projects/" + project + "/entries/approve").then().statusCode(403);
+        for (final @NotNull Person person : List.of(People.in(project, "recordEntries"), People.in(project, "manageUsers", "seeReports", "generateReports"), People.in(project, "seeReports"))) {
+            given(person.asked()).get("/projects/" + project + "/entries/pending").then().statusCode(403);
+            given(person.asked()).body(Map.of("entryIds", List.of(waiting))).post("/projects/" + project + "/entries/approve").then().statusCode(403);
+            given(person.asked()).body(Map.of("reason", "x")).post("/projects/" + project + "/entries/" + waiting + "/reject").then().statusCode(403);
+        }
         given(People.in(project, "approveEntries").asked()).get("/projects/" + project + "/entries/pending").then().statusCode(200);
     }
 }

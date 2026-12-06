@@ -1,0 +1,207 @@
+// Copyright 2026 Tech Details. All rights reserved.
+// Use of this file is governed by the LICENSE file at the root of this repository.
+
+package redixapi;
+
+import io.restassured.path.json.JsonPath;
+import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
+import org.jetbrains.annotations.NotNull;
+import org.testng.annotations.Test;
+import redix.support.Api;
+import redix.support.Entries;
+import redix.support.History;
+import redix.support.People;
+import redix.support.People.Person;
+import redix.support.Projects;
+import redix.support.Structure;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.equalTo;
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
+
+public class EditOrDeleteAnUnapprovedEntryTest {
+    /** Someone of the field: records, deletes their own entries, adds suppliers, attaches files and charges any account. */
+    private static @NotNull Person field(final @NotNull String projectId) {
+        return People.in(projectId, "addSupplier", "recordEntries", "deleteEntries", "attachFiles", "seeReports", "chargeAnyAccount");
+    }
+
+    private static @NotNull Map<String, Object> purchase(final @NotNull String projectId, final int amount) {
+        final @NotNull Map<String, Object> body = Entries.purchaseOf(projectId, Structure.itemId(projectId, Structure.ITEM));
+        body.put("amount", amount);
+        return body;
+    }
+
+    /** A purchase of amount as recorded and kept as a draft, or sent when submit. */
+    private static @NotNull String recorded(final @NotNull RequestSpecification as, final @NotNull String projectId, final int amount, final boolean submit) {
+        final @NotNull Map<String, Object> body = purchase(projectId, amount);
+        body.put("submit", submit);
+        return Entries.record(as, projectId, body).then().statusCode(201).extract().path("id");
+    }
+
+    /** What changing the entry entryId to a purchase of amount, sent when submit, answers as. */
+    private static @NotNull Response change(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String entryId, final int amount, final boolean submit) {
+        final @NotNull Map<String, Object> body = purchase(projectId, amount);
+        body.putAll(Map.of("id", entryId, "submit", submit));
+        return given(as).body(body).put("/projects/" + projectId + "/entries/" + entryId);
+    }
+
+    private static @NotNull String entry(final @NotNull String projectId, final @NotNull String entryId) {
+        return "/projects/" + projectId + "/entries/" + entryId;
+    }
+
+    private static @NotNull JsonPath read(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String entryId) {
+        return given(as).get(entry(projectId, entryId)).then().statusCode(200).extract().jsonPath();
+    }
+
+    /** The entries list as as sees it, asked with query. */
+    private static @NotNull JsonPath listed(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String query) {
+        return given(as).get("/projects/" + projectId + "/entries" + query).then().statusCode(200).extract().jsonPath();
+    }
+
+    @Test(description = "Someone who reads sees every sent entry with its status and no one elses draft", testName = "c8287da6-3668-4699-ade4-d56c3e008447", priority = 1)
+    public void someoneWhoReadsSeesEverySentEntryWithItsStatusAndNoOneElsesDraft() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person field = field(project);
+        final @NotNull String sent = recorded(Api.asAdmin(), project, 100, true);
+        final @NotNull String draft = recorded(field.asked(), project, 200, false);
+        final @NotNull JsonPath reader = listed(People.in(project, "seeReports").asked(), project, "");
+        assertEquals(reader.getString("find { it.id == '" + sent + "' }.status"), "pendingApproval");
+        assertFalse(reader.getList("id").contains(draft));
+        assertEquals(listed(field.asked(), project, "").getString("find { it.id == '" + draft + "' }.status"), "draft");
+    }
+
+    @Test(description = "Nobody but its author sends changes describes deletes or attaches to a draft", testName = "f0f3f20b-0e5c-47df-bc53-56a1e2957b6e", priority = 2)
+    public void nobodyButItsAuthorSendsChangesDescribesDeletesOrAttachesToADraft() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String draft = recorded(field(project).asked(), project, 200, false);
+        given(Api.asAdmin()).post(entry(project, draft) + "/submit").then().statusCode(403);
+        change(Api.asAdmin(), project, draft, 300, false).then().statusCode(403);
+        given(Api.asAdmin()).body(Map.of("description", "x")).put(entry(project, draft) + "/description").then().statusCode(403);
+        given(Api.asAdmin()).delete(entry(project, draft)).then().statusCode(403);
+        given(Api.asAdmin()).body(Map.of("attachmentId", UUID.randomUUID().toString())).post(entry(project, draft) + "/invoice").then().statusCode(403);
+    }
+
+    @Test(description = "Once sent the manager reads and changes it before approval", testName = "2b6d64cc-0544-4d15-81be-0c01b3b06864", priority = 3)
+    public void onceSentTheManagerReadsAndChangesItBeforeApproval() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person field = field(project);
+        final @NotNull String draft = recorded(field.asked(), project, 200, false);
+        given(field.asked()).post(entry(project, draft) + "/submit").then().statusCode(200);
+        read(Api.asAdmin(), project, draft);
+        change(Api.asAdmin(), project, draft, 300, true).then().statusCode(200);
+        assertEquals(read(Api.asAdmin(), project, draft).getDouble("entry.amount"), 300.0);
+    }
+
+    @Test(description = "The field changes their own draft and not someone elses", testName = "82f624f3-2790-4209-b4b3-e9d1497dcf30", priority = 4)
+    public void theFieldChangesTheirOwnDraftAndNotSomeoneElses() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person field = field(project);
+        final @NotNull String theirs = recorded(field(project).asked(), project, 100, false);
+        change(field.asked(), project, theirs, 300, false).then().statusCode(403);
+        final @NotNull String draft = recorded(field.asked(), project, 200, false);
+        final @NotNull Map<String, Object> body = purchase(project, 250);
+        body.putAll(Map.of("id", draft, "description", "بلاط"));
+        given(field.asked()).body(body).put(entry(project, draft)).then().statusCode(200);
+        final @NotNull JsonPath read = read(field.asked(), project, draft);
+        assertEquals(read.getDouble("entry.amount"), 250.0);
+        assertEquals(read.getString("entry.description"), "بلاط");
+    }
+
+    @Test(description = "An edit goes through the checks of a new entry", testName = "3b417a6b-b8cc-4a09-b96b-a6d25d1ce950", priority = 5)
+    public void anEditGoesThroughTheChecksOfANewEntry() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person field = field(project);
+        change(field.asked(), project, recorded(field.asked(), project, 200, false), 0, false).then().statusCode(400).body("code", equalTo("invalidAmount"));
+    }
+
+    @Test(description = "What waits for a decision is neither changed nor deleted by the field", testName = "34d4c019-9897-41d4-b8b3-e679a899aa72", priority = 6)
+    public void whatWaitsForADecisionIsNeitherChangedNorDeletedByTheField() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person field = field(project);
+        final @NotNull String sent = recorded(field.asked(), project, 200, true);
+        change(field.asked(), project, sent, 300, false).then().statusCode(409);
+        given(field.asked()).delete(entry(project, sent)).then().statusCode(409);
+    }
+
+    @Test(description = "A rejected entry is fixed and sent again in one edit and keeps who entered it and when", testName = "d19a54cd-3ac1-4b8a-bea8-55eb18ff6fd2", priority = 7)
+    public void aRejectedEntryIsFixedAndSentAgainInOneEditAndKeepsWhoEnteredItAndWhen() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person field = field(project);
+        final @NotNull String id = recorded(field.asked(), project, 100, true);
+        final @NotNull String createdAt = read(Api.asAdmin(), project, id).getString("entry.createdAt");
+        given(Api.asAdmin()).body(Map.of("reason", "المبلغ")).post(entry(project, id) + "/reject").then().statusCode(200);
+        change(field.asked(), project, id, 175, true).then().statusCode(200).body("status", equalTo("pendingApproval"));
+        final @NotNull JsonPath read = read(Api.asAdmin(), project, id);
+        assertEquals(read.getDouble("entry.amount"), 175.0);
+        assertEquals(read.getString("entry.createdByUserId"), field.id());
+        assertEquals(read.getString("entry.createdAt"), createdAt);
+        assertEquals(History.of(Api.asAdmin(), project, "?area=entries").get(0).get("action"), "sent");
+    }
+
+    @Test(description = "Notes hold two thousand characters and change on an approved entry", testName = "0f1660cc-bd72-4a12-ba0f-ce4f6ed5bd85", priority = 8)
+    public void notesHoldTwoThousandCharactersAndChangeOnAnApprovedEntry() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String id = Entries.approved(project);
+        given(Api.asAdmin()).body(Map.of("description", "ن".repeat(2001))).put(entry(project, id) + "/description").then().statusCode(400);
+        given(Api.asAdmin()).body(Map.of("description", "ن".repeat(2000))).put(entry(project, id) + "/description").then().statusCode(200);
+        assertEquals(read(Api.asAdmin(), project, id).getString("entry.description"), "ن".repeat(2000));
+    }
+
+    @Test(description = "An approved entry stays as the server keeps it", testName = "2b8fca54-d78f-4c51-a47c-c43c97434a73", priority = 9)
+    public void anApprovedEntryStaysAsTheServerKeepsIt() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String id = Entries.approved(project);
+        given(Api.asAdmin()).delete(entry(project, id)).then().statusCode(403);
+        change(Api.asAdmin(), project, id, 999, true).then().statusCode(409);
+        assertEquals(read(Api.asAdmin(), project, id).getDouble("entry.amount"), 200.0);
+    }
+
+    @Test(description = "A bill not approved is deleted draft waiting or rejected and its history stays", testName = "854614bc-ceb3-4aff-b0bd-caaf968845a5", priority = 10)
+    public void aBillNotApprovedIsDeletedDraftWaitingOrRejectedAndItsHistoryStays() {
+        final @NotNull String project = Projects.approved();
+        for (final @NotNull String id : List.of(Entries.rejected(project), Entries.waiting(project), Entries.draft(project))) {
+            given(Api.asAdmin()).delete(entry(project, id)).then().statusCode(200);
+            given(Api.asAdmin()).get(entry(project, id)).then().statusCode(404);
+        }
+        assertEquals(History.of(Api.asAdmin(), project, "?area=entries").stream().filter(line -> line.get("action").equals("deleted")).count(), 3L);
+    }
+
+    @Test(description = "Deleting is a permission of its own", testName = "38cf25b6-6bec-4244-8950-ea6d403115fa", priority = 11)
+    public void deletingIsAPermissionOfItsOwn() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person field = People.in(project, "addSupplier", "recordEntries", "attachFiles", "seeReports", "chargeAnyAccount");
+        given(field.asked()).delete(entry(project, recorded(field.asked(), project, 50, false))).then().statusCode(403);
+    }
+
+    @Test(description = "A list row carries its notes account and payment method", testName = "fe99bf0d-1bf9-4471-b99a-ada259a86360", priority = 12)
+    public void aListRowCarriesItsNotesAccountAndPaymentMethod() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = purchase(project, 100);
+        body.put("description", "بلاط");
+        final @NotNull String id = Entries.record(Api.asAdmin(), project, body).then().statusCode(201).extract().path("id");
+        final @NotNull JsonPath row = listed(Api.asAdmin(), project, "").setRootPath("find { it.id == '" + id + "' }");
+        assertEquals(row.getString("description"), "بلاط");
+        assertEquals(row.getString("accountName"), given(Api.asAdmin()).get("/projects/" + project + "/accounts").then().extract().path("find { it.id == '" + body.get("accountId") + "' }.name"));
+        assertEquals(row.getString("paymentMethodName"),
+                given(Api.asAdmin()).get("/projects/" + project + "/payment-methods").then().extract().path("find { it.id == '" + body.get("paymentMethodId") + "' }.name"));
+    }
+
+    @Test(description = "The list gives the newest as many as asked and every one when not asked", testName = "622baa14-9af3-4cc8-9894-08dcdfedde54", priority = 13)
+    public void theListGivesTheNewestAsManyAsAskedAndEveryOneWhenNotAsked() {
+        final @NotNull String project = Projects.approved();
+        recorded(Api.asAdmin(), project, 100, false);
+        recorded(Api.asAdmin(), project, 200, false);
+        final @NotNull String newest = recorded(Api.asAdmin(), project, 300, false);
+        assertEquals(listed(Api.asAdmin(), project, "").getList("id").size(), 3);
+        final @NotNull List<String> two = listed(Api.asAdmin(), project, "?take=2").getList("id");
+        assertEquals(two.size(), 2);
+        assertEquals(two.get(0), newest);
+    }
+}

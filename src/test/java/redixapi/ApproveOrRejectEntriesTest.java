@@ -14,6 +14,7 @@ import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -35,6 +36,26 @@ public class ApproveOrRejectEntriesTest {
 
     private static @NotNull JsonPath read(final @NotNull String projectId, final @NotNull String entryId) {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/entries/" + entryId).then().statusCode(200).extract().jsonPath();
+    }
+
+    /** A purchase of amount the admin recorded and sent for approval. */
+    private static @NotNull String sent(final @NotNull String projectId, final int amount) {
+        final @NotNull Map<String, Object> body = Entries.purchaseOf(projectId, Structure.itemId(projectId, Structure.ITEM));
+        body.putAll(Map.of("amount", amount, "submit", true));
+        return Entries.record(Api.asAdmin(), projectId, body).then().statusCode(201).extract().path("id");
+    }
+
+    /** A project whose admin approved a purchase of 1150, then rejected one of 300 because «فاتورة مكررة». */
+    private static @NotNull String decided() {
+        final @NotNull String project = Projects.approved();
+        Entries.approve(project, sent(project, 1150));
+        reject(project, sent(project, 300), "فاتورة مكررة").then().statusCode(200);
+        return project;
+    }
+
+    /** The lines of the project's approval history asked with query, newest first. */
+    private static @NotNull JsonPath decisions(final @NotNull String projectId, final @NotNull String query) {
+        return given(Api.asAdmin()).get("/projects/" + projectId + "/approvals/history" + query).then().statusCode(200).extract().jsonPath();
     }
 
     private static double balanceOf(final @NotNull String projectId) {
@@ -108,6 +129,7 @@ public class ApproveOrRejectEntriesTest {
         final @NotNull String entry = Entries.rejected(project);
         assertEquals(itemTotal(project), 0.0);
         Entries.submit(project, entry);
+        assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/entries/pending").then().statusCode(200).extract().jsonPath().getList("id"), List.of(entry));
         assertEquals(itemTotal(project), 0.0);
         Entries.approve(project, entry);
         assertEquals(itemTotal(project), 200.0);
@@ -154,5 +176,64 @@ public class ApproveOrRejectEntriesTest {
         final @NotNull JsonPath lines = given(Api.asAdmin()).get("/projects/" + project + "/approvals/history").then().statusCode(200).extract().jsonPath();
         assertTrue(lines.getList("kind").size() >= 2, "lines " + lines.prettify());
         assertEquals(lines.getString("find { it.reason == 'Wrong supplier' }.by"), People.admin().displayName());
+    }
+
+    @Test(description = "A rejections reason past five hundred characters is refused", testName = "d7c5e3a0-6d93-4ec2-a237-9e90789646f3", priority = 11)
+    public void aRejectionsReasonPastFiveHundredCharactersIsRefused() {
+        final @NotNull String project = Projects.approved();
+        reject(project, Entries.waiting(project), "س".repeat(501)).then().statusCode(400).body("code", equalTo("invalidReason"));
+    }
+
+    @Test(description = "Two expenses on a pending supplier approved together approve it", testName = "cb311b8b-320f-4e63-bfe8-359c12fb2366", priority = 12)
+    public void twoExpensesOnAPendingSupplierApprovedTogetherApproveIt() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person field = People.in(project, "recordEntries", "addSupplier", "chargeAnyAccount");
+        final @NotNull String supplier = given(field.asked()).body(Map.of("name", "Sand Co")).post("/projects/" + project + "/suppliers").then().statusCode(201).extract().path("id");
+        final @NotNull List<String> entries = new ArrayList<>();
+        for (final int amount : List.of(200, 90)) {
+            final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM));
+            body.putAll(Map.of("supplierId", supplier, "submit", true, "amount", amount));
+            entries.add(Entries.record(field.asked(), project, body).then().statusCode(201).extract().path("id"));
+        }
+        approve(project, entries).then().statusCode(200).body("approved", equalTo(entries));
+        given(Api.asAdmin()).get("/projects/" + project + "/suppliers").then().body("find { it.id == '" + supplier + "' }.status", equalTo("approved"));
+    }
+
+    @Test(description = "Every approval and rejection is a line newest first saying who on which item and for how much", testName = "51dfcdb7-088f-4e95-9c30-e992c7bd29c7", priority = 13)
+    public void everyApprovalAndRejectionIsALineNewestFirstSayingWhoOnWhichItemAndForHowMuch() {
+        final @NotNull JsonPath lines = decisions(decided(), "");
+        assertEquals(lines.getList("kind"), List.of("rejected", "approved"));
+        assertEquals(lines.getList("amount", Double.class), List.of(300.0, 1150.0));
+        assertEquals(lines.getList("reason"), List.of("فاتورة مكررة", ""));
+        assertEquals(lines.getList("by"), List.of(People.admin().displayName(), People.admin().displayName()));
+        assertTrue(lines.getList("table", String.class).stream().noneMatch(String::isEmpty), lines.prettify());
+    }
+
+    @Test(description = "A kind keeps the decisions on entries of that kind and anything else keeps every one", testName = "271701bc-d24d-4efd-963d-ba3bf63da8c0", priority = 14)
+    public void aKindKeepsTheDecisionsOnEntriesOfThatKindAndAnythingElseKeepsEveryOne() {
+        final @NotNull String project = decided();
+        assertEquals(decisions(project, "?kind=purchase").getList("kind").size(), 2);
+        assertEquals(decisions(project, "?kind=contractorPayment").getList("kind").size(), 0);
+        assertEquals(decisions(project, "?kind=").getList("kind").size(), 2);
+    }
+
+    @Test(description = "What was typed keeps the lines whose reason or amount holds it", testName = "3cebc2cb-f7ab-49ef-9166-6553a0f876f9", priority = 15)
+    public void whatWasTypedKeepsTheLinesWhoseReasonOrAmountHoldsIt() {
+        final @NotNull String project = decided();
+        final @NotNull String history = "/projects/" + project + "/approvals/history";
+        assertEquals(given(Api.asAdmin()).queryParam("text", "مكرره").get(history).then().statusCode(200).extract().jsonPath().getList("kind"), List.of("rejected"));
+        assertEquals(given(Api.asAdmin()).queryParam("text", "1150").get(history).then().statusCode(200).extract().jsonPath().getList("kind"), List.of("approved"));
+    }
+
+    @Test(description = "Another projects decisions are not in its approval history", testName = "dc8d5912-2e17-46a8-b237-824a70d1a4ff", priority = 16)
+    public void anotherProjectsDecisionsAreNotInItsApprovalHistory() {
+        decided();
+        assertEquals(decisions(Projects.approved(), "").getList("kind"), List.of());
+    }
+
+    @Test(description = "Whoever does not approve entries cannot read the approval history", testName = "0d34987a-23a2-4fa0-9bbc-0c915f344756", priority = 17)
+    public void whoeverDoesNotApproveEntriesCannotReadTheApprovalHistory() {
+        final @NotNull String project = decided();
+        given(People.in(project).asked()).get("/projects/" + project + "/approvals/history").then().statusCode(403);
     }
 }
