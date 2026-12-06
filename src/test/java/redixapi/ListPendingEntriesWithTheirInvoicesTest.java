@@ -4,6 +4,7 @@
 package redixapi;
 
 import io.restassured.path.json.JsonPath;
+import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
@@ -14,6 +15,7 @@ import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -24,6 +26,31 @@ import static org.testng.Assert.assertFalse;
 public class ListPendingEntriesWithTheirInvoicesTest {
     private static @NotNull JsonPath inbox(final @NotNull String projectId) {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/entries/pending").then().statusCode(200).extract().jsonPath();
+    }
+
+    /** Each entry the list at query gives as, newest first: its number and its kind, "5 purchase". */
+    private static @NotNull List<String> listed(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String query) {
+        final @NotNull JsonPath rows = given(as).get("/projects/" + projectId + "/entries" + query).then().statusCode(200).extract().jsonPath();
+        return rows.getList("collect { it.number + ' ' + it.kind }");
+    }
+
+    /** An entry of amount on the item named item, sent for approval by as; its id. */
+    private static @NotNull String sent(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String item, final int amount) {
+        final @NotNull Map<String, Object> body = Entries.purchaseOf(projectId, Structure.itemId(projectId, item));
+        if (item.equals(Structure.SALE)) {
+            body.remove("paymentMethodId");
+        }
+        body.putAll(Map.of("amount", amount, "submit", true));
+        return Entries.record(as, projectId, body).then().statusCode(201).extract().path("id");
+    }
+
+    /** Why the list says as may not change each entry, by its id: "" where they may. */
+    private static @NotNull Map<String, String> refusals(final @NotNull RequestSpecification as, final @NotNull String projectId) {
+        final @NotNull Map<String, String> refused = new HashMap<>();
+        for (final @NotNull Map<String, Object> row : given(as).get("/projects/" + projectId + "/entries").then().statusCode(200).extract().jsonPath().<Map<String, Object>>getList("$")) {
+            refused.put(row.get("id").toString(), row.get("changeRefusal").toString());
+        }
+        return refused;
     }
 
     private static int numberOf(final @NotNull String projectId, final @NotNull String entryId) {
@@ -85,5 +112,61 @@ public class ListPendingEntriesWithTheirInvoicesTest {
             given(person.asked()).body(Map.of("reason", "x")).post("/projects/" + project + "/entries/" + waiting + "/reject").then().statusCode(403);
         }
         given(People.in(project, "approveEntries").asked()).get("/projects/" + project + "/entries/pending").then().statusCode(200);
+    }
+
+    @Test(description = "The list gives only what the search keeps the newest first a page at a time", testName = "e17c9c96-494c-4032-ba7c-09b5c131aaba", priority = 6)
+    public void theListGivesOnlyWhatTheSearchKeepsTheNewestFirstAPageAtATime() {
+        final @NotNull String project = Projects.approved();
+        sent(Api.asAdmin(), project, Structure.SALE, 100);
+        sent(Api.asAdmin(), project, Structure.SALE, 200);
+        for (final int amount : List.of(300, 400, 500)) {
+            sent(Api.asAdmin(), project, Structure.ITEM, amount);
+        }
+        assertEquals(listed(Api.asAdmin(), project, ""), List.of("5 purchase", "4 purchase", "3 purchase", "2 revenue", "1 revenue"));
+        assertEquals(listed(Api.asAdmin(), project, "?kinds=purchase&kinds=contractorPayment&take=2"), List.of("5 purchase", "4 purchase"));
+        assertEquals(listed(Api.asAdmin(), project, "?text=200"), List.of("2 revenue"));
+    }
+
+    @Test(description = "Where entries stand whose they are and their period are read from the query", testName = "da21a938-3bc0-46fc-8885-682f56892f92", priority = 7)
+    public void whereEntriesStandWhoseTheyAreAndTheirPeriodAreReadFromTheQuery() {
+        final @NotNull String project = Projects.approved();
+        Entries.approve(project, sent(Api.asAdmin(), project, Structure.SALE, 100));
+        sent(Api.asAdmin(), project, Structure.ITEM, 300);
+        final @NotNull RequestSpecification reader = People.in(project, "seeReports").asked();
+        final @NotNull String today = Projects.today().toString();
+        assertEquals(listed(reader, project, ""), List.of("2 purchase", "1 revenue"));
+        assertEquals(listed(reader, project, "?statuses=pendingApproval"), List.of("2 purchase"));
+        assertEquals(listed(reader, project, "?from=" + today + "&to=" + today), List.of("2 purchase", "1 revenue"));
+        assertEquals(listed(reader, project, "?from=" + Projects.today().plusDays(1)), List.of());
+        assertEquals(listed(reader, project, "?mine=true"), List.of());
+    }
+
+    @Test(description = "The count is what the search keeps of what the caller sees", testName = "d413a3f0-0bef-41d5-ba4b-e0c5a4b6e87a", priority = 8)
+    public void theCountIsWhatTheSearchKeepsOfWhatTheCallerSees() {
+        final @NotNull String project = Projects.approved();
+        sent(Api.asAdmin(), project, Structure.SALE, 100);
+        sent(Api.asAdmin(), project, Structure.ITEM, 300);
+        final @NotNull RequestSpecification reader = People.in(project).asked();
+        final @NotNull Map<String, Integer> shown = Map.of("", 2, "?kinds=revenue", 1, "?statuses=approved", 0, "?mine=true", 0, "?kinds=purchase&text=300", 1);
+        shown.forEach((query, count) -> {
+            final @NotNull JsonPath counted = given(reader).get("/projects/" + project + "/entries/count" + query).then().statusCode(200).extract().jsonPath();
+            assertEquals(List.of(counted.getInt("seen"), counted.getInt("shown")), List.of(2, count), query);
+        });
+    }
+
+    @Test(description = "A row says why its caller may not change it", testName = "0c0316a9-9d76-4e20-8922-dd170b3a0045", priority = 9)
+    public void aRowSaysWhyItsCallerMayNotChangeIt() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull RequestSpecification recorder = People.in(project, "recordEntries", "chargeAnyAccount").asked();
+        final @NotNull String own = sent(recorder, project, Structure.ITEM, 100);
+        final @NotNull String others = sent(Api.asAdmin(), project, Structure.ITEM, 200);
+        assertEquals(List.of(refusals(recorder, project).get(own), refusals(recorder, project).get(others)), List.of("entryWaitingForDecision", "notYourEntry"));
+        assertEquals(List.of(refusals(Api.asAdmin(), project).get(own), refusals(Api.asAdmin(), project).get(others)), List.of("", ""));
+        assertEquals(refusals(People.in(project, "manageAnyEntry").asked(), project).get(own), "unknownTable");
+        Entries.approve(project, others);
+        assertEquals(refusals(Api.asAdmin(), project).get(others), "entryApproved");
+        Entries.approve(project, own);
+        given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
+        assertEquals(refusals(Api.asAdmin(), project).get(own), "projectFinished");
     }
 }
