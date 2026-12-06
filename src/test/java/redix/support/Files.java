@@ -23,13 +23,13 @@ public final class Files {
     private Files() {
     }
 
-    /** The project file kept under src/test/resources/projectfiles as name. */
+    /** The project file kept under src/test/resources/projectfiles as name, every line ending a bare line feed however the checkout ended it. */
     public static @NotNull String kept(final @NotNull String name) {
         try (final InputStream kept = Files.class.getResourceAsStream("/projectfiles/" + name + ".json")) {
             if (kept == null) {
                 throw new AssertionError("no project file " + name);
             }
-            return new String(kept.readAllBytes(), StandardCharsets.UTF_8);
+            return new String(kept.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n");
         } catch (final IOException reading) {
             throw new UncheckedIOException(reading);
         }
