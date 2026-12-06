@@ -8,6 +8,7 @@ import io.restassured.http.ContentType;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
+import redix.support.Projects;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -91,5 +92,15 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         assertTrue(kept.startsWith("00-11111111111111111111111111111111-"), kept);
         assertNotEquals(kept, sent);
         assertEquals(given(Api.anonymous()).header("traceparent", "not a trace").get("/health").then().statusCode(200).extract().header("X-Trace-Id").length(), 55);
+    }
+
+    @Test(description = "A route answers at its path and under api v1 and an unknown path or method is refused as a problem", testName = "d3bc3b29-8d57-4397-a10d-8847eafda3a7", priority = 8)
+    public void aRouteAnswersAtItsPathAndUnderApiV1AndAnUnknownPathOrMethodIsRefusedAsAProblem() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String read = given(Api.asAdmin()).get("/projects/" + project + "/accounts").then().statusCode(200).contentType("application/json; charset=utf-8").extract().asString();
+        assertEquals(given(Api.asAdmin()).get("/api/v1/projects/" + project + "/accounts").then().statusCode(200).extract().asString(), read);
+        given(Api.asAdmin()).get("/nothing-here").then().statusCode(404).contentType("application/problem+json").body("status", equalTo(404));
+        given(Api.asAdmin()).delete("/projects/" + project + "/accounts").then().statusCode(405).contentType("application/problem+json").body("title", equalTo("Method Not Allowed"))
+                .header("Allow", containsString("GET"));
     }
 }
