@@ -30,6 +30,7 @@ import static io.restassured.RestAssured.given;
 public final class Routes {
     private static final @NotNull Pattern NEEDS = Pattern.compile("Access: needs the (\\w+) permission");
     private static final @NotNull String REFUSED = "Refused: ";
+    private static final @NotNull String REFUSED_PER_ROW = "OK. Refused per row: ";
 
     /**
      * The codes any route may answer and none lists as its own: a bare status's, problem.statusCodes in the API, and a finished project's, which
@@ -41,8 +42,12 @@ public final class Routes {
     private Routes() {
     }
 
-    /** One route: its method, its path with {values}, what it needs, and the codes it lists under each status it refuses with. */
-    public record Route(@NotNull String method, @NotNull String path, @NotNull String description, boolean open, @NotNull Map<String, List<String>> refused) {
+    /**
+     * One route: its method, its path with {values}, what it needs, the codes it lists under each status it refuses with, a 200's for the rows it
+     * could not do among them, and the names of its query it reads as lists.
+     */
+    public record Route(@NotNull String method, @NotNull String path, @NotNull String description, boolean open, @NotNull Map<String, List<String>> refused,
+                        @NotNull List<String> queryLists) {
         /** The permission its gate needs, as the API names it - "manageSettings" - or "" for a route that needs none. */
         public @NotNull String permission() {
             final @NotNull Matcher needs = NEEDS.matcher(description);
@@ -55,7 +60,7 @@ public final class Routes {
         }
 
         /** Whether the document lists code among the refusals it answers with status. */
-        boolean lists(final int status, final @NotNull String code) {
+        public boolean lists(final int status, final @NotNull String code) {
             return refused.getOrDefault(String.valueOf(status), List.of()).contains(code);
         }
 
@@ -73,6 +78,11 @@ public final class Routes {
         public @NotNull String toString() {
             return method + " " + path;
         }
+    }
+
+    /** The route the document writes as method and path. */
+    public static @NotNull Route of(final @NotNull String method, final @NotNull String path) {
+        return every().stream().filter(route -> route.method().equals(method) && route.path().equals(path)).findFirst().orElseThrow();
     }
 
     /** Every route the document describes, read once a run. */
@@ -115,22 +125,37 @@ public final class Routes {
             final @NotNull List<Route> routes = new ArrayList<>();
             document.<String, Map<String, Map<String, Object>>>getMap("paths").forEach((path, operations) -> operations.forEach((method, operation) ->
                     routes.add(new Route(method.toUpperCase(), path, String.valueOf(operation.get("description")), List.of().equals(operation.get("security")),
-                            refusedIn(operation)))));
+                            refusedIn(operation), queryListsIn(operation)))));
             return List.copyOf(routes);
         }
 
-        /** The codes operation lists under each status it refuses with: "Refused: a, b." is a and b. */
+        /** The codes operation lists under each status it refuses with: "Refused: a, b." is a and b, and a 200's "OK. Refused per row: a, b." too. */
         private static @NotNull Map<String, List<String>> refusedIn(final @NotNull Map<String, Object> operation) {
             final @NotNull Map<String, List<String>> refused = new HashMap<>();
             if (operation.get("responses") instanceof final Map<?, ?> answers) {
                 answers.forEach((status, answer) -> {
                     final @NotNull String description = answer instanceof final Map<?, ?> fields ? String.valueOf(fields.get("description")) : "";
-                    if (description.startsWith(REFUSED)) {
-                        refused.put(String.valueOf(status), List.of(description.substring(REFUSED.length(), description.length() - 1).split(", ")));
+                    for (final @NotNull String prefix : List.of(REFUSED, REFUSED_PER_ROW)) {
+                        if (description.startsWith(prefix)) {
+                            refused.put(String.valueOf(status), List.of(description.substring(prefix.length(), description.length() - 1).split(", ")));
+                        }
                     }
                 });
             }
             return Map.copyOf(refused);
+        }
+
+        /** The names of operation's query whose values are a list, as kinds=purchase&kinds=revenue. */
+        private static @NotNull List<String> queryListsIn(final @NotNull Map<String, Object> operation) {
+            final @NotNull List<String> lists = new ArrayList<>();
+            if (operation.get("parameters") instanceof final List<?> parameters) {
+                for (final Object parameter : parameters) {
+                    if (parameter instanceof final Map<?, ?> fields && fields.get("schema") instanceof final Map<?, ?> schema && "array".equals(schema.get("type"))) {
+                        lists.add(String.valueOf(fields.get("name")));
+                    }
+                }
+            }
+            return List.copyOf(lists);
         }
     }
 }

@@ -12,6 +12,7 @@ import redix.support.Entries;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
+import redix.support.Routes;
 import redix.support.Structure;
 
 import java.util.ArrayList;
@@ -91,6 +92,9 @@ public class ApproveOrRejectEntriesTest {
         final @NotNull JsonPath answer = approve(project, List.of(first, draft, second, unknown)).then().statusCode(200).extract().jsonPath();
         assertEquals(answer.getList("approved"), List.of(first, second));
         assertEquals(answer.getList("failed.entryId"), List.of(draft, unknown));
+        assertEquals(answer.getList("failed.code"), List.of("entryNotPending", "unknownEntry"));
+        assertTrue(Routes.of("POST", "/projects/{projectId}/entries/approve").lists(200, "entryNotPending"));
+        assertTrue(Routes.of("POST", "/projects/{projectId}/entries/approve").lists(200, "unknownEntry"));
         assertEquals(read(project, draft).getString("entry.status"), "draft");
     }
 

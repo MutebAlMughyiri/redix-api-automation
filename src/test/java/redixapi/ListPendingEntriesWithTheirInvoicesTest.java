@@ -13,6 +13,7 @@ import redix.support.Files;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
+import redix.support.Routes;
 import redix.support.Structure;
 
 import java.util.Comparator;
@@ -135,6 +136,7 @@ public class ListPendingEntriesWithTheirInvoicesTest {
         assertEquals(listed(Api.asAdmin(), project, ""), List.of("5 purchase", "4 purchase", "3 purchase", "2 revenue", "1 revenue"));
         assertEquals(listed(Api.asAdmin(), project, "?kinds=purchase&kinds=contractorPayment&take=2"), List.of("5 purchase", "4 purchase"));
         assertEquals(listed(Api.asAdmin(), project, "?text=200"), List.of("2 revenue"));
+        assertEquals(Routes.of("GET", "/projects/{projectId}/entries").queryLists(), List.of("kinds", "statuses"));
     }
 
     @Test(description = "Where entries stand whose they are and their period are read from the query", testName = "da21a938-3bc0-46fc-8885-682f56892f92", priority = 7)

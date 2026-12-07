@@ -14,6 +14,7 @@ import redix.support.History;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
+import redix.support.Routes;
 import redix.support.Structure;
 
 import java.time.Duration;
@@ -286,6 +287,7 @@ public class ManageAccountsAndCashCustodiesTest {
         final @NotNull String gone = added(project, "bank", "Closed bank", "");
         given(Api.asAdmin()).post(accounts(project) + "/" + gone + "/disable").then().statusCode(200);
         assertEquals(offeredTo(finance, project), List.of("Bank A", "Site cash"));
+        assertTrue(Routes.of("GET", "/projects/{projectId}/accounts/offered").description().contains("its rule also checks ChargeAnyAccount"));
     }
 
     @Test(description = "One projects accounts are never anothers", testName = "9c1ef0bd-e29c-4e11-803a-58332f6291a2", priority = 23)

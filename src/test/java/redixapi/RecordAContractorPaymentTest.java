@@ -317,8 +317,10 @@ public class RecordAContractorPaymentTest {
     public void aPaymentSentAgainLandsOnce() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = Entries.paymentOf(project, item(project), contract(project, item(project), 10000), 1000);
-        record(project, body).then().statusCode(201);
-        record(project, body).then().statusCode(200).body("id", equalTo(body.get("id")));
+        final @NotNull JsonPath first = record(project, body).then().statusCode(201).extract().jsonPath();
+        final @NotNull JsonPath again = record(project, body).then().statusCode(200).body("id", equalTo(body.get("id"))).extract().jsonPath();
+        assertEquals(List.of(again.getInt("number"), again.getString("status"), again.getDouble("amount")),
+                List.of(first.getInt("number"), first.getString("status"), first.getDouble("amount")));
         given(Api.asAdmin()).get("/projects/" + project + "/entries").then().body("findAll { it.id == '" + body.get("id") + "' }.size()", equalTo(1));
     }
 

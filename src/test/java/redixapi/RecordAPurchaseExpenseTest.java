@@ -424,9 +424,10 @@ public class RecordAPurchaseExpenseTest {
         final @NotNull Map<String, Object> body = purchase(project);
         final @NotNull JsonPath first = record(project, body).then().statusCode(201).extract().jsonPath();
         final @NotNull JsonPath again = record(project, body).then().statusCode(200).extract().jsonPath();
-        assertEquals(again.getString("id"), first.getString("id"));
-        assertEquals(again.getString("status"), first.getString("status"));
-        given(Api.asAdmin()).get("/projects/" + project + "/entries").then().body("findAll { it.id == '" + body.get("id") + "' }.size()", equalTo(1));
+        assertEquals(List.of(again.getString("id"), again.getInt("number"), again.getString("status"), again.getDouble("amount")),
+                List.of(first.getString("id"), first.getInt("number"), first.getString("status"), first.getDouble("amount")));
+        given(Api.asAdmin()).get("/projects/" + project + "/entries").then().body("findAll { it.id == '" + body.get("id") + "' }.size()", equalTo(1))
+                .body("find { it.id == '" + body.get("id") + "' }.number", equalTo(first.getInt("number")));
     }
 
     @Test(description = "An ID someone else used is refused and tells them nothing of it", testName = "c0004e13-c416-4dfb-988c-41ccc35ce4ac", priority = 36)
