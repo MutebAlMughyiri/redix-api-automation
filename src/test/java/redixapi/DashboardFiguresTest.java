@@ -12,12 +12,15 @@ import redix.support.Api;
 import redix.support.Entries;
 import redix.support.People;
 import redix.support.Projects;
+import redix.support.Structure;
 
 import java.util.List;
 import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
 
 public class DashboardFiguresTest {
     private static @NotNull JsonPath summary(final @NotNull RequestSpecification as, final @NotNull String projectId) {
@@ -56,5 +59,38 @@ public class DashboardFiguresTest {
         final @NotNull JsonPath read = summary(People.in(project).asked(), project);
         assertEquals(List.of(read.getDouble("completionPercent"), read.getDouble("expenses"), read.getDouble("revenue")), List.of(25.0, 250.0, 1000.0));
         given(Api.asAdmin()).body(Map.of("percent", 50)).post("/projects/" + project + "/completion").then().statusCode(404);
+    }
+
+    /** Disables, as the admin, every item of project's line called line. */
+    private static void disableItemsOf(final @NotNull String project, final @NotNull String line) {
+        for (final @NotNull String item : Structure.of(project).<String>getList("find { it.name == '" + line + "' }.items.id")) {
+            given(Api.asAdmin()).post("/projects/" + project + "/items/" + item + "/disable").then().statusCode(200);
+        }
+    }
+
+    @Test(description = "A disabled item holding no approved entry leaves the summary and a line left showing nothing leaves with it",
+            testName = "d7ce0623-653e-4c6c-ad34-b7309ce5e0e2", priority = 4)
+    public void aDisabledItemHoldingNoApprovedEntryLeavesTheSummaryAndALineLeftShowingNothingLeavesWithIt() {
+        final @NotNull String project = Projects.approved();
+        disableItemsOf(project, "إيرادات أخرى");
+        disableItemsOf(project, "فلوس البيع المودعة بالحساب");
+        given(Api.asAdmin()).post("/projects/" + project + "/items/" + Structure.itemId(project, Structure.EMPTY_ITEM) + "/disable").then().statusCode(200);
+        final @NotNull JsonPath read = summary(Api.asAdmin(), project);
+        final @NotNull List<String> revenueLines = read.getList("revenueCategories.name");
+        assertFalse(revenueLines.contains("إيرادات أخرى"), "a line whose items are all disabled and empty leaves");
+        assertFalse(revenueLines.contains("فلوس البيع المودعة بالحساب"));
+        assertTrue(read.<String>getList("categories.name").contains("العظم"), "a line keeping an active item stays");
+        assertFalse(read.<String>getList("categories.find { it.name == 'العظم' }.items.name").contains(Structure.EMPTY_ITEM));
+    }
+
+    @Test(description = "A disabled item holding approved money stays in the summary", testName = "d81f7e93-d9ff-45f7-b609-d161f2f25f90", priority = 5)
+    public void aDisabledItemHoldingApprovedMoneyStaysInTheSummary() {
+        final @NotNull String project = Projects.approved();
+        Entries.sold(project, 1000);
+        disableItemsOf(project, "فلوس البيع المودعة بالحساب");
+        final @NotNull JsonPath read = summary(Api.asAdmin(), project);
+        assertEquals(List.of(read.getDouble("revenue"), read.getDouble("revenueCategories.find { it.name == 'فلوس البيع المودعة بالحساب' }.total")),
+                List.of(1000.0, 1000.0));
+        assertTrue(read.<String>getList("revenueCategories.find { it.name == 'فلوس البيع المودعة بالحساب' }.items.name").contains(Structure.SALE));
     }
 }
