@@ -19,6 +19,8 @@ public record View(
 
         String description,
 
+        String location,
+
         List<Unit> units,
 
         List<String> permissions,

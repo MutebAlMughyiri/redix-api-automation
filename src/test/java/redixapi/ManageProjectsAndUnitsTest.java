@@ -61,6 +61,13 @@ public class ManageProjectsAndUnitsTest {
         return given(Api.asAdmin()).body(Map.of("description", description)).put("/projects/" + projectId + "/description");
     }
 
+    /** A map link no place answers, which a project's location may hold. */
+    private static final @NotNull String MAP_LINK = "https://maps.app.goo.gl/AbC123xYz";
+
+    private static @NotNull Response locate(final @NotNull String projectId, final @NotNull String location) {
+        return given(Api.asAdmin()).body(Map.of("location", location)).put("/projects/" + projectId + "/location");
+    }
+
     private static @NotNull Response addUnit(final @NotNull String projectId, final @NotNull String name) {
         return given(Api.asAdmin()).body(Map.of("name", name)).post("/projects/" + projectId + "/units");
     }
@@ -417,5 +424,59 @@ public class ManageProjectsAndUnitsTest {
                 assertTrue(words.containsKey(key), key + " has no word in " + language);
             }
         }
+    }
+
+    @Test(description = "More_info_a location is kept for everyone in the project and in the history", testName = "ffbdb317-4f62-450b-b7f9-0414db91679c", priority = 42)
+    public void moreInfoALocationIsKeptForEveryoneInTheProjectAndInTheHistory() {
+        final @NotNull JsonPath started = approvedWith("A1");
+        final @NotNull String project = started.getString("id");
+        final @NotNull Person member = People.in(project);
+        assertEquals(listed(project).getString("location"), "");
+        locate(project, "  " + MAP_LINK + "  ").then().statusCode(200).body("location", equalTo(MAP_LINK));
+        given(member.asked()).get("/projects").then().statusCode(200).body("find { it.id == '" + project + "' }.location", equalTo(MAP_LINK));
+        assertEquals(History.said(Api.asAdmin(), project, "?area=project").get(0), "changed project " + started.getString("name"));
+    }
+
+    @Test(description = "More_info_an empty location clears it", testName = "a0f16491-7e5b-4b35-97f1-6d478b8472bf", priority = 43)
+    public void moreInfoAnEmptyLocationClearsIt() {
+        final @NotNull String project = approvedWith("A1").getString("id");
+        locate(project, MAP_LINK).then().statusCode(200);
+        locate(project, "  ").then().statusCode(200).body("location", equalTo(""));
+        assertEquals(listed(project).getString("location"), "");
+    }
+
+    @Test(description = "More_info_a location that is not an https link is refused", testName = "52e96ffb-a7c7-4f9a-bb40-53fca5baa666", priority = 44)
+    public void moreInfoALocationThatIsNotAnHttpsLinkIsRefused() {
+        final @NotNull String project = approvedWith("A1").getString("id");
+        locate(project, MAP_LINK).then().statusCode(200);
+        for (final String location : List.of("Al Yasmin, Riyadh", "http://maps.google.com/?q=24.7,46.6", "javascript:alert(1)", "https://maps.app.goo.gl/AbC 123")) {
+            refusedAs(locate(project, location), 400, "invalidLocation");
+        }
+        assertEquals(listed(project).getString("location"), MAP_LINK);
+    }
+
+    @Test(description = "More_info_a location of 2000 characters is kept and one longer is refused", testName = "2ece7e1b-92ad-470c-a6f4-4085c30e6377", priority = 45)
+    public void moreInfoALocationOf2000CharactersIsKeptAndOneLongerIsRefused() {
+        final @NotNull String project = approvedWith("A1").getString("id");
+        final @NotNull String longest = "https://www.google.com/maps/place/" + "a".repeat(2000 - 34);
+        locate(project, longest).then().statusCode(200);
+        refusedAs(locate(project, longest + "a"), 400, "invalidLocation");
+        assertEquals(listed(project).getString("location"), longest);
+    }
+
+    @Test(description = "More_info_only whoever manages the project sets its location", testName = "439e43a2-bd78-42fb-a072-a69c0c5c4d07", priority = 46)
+    public void moreInfoOnlyWhoeverManagesTheProjectSetsItsLocation() {
+        final @NotNull String project = approvedWith("A1").getString("id");
+        given(People.in(project).asked()).body(Map.of("location", MAP_LINK)).put("/projects/" + project + "/location").then().statusCode(403);
+        assertEquals(listed(project).getString("location"), "");
+    }
+
+    @Test(description = "More_info_a finished project refuses a location", testName = "1a4b3819-0d03-4e40-83f8-7d5bc8aaf5d5", priority = 47)
+    public void moreInfoAFinishedProjectRefusesALocation() {
+        final @NotNull String project = approvedWith("A1").getString("id");
+        locate(project, MAP_LINK).then().statusCode(200);
+        close(project).then().statusCode(200);
+        refusedAs(locate(project, "https://maps.apple.com/?q=Riyadh"), 409, "projectFinished");
+        assertEquals(listed(project).getString("location"), MAP_LINK);
     }
 }
