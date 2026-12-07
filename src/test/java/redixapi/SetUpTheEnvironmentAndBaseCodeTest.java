@@ -59,7 +59,7 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
     public void swaggerIsServedOutsideProductionOnly() {
         given(Api.anonymous()).get("/swagger").then().statusCode(200).contentType(ContentType.HTML).body(containsString("/openapi/v1.json"));
         given(Api.anonymous()).get("/openapi/v1.json").then().statusCode(200).contentType(ContentType.JSON).body("openapi", equalTo("3.1.0"))
-                .body("paths.'/health'.get.summary", startsWith("Healthy"));
+                .body("paths.'/health'.get.summary", startsWith("Answers Healthy"));
     }
 
     private static @NotNull Map<String, String> bundle(final @NotNull String language) {
