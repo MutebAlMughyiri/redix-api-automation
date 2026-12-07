@@ -284,16 +284,17 @@ public class ManageContractsTest {
         assertEquals(one(project, contract).getString("itemId"), body.get("itemId"));
     }
 
-    @Test(description = "A contract with any payment keeps its item and changes nothing", testName = "b7fe778b-d7ea-4f35-b985-4d0d293117e0", priority = 19)
-    public void aContractWithAnyPaymentKeepsItsItemAndChangesNothing() {
+    @Test(description = "A contract with payments moves to another item with them", testName = "b7fe778b-d7ea-4f35-b985-4d0d293117e0", priority = 19)
+    public void aContractWithPaymentsMovesToAnotherItemWithThem() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
         final @NotNull String contract = added(project, body);
-        Entries.payment(project, Structure.itemId(project, Structure.EMPTY_ITEM), contract, 1000, false);
-        assertTrue(one(project, contract).getBoolean("hasPayments"));
-        refusedAs(amend(project, contract, with(body, Map.of("value", 20000, "itemId", Structure.itemId(project, Structure.OTHER_ITEM)))), 409, "contractHasPayments");
-        assertEquals(one(project, contract).getString("itemId"), body.get("itemId"));
-        assertEquals(one(project, contract).getDouble("value"), 10000.0, "a refusal changes nothing");
+        paid(project, contract, 1000, false);
+        final @NotNull String other = Structure.itemId(project, Structure.OTHER_ITEM);
+        amend(project, contract, with(body, Map.of("value", 20000, "itemId", other))).then().statusCode(200);
+        assertEquals(one(project, contract).getString("itemId"), other);
+        assertEquals(one(project, contract).getDouble("paid"), 1000.0, "its payments went with it");
+        assertEquals(one(project, contract).getDouble("value"), 20000.0);
     }
 
     @Test(description = "A contract with a payment still changes its terms", testName = "cdd8f952-f4f3-47d1-8104-ac270a982c44", priority = 20)

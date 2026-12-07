@@ -82,6 +82,12 @@ public class ManageCategoriesAndItemsTest {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/contracts").then().statusCode(200).extract().jsonPath().setRootPath("find { it.id == '" + contractId + "' }");
     }
 
+    /** What moving the item's table tableId to the item to answers as, named name, ticking the columns it ticks (redix-api #200). */
+    private static @NotNull Response moveTable(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String tableId, final @NotNull String to, final @NotNull String name) {
+        final @NotNull List<Object> ticked = Structure.tablesOf(projectId, itemId).getList("find { it.id == '" + tableId + "' }.columns");
+        return Structure.editTable(Api.asAdmin(), projectId, itemId, tableId, Map.of("name", name, "columns", ticked, "itemId", to));
+    }
+
     private static @NotNull Response move(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String categoryId) {
         return asAdmin("PUT", "/projects/" + projectId + "/items/" + itemId + "/category", categoryId.isEmpty() ? Map.of() : Map.of("categoryId", categoryId));
     }
@@ -676,5 +682,53 @@ public class ManageCategoriesAndItemsTest {
         Entries.submit(project, Entries.draftIn(project, item, table));
         Entries.draftIn(project, item, table);
         assertEquals(Structure.tablesOf(project, item).getInt("find { it.id == '" + table + "' }.count"), 2);
+    }
+
+    @Test(description = "A table moves to another item of its side with its entries, last among its tables, and History says so", testName = "cd89644c-d25d-43e2-a6a5-a65f21d6b5e9", priority = 56)
+    public void aTableMovesToAnotherItemOfItsSideWithItsEntriesLastAmongItsTablesAndHistorySaysSo() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String from = Structure.itemId(project, Structure.OTHER_ITEM), to = Structure.itemId(project, Structure.ITEM);
+        final @NotNull String table = Structure.addTable(project, from, "Villa 1");
+        final @NotNull String entry = Entries.draftIn(project, from, table);
+        Entries.submit(project, entry);
+        Entries.approve(project, entry);
+        moveTable(project, from, table, to, "Villa 1").then().statusCode(200);
+        assertFalse(Structure.tablesOf(project, from).getList("id").contains(table));
+        final @NotNull List<String> moved = Structure.tablesOf(project, to).getList("id");
+        assertEquals(moved.getLast(), table);
+        assertEquals(Structure.tablesOf(project, to).getInt("find { it.id == '" + table + "' }.count"), 1);
+        assertEquals(entryOf(project, entry).getString("kind"), "purchase");
+        assertEquals(History.said(Api.asAdmin(), project, "?area=structure").getFirst(), "changed table Villa 1");
+    }
+
+    @Test(description = "A table with no name of its own keeps the title it showed when it moves", testName = "3e236bc4-3c2c-437e-b0a6-b8fca1a8512d", priority = 57)
+    public void aTableWithNoNameOfItsOwnKeepsTheTitleItShowedWhenItMoves() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String from = Structure.itemId(project, Structure.OTHER_ITEM), to = Structure.itemId(project, Structure.ITEM);
+        final @NotNull String own = firstTableOf(project, from);
+        moveTable(project, from, own, to, "").then().statusCode(200);
+        assertEquals(Structure.tableName(project, to, own), Structure.OTHER_ITEM);
+    }
+
+    @Test(description = "A table moves only to an enabled item of its side, and a refused move leaves it where it was", testName = "08e9cbe5-d6d0-47da-a759-ff157ff4c6cc", priority = 58)
+    public void aTableMovesOnlyToAnEnabledItemOfItsSideAndARefusedMoveLeavesItWhereItWas() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String from = Structure.itemId(project, Structure.OTHER_ITEM);
+        final @NotNull String table = Structure.addTable(project, from, "Villa 1");
+        refusedAs(moveTable(project, from, table, Structure.itemId(project, Structure.SALE), "Villa 1"), 400, "tableItemNotOffered");
+        final @NotNull String disabled = addItem(project, "", "Guarding", "expenses");
+        given(Api.asAdmin()).post("/projects/" + project + "/items/" + disabled + "/disable").then().statusCode(200);
+        refusedAs(moveTable(project, from, table, disabled, "Villa 1"), 400, "tableItemNotOffered");
+        assertTrue(Structure.tablesOf(project, from).getList("id").contains(table));
+    }
+
+    @Test(description = "A table named as a table of the item it moves to is refused", testName = "a2d85f32-d940-4b81-9dbb-6165232e69e5", priority = 59)
+    public void aTableNamedAsATableOfTheItemItMovesToIsRefused() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String from = Structure.itemId(project, Structure.OTHER_ITEM), to = Structure.itemId(project, Structure.ITEM);
+        final @NotNull String table = Structure.addTable(project, from, "Villa 1");
+        Structure.addTable(project, to, "Villa 1");
+        refusedAs(moveTable(project, from, table, to, "Villa 1"), 409, "tableNameTaken");
+        assertTrue(Structure.tablesOf(project, from).getList("id").contains(table));
     }
 }
