@@ -89,7 +89,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         given(Api.asAdmin()).body(Map.of("reason", "أرفق إيصال التحويل")).post("/projects/" + revenue.project() + "/entries/" + id + "/reject").then().statusCode(200);
         body.put("amount", 600);
         given(Api.asAdmin()).body(body).put("/projects/" + revenue.project() + "/entries/" + id).then().statusCode(200).body("status", equalTo("pendingApproval"))
-                .body("amount", equalTo(600));
+                .body("amount", equalTo(600f));
     }
 
     @Test(description = "An entry read to be changed names its table whatever its kind", testName = "a22833e8-6641-47fc-a5c4-00e99e567abe", priority = 3)

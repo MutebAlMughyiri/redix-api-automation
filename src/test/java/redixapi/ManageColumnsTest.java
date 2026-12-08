@@ -422,7 +422,7 @@ public class ManageColumnsTest {
     public void aChoiceOfAListMovesNoAmount() {
         final @NotNull String project = Projects.approved();
         for (final @NotNull String choice : List.of("شراء", "مرتجع")) {
-            draft(project, Structure.ITEM, Structure.chosen(project, Structure.ENTRY_TYPE, choice)).then().statusCode(201).body("amount", equalTo(200));
+            draft(project, Structure.ITEM, Structure.chosen(project, Structure.ENTRY_TYPE, choice)).then().statusCode(201).body("amount", equalTo(200f));
         }
         assertFalse(columnNamed(project, Structure.ENTRY_TYPE).getMap("choices[0]").containsKey("sign"));
     }

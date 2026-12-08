@@ -84,7 +84,7 @@ public class RecordAPurchaseExpenseTest {
         final @NotNull Map<String, Object> body = purchase(project);
         final @NotNull String supplier = Suppliers.add(project, "Cement Co");
         body.putAll(Map.of("supplierId", supplier, "submit", true));
-        final @NotNull String id = record(project, body).then().statusCode(201).body("status", equalTo("pendingApproval")).body("amount", equalTo(200)).extract().path("id");
+        final @NotNull String id = record(project, body).then().statusCode(201).body("status", equalTo("pendingApproval")).body("amount", equalTo(200f)).extract().path("id");
         final @NotNull JsonPath entry = read(project, id);
         assertEquals(entry.getString("itemId"), body.get("itemId"));
         assertEquals(entry.getString("entry.supplierId"), supplier);
@@ -121,7 +121,7 @@ public class RecordAPurchaseExpenseTest {
         body.put("description", "   ");
         refusedAs(record(project, body), 400, "deductionNeedsDescription");
         body.putAll(Map.of("id", UUID.randomUUID().toString(), "description", "Discount on the cement"));
-        record(project, body).then().statusCode(201).body("amount", equalTo(-50));
+        record(project, body).then().statusCode(201).body("amount", equalTo(-50f));
     }
 
     @Test(description = "A contracts table is refused a column of its items purchases", testName = "ef836b23-a9df-45fd-b88c-83661ccfb3cc", priority = 5)
@@ -133,7 +133,7 @@ public class RecordAPurchaseExpenseTest {
         body.put("columnValues", Map.of(price, "100"));
         refusedOver(record(project, body), "unknownColumn", price);
         body.putAll(Map.of("id", UUID.randomUUID().toString(), "columnValues", Map.of()));
-        record(project, body).then().statusCode(201).body("amount", equalTo(3000));
+        record(project, body).then().statusCode(201).body("amount", equalTo(3000f));
     }
 
     @Test(description = "What was typed is refused when it cannot be kept", testName = "ea4d45c7-6d13-4331-8222-c0d7dce1bd9c", priority = 6)
@@ -497,7 +497,7 @@ public class RecordAPurchaseExpenseTest {
         final @NotNull String quantity = Structure.key(project, "العدد");
         columns(body).putAll(Map.of(price, "125.5", quantity, "4"));
         body.put("amount", 450);
-        final @NotNull String id = record(project, body).then().statusCode(201).body("amount", equalTo(450)).extract().path("id");
+        final @NotNull String id = record(project, body).then().statusCode(201).body("amount", equalTo(450f)).extract().path("id");
         final @NotNull String kept = read(project, id).getString("entry.columnValues");
         assertTrue(kept.contains("125.5") && kept.contains("\"4\""), kept);
     }

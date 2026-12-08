@@ -102,7 +102,7 @@ public class ManageAccountsAndCashCustodiesTest {
         add(project, "bank", "  Bank A  ", "").then().statusCode(200);
         final @NotNull JsonPath bank = listed(project).setRootPath("find { it.name == 'Bank A' }");
         assertEquals(bank.getString("type"), "bank");
-        assertEquals(bank.getInt("balance"), 0, "an account holds nothing until money moves into it");
+        assertEquals(bank.getDouble("balance"), 0.0, "an account holds nothing until money moves into it");
         assertEquals(bank.getString("custodianId"), "");
         assertTrue(bank.getBoolean("isActive"));
         assertFalse(bank.getBoolean("isUsed"), "an account nothing names is not used");
