@@ -103,12 +103,12 @@ public class ReadTheHistoryTest {
         final @NotNull String project = Projects.approved();
         Accounts.bank(project);
         final @NotNull Person sara = People.in(project, "seeProjectHistory", "manageProject");
-        addUnit(sara.asked(), project, "B5").then().statusCode(200);
+        addUnit(sara.asked(), project, "Z5").then().statusCode(200);
         final @NotNull List<Map<String, Object>> accounts = History.of(Api.asAdmin(), project, "?area=accounts");
         assertFalse(accounts.isEmpty());
         assertTrue(accounts.stream().allMatch(line -> List.of("account", "paymentMethod").contains(line.get("thing"))), accounts.toString());
-        assertEquals(History.said(Api.asAdmin(), project, "?by=" + sara.id()), List.of("created unit B5"));
-        assertEquals(History.said(Api.asAdmin(), project, "?text=B5"), List.of("created unit B5"));
+        assertEquals(History.said(Api.asAdmin(), project, "?by=" + sara.id()), List.of("created unit Z5"));
+        assertEquals(History.said(Api.asAdmin(), project, "?text=Z5"), List.of("created unit Z5"));
         assertEquals(History.said(Api.asAdmin(), project, "?area=anything"), History.said(Api.asAdmin(), project, ""));
     }
 
