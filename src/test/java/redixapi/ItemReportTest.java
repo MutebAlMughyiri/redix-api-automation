@@ -99,4 +99,12 @@ public class ItemReportTest {
             given(narrowed.asked()).get("/projects/" + project + route).then().statusCode(403);
         }
     }
+
+    @Test(description = "A report says whether its category holds other items too", testName = "73f0abf8-956c-4106-8492-f4e064cc8a41", priority = 6)
+    public void aReportSaysWhetherItsCategoryHoldsOtherItemsToo() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String reports = "/projects/" + project + "/reports/items/";
+        assertEquals(given(Api.asAdmin()).get(reports + Structure.itemId(project, "تكلفة الأرض")).then().statusCode(200).extract().jsonPath().getBoolean("categoryHoldsOthers"), false);
+        assertEquals(given(Api.asAdmin()).get(reports + Structure.itemId(project, Structure.ITEM)).then().statusCode(200).extract().jsonPath().getBoolean("categoryHoldsOthers"), true);
+    }
 }
