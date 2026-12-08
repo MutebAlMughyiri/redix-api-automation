@@ -1,4 +1,4 @@
-# Every API test against a fresh Go server built from redix-api's branch of the same name (main on main and nightly, code-193 on code-193), as
+# Every API test against a fresh Go server built from redix-api's branch of the same name (main on main and nightly), as
 # ci/run-against-api.sh starts it. On every push, nightly, and from Actions' Run workflow; redix-api's own CI runs the same script on its pushes. The
 # Extent report is kept as the run's artifact. Never qa (redix-api #117).
 name: API tests
