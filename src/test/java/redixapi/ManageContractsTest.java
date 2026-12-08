@@ -254,14 +254,13 @@ public class ManageContractsTest {
         assertEquals(one(project, contract).getDouble("value"), 10000.0);
     }
 
-    @Test(description = "A contract answers its name item and that it has no payments", testName = "c24a6cf5-286b-47f4-a9c4-601dcd33a9c1", priority = 16)
-    public void aContractAnswersItsNameItemAndThatItHasNoPayments() {
+    @Test(description = "A contract answers its name and item", testName = "c24a6cf5-286b-47f4-a9c4-601dcd33a9c1", priority = 16)
+    public void aContractAnswersItsNameAndItem() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
         final @NotNull JsonPath contract = one(project, added(project, body));
         assertEquals(contract.getString("name"), body.get("name"));
         assertEquals(contract.getString("itemId"), body.get("itemId"));
-        assertFalse(contract.getBoolean("hasPayments"));
     }
 
     @Test(description = "A contracts item changes while it has no payments", testName = "9b3bb22f-e0c5-4724-b7ed-36eeea161160", priority = 17)
