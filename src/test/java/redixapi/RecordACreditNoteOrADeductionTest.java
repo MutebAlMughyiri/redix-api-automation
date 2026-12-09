@@ -141,7 +141,7 @@ public class RecordACreditNoteOrADeductionTest {
     public void aFinishedProjectRecordsNoCreditNote() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> credit = typed(project, 200, true);
-        given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
+        Projects.close(project);
         record(project, credit).then().statusCode(409).body("code", equalTo("projectFinished"));
     }
 }

@@ -49,12 +49,8 @@ public class SubmitAnEntryForApprovalTest {
         given(Api.asAdmin()).body(Map.of("reason", "Wrong supplier")).post("/projects/" + projectId + "/entries/" + entryId + "/reject").then().statusCode(200);
     }
 
-    private static @NotNull JsonPath read(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String entryId) {
-        return given(as).get("/projects/" + projectId + "/entries/" + entryId).then().statusCode(200).extract().jsonPath();
-    }
-
     private static int numberOf(final @NotNull String projectId, final @NotNull String entryId) {
-        return read(Api.asAdmin(), projectId, entryId).getInt("entry.number");
+        return Entries.read(Api.asAdmin(), projectId, entryId).getInt("entry.number");
     }
 
     private static @NotNull Person field(final @NotNull String projectId) {
@@ -148,7 +144,7 @@ public class SubmitAnEntryForApprovalTest {
         given(other.asked()).get("/projects/" + project + "/entries/" + draft).then().statusCode(404);
         assertTrue(!given(other.asked()).get("/projects/" + project + "/entries").then().statusCode(200).extract().jsonPath().getList("id").contains(draft));
         submit(author.asked(), project, draft).then().statusCode(200);
-        read(other.asked(), project, draft);
+        Entries.read(other.asked(), project, draft);
     }
 
     @Test(description = "Who holds no send entries cannot send an entry", testName = "7f1ace3a-e338-4e52-8b1e-38dffe48a546", priority = 10)
@@ -187,7 +183,7 @@ public class SubmitAnEntryForApprovalTest {
     public void aFinishedProjectSendsNothing() {
         final @NotNull String project = Projects.approved();
         final @NotNull String draft = Entries.draft(project);
-        given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
+        Projects.close(project);
         refusedAs(submit(Api.asAdmin(), project, draft), 409, "projectFinished");
     }
 
@@ -301,7 +297,7 @@ public class SubmitAnEntryForApprovalTest {
     public void readingADraftAnswersWhatItsKindHasAndEmptyForTheRest() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
-        final @NotNull JsonPath draft = read(Api.asAdmin(), project, recorded(Api.asAdmin(), project, body).getString("id"));
+        final @NotNull JsonPath draft = Entries.read(Api.asAdmin(), project, recorded(Api.asAdmin(), project, body).getString("id"));
         assertEquals(draft.getString("entry.status"), "draft");
         assertEquals(draft.getString("itemId"), body.get("itemId"));
         assertEquals(draft.getString("entry.supplierId"), null);
@@ -315,7 +311,7 @@ public class SubmitAnEntryForApprovalTest {
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
         final @NotNull Map<String, Object> credit = Entries.purchaseOf(project, item);
         credit.putAll(Map.of("amount", 200, "movement", "minus"));
-        final @NotNull JsonPath read = read(Api.asAdmin(), project, recorded(Api.asAdmin(), project, credit).getString("id"));
+        final @NotNull JsonPath read = Entries.read(Api.asAdmin(), project, recorded(Api.asAdmin(), project, credit).getString("id"));
         assertEquals(read.getDouble("entry.amount"), -200.0);
         assertEquals(read.getString("itemId"), item);
         assertEquals(read.getString("tableId"), credit.get("tableId"));
@@ -340,11 +336,11 @@ public class SubmitAnEntryForApprovalTest {
         final @NotNull String movement = Entries.capital(project, table, Api.asAdmin(), false, 5000);
         Entries.submit(project, movement);
         final @NotNull Person ticked = People.in(project);
-        read(ticked.asked(), project, movement);
+        Entries.read(ticked.asked(), project, movement);
         People.seeTables(project, ticked.id(), false, table).then().statusCode(200);
         given(ticked.asked()).get("/projects/" + project + "/entries/" + movement).then().statusCode(404);
         final @NotNull Person manager = People.in(project, "tickTables");
         People.seeTables(project, manager.id(), false, table).then().statusCode(200);
-        read(manager.asked(), project, movement);
+        Entries.read(manager.asked(), project, movement);
     }
 }

@@ -102,7 +102,7 @@ public class SetTheDefaultProjectTest {
     public void aFinishedProjectCanBeTheDefault() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
-        given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
+        Projects.close(project);
         makeDefault(person, project).then().statusCode(200);
         assertEquals(defaultOf(person), project);
     }

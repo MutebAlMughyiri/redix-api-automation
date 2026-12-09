@@ -95,7 +95,7 @@ public class JoinAProjectTest {
     @Test(description = "Approving lets the person in holding what was ticked, as adding them by email does", testName = "ed673c10-2eca-4d2c-bc38-e6e1e5cd8bbf", priority = 3)
     public void approvingLetsThePersonInHoldingWhatWasTickedAsAddingThemByEmailDoes() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String table = Structure.tablesOf(project, Structure.itemId(project, Structure.ITEM)).getString("[0].id");
+        final @NotNull String table = Structure.firstTableId(project, Structure.itemId(project, Structure.ITEM));
         final @NotNull Registered person = Projects.newcomer();
         final @NotNull String request = asked(person, project);
 

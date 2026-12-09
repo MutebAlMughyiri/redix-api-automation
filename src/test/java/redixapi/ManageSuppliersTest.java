@@ -267,7 +267,7 @@ public class ManageSuppliersTest {
     public void aFinishedProjectRefusesEveryChangeAndStaysReadable() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = added(project, supplier("Cement Co", ""));
-        given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
+        Projects.close(project);
         refusedAs(add(project, supplier("Steel Co", "")), 409, "projectFinished");
         refusedAs(edit(project, id, supplier("Taken", "")), 409, "projectFinished");
         refusedAs(given(Api.asAdmin()).post(suppliers(project) + "/" + id + "/disable"), 409, "projectFinished");

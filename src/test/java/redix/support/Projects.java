@@ -48,8 +48,18 @@ public final class Projects {
 
     private static @NotNull String startedFrom(final @NotNull LocalDate first) {
         final @NotNull String id = start(Api.asAdmin(), start(name(), List.of("A1")).startDate(first.toString()).build()).then().statusCode(201).extract().as(View.class).id();
-        given(Api.asAdmin()).post("/projects/" + id + "/approve").then().statusCode(200);
+        approve(id);
         return id;
+    }
+
+    /** Approves the waiting project as the admin. */
+    public static void approve(final @NotNull String projectId) {
+        given(Api.asAdmin()).post("/projects/" + projectId + "/approve").then().statusCode(200);
+    }
+
+    /** Closes the project as the admin: it is finished, and nothing in it changes again (UC-006). */
+    public static void close(final @NotNull String projectId) {
+        given(Api.asAdmin()).post("/projects/" + projectId + "/close").then().statusCode(200);
     }
 
     /** The query of the quarter today is in, from its first day to its last, as the VAT statement reads a period (UC-056). */
@@ -106,7 +116,7 @@ public final class Projects {
     /** A project a newcomer started with one unit, approved, and given the tables of projectfiles/tables.json and PAYMENT_METHODS. */
     public static @NotNull Registered registered() {
         final @NotNull Registered registered = waiting();
-        given(Api.asAdmin()).post("/projects/" + registered.id() + "/approve").then().statusCode(200);
+        approve(registered.id());
         Structure.importTables(registered.id(), registered.asked());
         givePaymentMethods(registered.id(), registered::asked);
         return registered;

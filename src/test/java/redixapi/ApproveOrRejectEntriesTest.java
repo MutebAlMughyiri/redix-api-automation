@@ -35,10 +35,6 @@ public class ApproveOrRejectEntriesTest {
         return given(Api.asAdmin()).body(Map.of("reason", reason)).post("/projects/" + projectId + "/entries/" + entryId + "/reject");
     }
 
-    private static @NotNull JsonPath read(final @NotNull String projectId, final @NotNull String entryId) {
-        return given(Api.asAdmin()).get("/projects/" + projectId + "/entries/" + entryId).then().statusCode(200).extract().jsonPath();
-    }
-
     /** A project whose admin approved a purchase of 1150, then rejected one of 300 because «فاتورة مكررة». */
     private static @NotNull String decided() {
         final @NotNull String project = Projects.approved();
@@ -65,10 +61,10 @@ public class ApproveOrRejectEntriesTest {
     public void anApprovedEntryCountsAndMarksWhenItWasApproved() {
         final @NotNull String project = Projects.approved();
         final @NotNull String entry = Entries.waiting(project);
-        assertEquals(read(project, entry).getString("entry.approvedAt"), "1900-01-01T00:00:00Z");
+        assertEquals(Entries.read(project, entry).getString("entry.approvedAt"), "1900-01-01T00:00:00Z");
         approve(project, List.of(entry)).then().statusCode(200).body("approved", equalTo(List.of(entry)));
-        assertEquals(read(project, entry).getString("entry.status"), "approved");
-        assertNotEquals(read(project, entry).getString("entry.approvedAt"), "1900-01-01T00:00:00Z");
+        assertEquals(Entries.read(project, entry).getString("entry.status"), "approved");
+        assertNotEquals(Entries.read(project, entry).getString("entry.approvedAt"), "1900-01-01T00:00:00Z");
         assertEquals(itemTotal(project), 200.0);
     }
 
@@ -95,7 +91,7 @@ public class ApproveOrRejectEntriesTest {
         assertEquals(answer.getList("failed.code"), List.of("entryNotPending", "unknownEntry"));
         assertTrue(Routes.of("POST", "/projects/{projectId}/entries/approve").lists(200, "entryNotPending"));
         assertTrue(Routes.of("POST", "/projects/{projectId}/entries/approve").lists(200, "unknownEntry"));
-        assertEquals(read(project, draft).getString("entry.status"), "draft");
+        assertEquals(Entries.read(project, draft).getString("entry.status"), "draft");
     }
 
     @Test(description = "An entry of another project is unknown here", testName = "ea2cf10d-c3a8-4184-8b50-7f23e4c949d9", priority = 4)
@@ -105,7 +101,7 @@ public class ApproveOrRejectEntriesTest {
         final @NotNull String theirs = Entries.waiting(other);
         assertEquals(approve(project, List.of(theirs)).then().statusCode(200).extract().jsonPath().getList("failed.entryId"), List.of(theirs));
         reject(project, theirs, "Not ours").then().statusCode(404);
-        assertEquals(read(other, theirs).getString("entry.status"), "pendingApproval");
+        assertEquals(Entries.read(other, theirs).getString("entry.status"), "pendingApproval");
     }
 
     @Test(description = "A rejection needs a reason and returns the entry to its author with it", testName = "1d093e94-64d2-492f-b781-6e7a63243ae9", priority = 5)

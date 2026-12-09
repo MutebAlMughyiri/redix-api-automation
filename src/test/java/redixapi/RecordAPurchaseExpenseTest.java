@@ -51,10 +51,6 @@ public class RecordAPurchaseExpenseTest {
         return Entries.record(Api.asAdmin(), projectId, body);
     }
 
-    private static @NotNull JsonPath read(final @NotNull String projectId, final @NotNull String entryId) {
-        return given(Api.asAdmin()).get("/projects/" + projectId + "/entries/" + entryId).then().statusCode(200).extract().jsonPath();
-    }
-
     private static void refusedOver(final @NotNull Response answer, final @NotNull String code, final @NotNull String columnKey) {
         answer.then().statusCode(400).body("code", equalTo(code)).body("columnKey", equalTo(columnKey));
     }
@@ -85,7 +81,7 @@ public class RecordAPurchaseExpenseTest {
         final @NotNull String supplier = Suppliers.add(project, "Cement Co");
         body.putAll(Map.of("supplierId", supplier, "submit", true));
         final @NotNull String id = record(project, body).then().statusCode(201).body("status", equalTo("pendingApproval")).body("amount", equalTo(200f)).extract().path("id");
-        final @NotNull JsonPath entry = read(project, id);
+        final @NotNull JsonPath entry = Entries.read(project, id);
         assertEquals(entry.getString("itemId"), body.get("itemId"));
         assertEquals(entry.getString("entry.supplierId"), supplier);
         assertEquals(entry.getString("entry.paymentMethodId"), body.get("paymentMethodId"));
@@ -98,7 +94,7 @@ public class RecordAPurchaseExpenseTest {
     public void anExpenseIsItsTotalOnItsOneDate() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
-        final @NotNull JsonPath entry = read(project, record(project, body).then().statusCode(201).extract().path("id"));
+        final @NotNull JsonPath entry = Entries.read(project, record(project, body).then().statusCode(201).extract().path("id"));
         assertEquals(entry.getDouble("entry.amount"), 200.0);
         assertEquals(entry.getString("entry.entryDate"), body.get("date"));
     }
@@ -108,8 +104,8 @@ public class RecordAPurchaseExpenseTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = record(project, purchase(project)).then().statusCode(201).body("status", equalTo("draft")).extract().path("id");
         Entries.submit(project, id);
-        assertEquals(read(project, id).getString("entry.status"), "pendingApproval");
-        assertEquals(read(project, id).getList("attachments"), List.of());
+        assertEquals(Entries.read(project, id).getString("entry.status"), "pendingApproval");
+        assertEquals(Entries.read(project, id).getList("attachments"), List.of());
     }
 
     @Test(description = "A deduction says why in its notes", testName = "fa7dee0d-04d4-46cd-a469-1c0886694371", priority = 4)
@@ -164,7 +160,7 @@ public class RecordAPurchaseExpenseTest {
         final @NotNull Map<String, Object> body = purchase(project);
         body.put("submit", true);
         final @NotNull String id = record(project, body).then().statusCode(201).body("status", equalTo("pendingApproval")).extract().path("id");
-        assertEquals(read(project, id).getString("entry.supplierId"), null);
+        assertEquals(Entries.read(project, id).getString("entry.supplierId"), null);
     }
 
     @Test(description = "A purchase that names a supplier keeps its row", testName = "7bc6eeca-3174-40c9-bd69-72142250beeb", priority = 10)
@@ -174,7 +170,7 @@ public class RecordAPurchaseExpenseTest {
         final @NotNull Map<String, Object> body = purchase(project);
         body.put("supplierId", supplier);
         final @NotNull String id = record(project, body).then().statusCode(201).extract().path("id");
-        assertEquals(read(project, id).getString("entry.supplierId"), supplier);
+        assertEquals(Entries.read(project, id).getString("entry.supplierId"), supplier);
         given(Api.asAdmin()).get("/projects/" + project + "/entries").then().body("find { it.id == '" + id + "' }.supplierName", equalTo("Cement Co"));
     }
 
@@ -296,7 +292,7 @@ public class RecordAPurchaseExpenseTest {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
-        Structure.tick(project, item, Structure.tablesOf(project, item).getString("[0].id"), Structure.columnId(project, "العدد"), true);
+        Structure.tick(project, item, Structure.firstTableId(project, item), Structure.columnId(project, "العدد"), true);
         body.put("submit", true);
         refusedOver(record(project, body), "requiredColumnMissing", Structure.key(project, "العدد"));
     }
@@ -308,7 +304,7 @@ public class RecordAPurchaseExpenseTest {
         final @NotNull String truck = column(project, "Truck number", "text", false);
         final @NotNull String driver = column(project, "Driver", "text", false);
         columns(body).putAll(Map.of(truck, "Truck 7", driver, ""));
-        final @NotNull String kept = read(project, record(project, body).then().statusCode(201).extract().path("id")).getString("entry.columnValues");
+        final @NotNull String kept = Entries.read(project, record(project, body).then().statusCode(201).extract().path("id")).getString("entry.columnValues");
         assertTrue(kept.contains("Truck 7"), kept);
         assertFalse(kept.contains(driver), "an empty value is no value: " + kept);
     }
@@ -329,7 +325,7 @@ public class RecordAPurchaseExpenseTest {
         final @NotNull String weight = column(project, "Weight", "number", false);
         final @NotNull String delivered = column(project, "Delivered", "date", false);
         columns(body).putAll(Map.of(weight, "12.5", delivered, "2026-11-01"));
-        final @NotNull String kept = read(project, record(project, body).then().statusCode(201).extract().path("id")).getString("entry.columnValues");
+        final @NotNull String kept = Entries.read(project, record(project, body).then().statusCode(201).extract().path("id")).getString("entry.columnValues");
         assertTrue(kept.contains("12.5") && kept.contains("2026-11-01"), kept);
     }
 
@@ -359,7 +355,7 @@ public class RecordAPurchaseExpenseTest {
         final @NotNull String file = upload(project, Files.png(2048));
         final @NotNull Map<String, Object> body = purchase(project);
         body.put("attachmentId", file);
-        assertEquals(read(project, record(project, body).then().statusCode(201).extract().path("id")).getList("attachments.attachmentId"), List.of(file));
+        assertEquals(Entries.read(project, record(project, body).then().statusCode(201).extract().path("id")).getList("attachments.attachmentId"), List.of(file));
     }
 
     @Test(description = "The same file on a second expense is refused", testName = "dfd8d395-c135-4268-9f8d-9fee6e748ce9", priority = 29)
@@ -498,7 +494,7 @@ public class RecordAPurchaseExpenseTest {
         columns(body).putAll(Map.of(price, "125.5", quantity, "4"));
         body.put("amount", 450);
         final @NotNull String id = record(project, body).then().statusCode(201).body("amount", equalTo(450f)).extract().path("id");
-        final @NotNull String kept = read(project, id).getString("entry.columnValues");
+        final @NotNull String kept = Entries.read(project, id).getString("entry.columnValues");
         assertTrue(kept.contains("125.5") && kept.contains("\"4\""), kept);
     }
 
@@ -531,7 +527,7 @@ public class RecordAPurchaseExpenseTest {
         final @NotNull Map<String, Object> body = purchase(project);
         body.put("description", "  Cement bags  ");
         record(project, body).then().statusCode(201).body("id", equalTo(body.get("id")));
-        assertEquals(read(project, (String) body.get("id")).getString("entry.description"), "Cement bags");
+        assertEquals(Entries.read(project, (String) body.get("id")).getString("entry.description"), "Cement bags");
     }
 
     @Test(description = "An amount that is nothing below zero too big or of more than two decimals is refused", testName = "f6d9bf90-60c3-4f32-bd76-d6c47bd8571f", priority = 46)
@@ -599,7 +595,7 @@ public class RecordAPurchaseExpenseTest {
         final @NotNull String second = Structure.addTable(project, (String) body.get("itemId"), "Rebar 12");
         body.put("tableId", second);
         final @NotNull String id = record(project, body).then().statusCode(201).extract().path("id");
-        assertEquals(read(project, id).getString("tableId"), second);
+        assertEquals(Entries.read(project, id).getString("tableId"), second);
     }
 
     @Test(description = "Someone who does not record entries is offered no table", testName = "b1da63aa-c1d0-4dd9-8342-0797c35a7908", priority = 51)
@@ -626,7 +622,7 @@ public class RecordAPurchaseExpenseTest {
     public void aFinishedProjectRecordsNoExpense() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
-        given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
+        Projects.close(project);
         refusedAs(record(project, body), 409, "projectFinished");
     }
 

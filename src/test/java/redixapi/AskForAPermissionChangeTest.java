@@ -156,7 +156,7 @@ public class AskForAPermissionChangeTest {
     public void aFinishedProjectTakesRequestsAsItTakesItsUsers() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
-        given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
+        Projects.close(project);
 
         asked(person.asked(), project, List.of("recordEntries"));
         given(person.asked()).delete(requests(project) + "/mine").then().statusCode(200);

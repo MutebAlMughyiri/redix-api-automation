@@ -12,7 +12,7 @@ import java.time.Instant;
  * The admin the API was started with, REDIX_ADMIN_EMAIL, the server's REDIX_Admin__Email: signed in with the code mailed to it (redix-api #190 R1) at
  * the first test that asks, and again before the API's access token runs out (credentials.Lifetime, 15 minutes), so a run of any length keeps its admin.
  */
-final class Admin {
+public final class Admin {
     private static final @NotNull Duration RENEWED_AFTER = Duration.ofMinutes(10);
 
     private static @NotNull String token = "";
@@ -23,12 +23,12 @@ final class Admin {
     }
 
     /** The admin's email: a run without it cannot begin. */
-    static @NotNull String email() {
-        final String value = System.getenv("REDIX_ADMIN_EMAIL");
-        if (value == null || value.isBlank()) {
+    public static @NotNull String email() {
+        final @NotNull String email = System.getenv().getOrDefault("REDIX_ADMIN_EMAIL", "");
+        if (email.isBlank()) {
             throw new IllegalStateException("REDIX_ADMIN_EMAIL is not set: the admin the API was started with signs every admin request in");
         }
-        return value;
+        return email;
     }
 
     /** The admin's access token: the first sign-in's, then a new one each RENEWED_AFTER. */

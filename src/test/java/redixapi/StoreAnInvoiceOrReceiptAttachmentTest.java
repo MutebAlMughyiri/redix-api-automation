@@ -161,7 +161,7 @@ public class StoreAnInvoiceOrReceiptAttachmentTest {
     public void aFinishedProjectKeepsNoNewFileAndStillServesItsOwn() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = kept(project, Files.png(1024));
-        given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
+        Projects.close(project);
         upload(Api.asAdmin(), project, "invoice.png", Files.png(1024), "image/png").then().statusCode(409).body("code", equalTo("projectFinished"));
         served(Api.asAdmin(), project, id);
     }

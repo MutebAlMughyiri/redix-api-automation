@@ -148,7 +148,7 @@ public class ArchiveAndRetrieveAProjectTest {
     @Test(description = "A finished project is archived but never retrieved", testName = "0367907e-5c87-4711-b49c-5b580ea78d40", priority = 7)
     public void aFinishedProjectIsArchivedButNeverRetrieved() {
         final @NotNull String project = Projects.approved();
-        given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
+        Projects.close(project);
 
         final @NotNull String archived = archive(Api.asAdmin(), project);
 

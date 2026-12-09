@@ -363,7 +363,7 @@ public class ManageContractsTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = added(project, terms(project));
         final @NotNull Map<String, Object> another = terms(project);
-        given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
+        Projects.close(project);
         refusedAs(add(project, another), 409, "projectFinished");
         refusedAs(amend(project, contract, Map.of("value", 1)), 409, "projectFinished");
         refusedAs(given(Api.asAdmin()).post(contracts(project) + "/" + contract + "/disable"), 409, "projectFinished");

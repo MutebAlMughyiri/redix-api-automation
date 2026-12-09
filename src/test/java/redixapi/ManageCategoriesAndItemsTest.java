@@ -59,10 +59,6 @@ public class ManageCategoriesAndItemsTest {
         return entryTables(as, projectId).getList("collectMany { it.items }.id");
     }
 
-    private static @NotNull String firstTableOf(final @NotNull String projectId, final @NotNull String itemId) {
-        return Structure.tablesOf(projectId, itemId).getString("[0].id");
-    }
-
     private static @NotNull String tables(final @NotNull String projectId, final @NotNull String itemId) {
         return "/projects/" + projectId + "/items/" + itemId + "/tables";
     }
@@ -149,7 +145,7 @@ public class ManageCategoriesAndItemsTest {
         final @NotNull JsonPath structure = Structure.of(project);
         assertEquals(structure.getList("find { it.name == 'تكلفة الأراضي' }.items.collect { it.name + ' ' + it.type }"), List.of("تكلفة الأرض expenses"));
         final @NotNull String land = structure.getString("find { it.name == 'تكلفة الأراضي' }.items[0].id");
-        Entries.draftIn(project, land, firstTableOf(project, land));
+        Entries.draftIn(project, land, Structure.firstTableId(project, land));
     }
 
     @Test(description = "A table no entry is in is removed", testName = "8d419d17-129c-4f0c-a7d5-5c6e927ae22b", priority = 7)
@@ -192,7 +188,7 @@ public class ManageCategoriesAndItemsTest {
     public void anItemsOnlyTableIsRemovedTooAndTheItemThenOffersNone() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
-        given(Api.asAdmin()).delete(tables(project, item) + "/" + firstTableOf(project, item)).then().statusCode(200);
+        given(Api.asAdmin()).delete(tables(project, item) + "/" + Structure.firstTableId(project, item)).then().statusCode(200);
         assertEquals(Structure.tablesOf(project, item).getList("$"), List.of());
         assertFalse(enteredItemIds(Api.asAdmin(), project).contains(item));
     }
@@ -201,7 +197,7 @@ public class ManageCategoriesAndItemsTest {
     public void anItemsTablesAreReorderedAsOneListContractsToo() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
-        final @NotNull String own = firstTableOf(project, item);
+        final @NotNull String own = Structure.firstTableId(project, item);
         final @NotNull String first = Structure.addTable(project, item, "Villa 1");
         final @NotNull String contract = Contracts.add(project, item, "Contractor Co");
         final @NotNull List<String> order = List.of(contract, own, first);
@@ -226,7 +222,7 @@ public class ManageCategoriesAndItemsTest {
     public void anOrderOfTablesNamesEveryTableExactlyOnce() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
-        final @NotNull String own = firstTableOf(project, item);
+        final @NotNull String own = Structure.firstTableId(project, item);
         final @NotNull String first = Structure.addTable(project, item, "Villa 1");
         final @NotNull String reorder = tables(project, item) + "/reorder";
         refusedAs(asAdmin("POST", reorder, Map.of("ids", List.of(own))), 400, "invalidOrder");
@@ -273,7 +269,7 @@ public class ManageCategoriesAndItemsTest {
         final @NotNull String disabled = Contracts.add(project, item, "Gone Co");
         given(Api.asAdmin()).post("/projects/" + project + "/contracts/" + disabled + "/disable").then().statusCode(200);
         assertEquals(entryTables(Api.asAdmin(), project).getList("collectMany { it.items }.find { it.id == '" + item + "' }.tables.id"),
-                List.of(firstTableOf(project, item), table, active));
+                List.of(Structure.firstTableId(project, item), table, active));
     }
 
     @Test(description = "No disabled item or category and no item without a table is offered", testName = "5825d823-7bbc-46e6-b48d-a8a5bdf71a13", priority = 18)
@@ -313,7 +309,7 @@ public class ManageCategoriesAndItemsTest {
     public void anItemWithAnEntryKeepsItsSide() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = addItem(project, "", "Guarding", "expenses");
-        Entries.draftIn(project, item, firstTableOf(project, item));
+        Entries.draftIn(project, item, Structure.firstTableId(project, item));
         refusedAs(changeSide(project, item, "revenue"), 409, "itemHasEntries");
         assertEquals(Structure.item(project, "Guarding").get("type"), "expenses");
         final @NotNull String rent = addItem(project, "", "Rent", "revenue");
@@ -321,7 +317,7 @@ public class ManageCategoriesAndItemsTest {
         revenue.remove("paymentMethodId");
         Entries.record(Api.asAdmin(), project, revenue).then().statusCode(201);
         refusedAs(changeSide(project, rent, "expenses"), 409, "itemHasEntries");
-        refusedAs(given(Api.asAdmin()).delete(tables(project, rent) + "/" + firstTableOf(project, rent)), 409, "tableHasEntries");
+        refusedAs(given(Api.asAdmin()).delete(tables(project, rent) + "/" + Structure.firstTableId(project, rent)), 409, "tableHasEntries");
         assertEquals(Structure.item(project, "Rent").get("type"), "revenue");
     }
 
@@ -339,7 +335,7 @@ public class ManageCategoriesAndItemsTest {
     public void aTableTakesAnotherNameAndOtherColumnsAtAnyTime() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
-        final @NotNull String table = firstTableOf(project, item);
+        final @NotNull String table = Structure.firstTableId(project, item);
         final @NotNull String entry = Entries.draftIn(project, item, table);
         Entries.submit(project, entry);
         Entries.approve(project, entry);
@@ -391,7 +387,7 @@ public class ManageCategoriesAndItemsTest {
         asAdmin("POST", "/projects/" + rejected + "/reject", Map.of("reason", "No land deed")).then().statusCode(200);
         given(Api.asAdmin()).get("/projects/" + waiting + "/categories").then().statusCode(403);
         given(Api.asAdmin()).get("/projects/" + rejected + "/categories").then().statusCode(403);
-        given(Api.asAdmin()).post("/projects/" + waiting + "/approve").then().statusCode(200);
+        Projects.approve(waiting);
         assertEquals(Structure.of(waiting).getList("name"), List.of());
     }
 
@@ -548,7 +544,7 @@ public class ManageCategoriesAndItemsTest {
     public void aFinishedProjectRefusesEveryChangeAndStaysReadable() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
-        given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
+        Projects.close(project);
         refusedAs(asAdmin("POST", "/projects/" + project + "/categories", Map.of("name", "Custom works", "isRevenue", false)), 409, "projectFinished");
         refusedAs(asAdmin("PUT", "/projects/" + project + "/items/" + item, Map.of("name", "Renamed")), 409, "projectFinished");
         refusedAs(Structure.askForTable(Api.asAdmin(), project, item, "Villa 1"), 409, "projectFinished");
@@ -590,7 +586,7 @@ public class ManageCategoriesAndItemsTest {
     public void anItemMovesIntoAndOutOfACategoryOfItsSideAtAnyTime() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
-        Entries.draftIn(project, item, firstTableOf(project, item));
+        Entries.draftIn(project, item, Structure.firstTableId(project, item));
         move(project, item, Structure.categoryId(project, "الإشراف")).then().statusCode(200);
         assertEquals(Structure.of(project).getList("find { it.name == 'الإشراف' }.items.name").getLast(), Structure.ITEM);
         move(project, item, "").then().statusCode(200);
@@ -673,7 +669,7 @@ public class ManageCategoriesAndItemsTest {
     public void eachTableCountsItsApprovedEntriesAlone() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
-        final @NotNull String table = firstTableOf(project, item);
+        final @NotNull String table = Structure.firstTableId(project, item);
         for (int approved = 0; approved < 2; approved++) {
             final @NotNull String entry = Entries.draftIn(project, item, table);
             Entries.submit(project, entry);
@@ -705,7 +701,7 @@ public class ManageCategoriesAndItemsTest {
     public void aTableWithNoNameOfItsOwnKeepsTheTitleItShowedWhenItMoves() {
         final @NotNull String project = Projects.approved();
         final @NotNull String from = Structure.itemId(project, Structure.OTHER_ITEM), to = Structure.itemId(project, Structure.ITEM);
-        final @NotNull String own = firstTableOf(project, from);
+        final @NotNull String own = Structure.firstTableId(project, from);
         moveTable(project, from, own, to, "").then().statusCode(200);
         assertEquals(Structure.tableName(project, to, own), Structure.OTHER_ITEM);
     }

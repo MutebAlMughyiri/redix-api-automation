@@ -75,7 +75,7 @@ public final class Structure {
     /** Adds the column name holding holds to the project, ticks it in the table of Structure.ITEM, required or not, and answers its key (redix-api #196 R2, R8). */
     public static @NotNull String addColumn(final @NotNull String projectId, final @NotNull String name, final @NotNull String holds, final boolean required) {
         final @NotNull String itemId = itemId(projectId, ITEM);
-        return addColumn(projectId, itemId, tablesOf(projectId, itemId).getString("[0].id"), name, holds, required);
+        return addColumn(projectId, itemId, firstTableId(projectId, itemId), name, holds, required);
     }
 
     /** Adds the column name holding holds to the project, ticks it in the item's table tableId, required or not, and answers its key. */
@@ -154,6 +154,11 @@ public final class Structure {
     }
 
     /** The item's tables in its sheet's order: named ones and contracts. */
+    /** The id of the item's first table. */
+    public static @NotNull String firstTableId(final @NotNull String projectId, final @NotNull String itemId) {
+        return tablesOf(projectId, itemId).getString("[0].id");
+    }
+
     public static @NotNull JsonPath tablesOf(final @NotNull String projectId, final @NotNull String itemId) {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/items/" + itemId + "/tables").then().statusCode(200).extract().jsonPath();
     }

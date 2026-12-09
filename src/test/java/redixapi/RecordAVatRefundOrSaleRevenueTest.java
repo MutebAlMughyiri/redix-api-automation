@@ -50,10 +50,6 @@ public class RecordAVatRefundOrSaleRevenueTest {
         return Entries.record(as, projectId, body);
     }
 
-    private static @NotNull JsonPath read(final @NotNull String projectId, final @NotNull String entryId) {
-        return given(Api.asAdmin()).get("/projects/" + projectId + "/entries/" + entryId).then().statusCode(200).extract().jsonPath();
-    }
-
     /** A sale of amount, sent for approval; its id. */
     private static @NotNull String sold(final @NotNull Revenue revenue, final int amount) {
         return record(Api.asAdmin(), revenue.project(), money(revenue.project(), revenue.sale(), revenue.saleTable(), amount, true)).then().statusCode(201).extract().path("id");
@@ -85,7 +81,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         final @NotNull Revenue revenue = revenue();
         final @NotNull Map<String, Object> body = money(revenue.project(), revenue.capital(), revenue.partner(), 500, true);
         final @NotNull String id = record(Api.asAdmin(), revenue.project(), body).then().statusCode(201).extract().path("id");
-        assertEquals(read(revenue.project(), id).getString("entry.status"), "pendingApproval");
+        assertEquals(Entries.read(revenue.project(), id).getString("entry.status"), "pendingApproval");
         given(Api.asAdmin()).body(Map.of("reason", "أرفق إيصال التحويل")).post("/projects/" + revenue.project() + "/entries/" + id + "/reject").then().statusCode(200);
         body.put("amount", 600);
         given(Api.asAdmin()).body(body).put("/projects/" + revenue.project() + "/entries/" + id).then().statusCode(200).body("status", equalTo("pendingApproval"))
@@ -103,7 +99,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
                 List.of("revenue", revenue.saleTable()),
                 record(Api.asAdmin(), revenue.project(), purchase).then().statusCode(201).extract().path("id"), List.of("purchase", (String) purchase.get("tableId")));
         kinds.forEach((id, want) -> {
-            final @NotNull JsonPath read = read(revenue.project(), id);
+            final @NotNull JsonPath read = Entries.read(revenue.project(), id);
             assertEquals(List.of(read.getString("entry.kind"), read.getString("tableId")), want);
         });
     }
@@ -135,7 +131,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         final @NotNull Map<String, Object> moved = money(revenue.project(), revenue.capital(), revenue.partner(), 200, false);
         moved.put("id", id);
         given(Api.asAdmin()).body(moved).put("/projects/" + revenue.project() + "/entries/" + id).then().statusCode(200);
-        final @NotNull JsonPath read = read(revenue.project(), id);
+        final @NotNull JsonPath read = Entries.read(revenue.project(), id);
         assertEquals(read.getString("entry.kind"), "revenue");
         assertEquals(read.getString("tableId"), revenue.partner());
         assertEquals(read.getString("entry.description"), "");

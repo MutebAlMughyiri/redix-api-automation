@@ -65,10 +65,6 @@ public class RecordAContractorPaymentTest {
                 .setRootPath("find { it.id == '" + contractId + "' }");
     }
 
-    private static @NotNull JsonPath read(final @NotNull String projectId, final @NotNull String entryId) {
-        return given(Api.asAdmin()).get("/projects/" + projectId + "/entries/" + entryId).then().statusCode(200).extract().jsonPath();
-    }
-
     private static double itemTotal(final @NotNull String projectId, final @NotNull String itemId) {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/reports/items/" + itemId).then().statusCode(200).extract().jsonPath().getDouble("total");
     }
@@ -90,14 +86,14 @@ public class RecordAContractorPaymentTest {
         Structure.addTable(project, item, "Villa 1");
         final @NotNull String contract = contract(project, item, 10000);
         final @NotNull String payment = record(project, Entries.paymentOf(project, item, contract, 1000)).then().statusCode(201).extract().path("id");
-        assertEquals(read(project, payment).getString("tableId"), contract);
+        assertEquals(Entries.read(project, payment).getString("tableId"), contract);
     }
 
     @Test(description = "The payment takes its item from the contract", testName = "022c0c7f-771f-46b8-b4ee-fff0b7235f97", priority = 2)
     public void thePaymentTakesItsItemFromTheContract() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 10000);
-        final @NotNull JsonPath entry = read(project, record(project, Entries.paymentOf(project, item(project), contract, 1000)).then().statusCode(201).extract().path("id"));
+        final @NotNull JsonPath entry = Entries.read(project, record(project, Entries.paymentOf(project, item(project), contract, 1000)).then().statusCode(201).extract().path("id"));
         assertEquals(entry.getString("itemId"), item(project));
         assertEquals(entry.getString("tableId"), contract);
     }
@@ -202,7 +198,7 @@ public class RecordAContractorPaymentTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = record(project, Entries.paymentOf(project, item(project), contract(project, item(project), 10000), 1000)).then().statusCode(201).extract()
                 .path("id");
-        assertEquals(read(project, id).getList("attachments"), List.of());
+        assertEquals(Entries.read(project, id).getList("attachments"), List.of());
     }
 
     @Test(description = "The receipt is linked as a receipt and a file already on an entry is refused", testName = "79c5bda2-9a04-404f-b954-883e29fcda08", priority = 13)
@@ -213,7 +209,7 @@ public class RecordAContractorPaymentTest {
                 .extract().path("id");
         final @NotNull Map<String, Object> body = Entries.paymentOf(project, item(project), contract, 1000);
         body.put("attachmentId", file);
-        final @NotNull JsonPath entry = read(project, record(project, body).then().statusCode(201).extract().path("id"));
+        final @NotNull JsonPath entry = Entries.read(project, record(project, body).then().statusCode(201).extract().path("id"));
         assertEquals(entry.getList("attachments.attachmentId"), List.of(file));
         assertEquals(entry.getString("attachments[0].role"), "receipt");
         body.put("id", UUID.randomUUID().toString());
@@ -302,7 +298,7 @@ public class RecordAContractorPaymentTest {
     public void aFinishedProjectRecordsNoPayment() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = Entries.paymentOf(project, item(project), contract(project, item(project), 10000), 1000);
-        given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
+        Projects.close(project);
         refusedAs(record(project, body), 409, "projectFinished");
     }
 
@@ -388,7 +384,7 @@ public class RecordAContractorPaymentTest {
         assertEquals(report.getList("tables.id"), List.of(contract));
         assertEquals(List.of(report.getDouble("tables[0].total"), report.getDouble("total")), List.of(3000.0, 3777.0));
         final @NotNull Workbook book = Workbook.at(Api.asAdmin(), route + "/xlsx");
-        assertEquals(book.column(Structure.EMPTY_ITEM, "A").subList(1, 6), List.of("رقم القيد", read(project, paid).getString("entry.number"), "الاجمالي", "قيمة العقد", "المبلغ المتبقي"));
+        assertEquals(book.column(Structure.EMPTY_ITEM, "A").subList(1, 6), List.of("رقم القيد", Entries.read(project, paid).getString("entry.number"), "الاجمالي", "قيمة العقد", "المبلغ المتبقي"));
         assertEquals(List.of(under(book, Structure.EMPTY_ITEM, "المبلغ", 3), under(book, Structure.EMPTY_ITEM, "المبلغ", 4), under(book, Structure.EMPTY_ITEM, "المبلغ", 5),
                 under(book, Structure.EMPTY_ITEM, "المبلغ", 6)), List.of("3000", "3000", "34000", "31000"));
         assertTrue(given(Api.asAdmin()).get(route + "/pdf").then().statusCode(200).extract().asString().startsWith("%PDF"));

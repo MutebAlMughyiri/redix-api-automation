@@ -60,7 +60,7 @@ public class ManageColumnsTest {
 
     /** The id of the first table of the item named item. */
     private static @NotNull String tableOf(final @NotNull String projectId, final @NotNull String item) {
-        return Structure.tablesOf(projectId, Structure.itemId(projectId, item)).getString("[0].id");
+        return Structure.firstTableId(projectId, Structure.itemId(projectId, item));
     }
 
     /** Ticks the column columnId in the first table of the item named item. */
@@ -340,7 +340,7 @@ public class ManageColumnsTest {
     public void aFinishedProjectRefusesEveryChangeOfItsColumnsAndStaysReadable() {
         final @NotNull String project = Projects.approved();
         final @NotNull List<String> ids = Structure.columns(project).getList("id");
-        given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
+        Projects.close(project);
         refusedAs(send("POST", columns(project), column("Weight", "number")), 409, "projectFinished");
         refusedAs(send("POST", columns(project) + "/reorder", Map.of("ids", ids)), 409, "projectFinished");
         refusedAs(send("PUT", columnOf(project, "العدد"), Map.of("name", "Count", "showInReports", true)), 409, "projectFinished");

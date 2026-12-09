@@ -56,10 +56,6 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         return "/projects/" + projectId + "/entries/" + entryId;
     }
 
-    private static @NotNull JsonPath read(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String entryId) {
-        return given(as).get(entry(projectId, entryId)).then().statusCode(200).extract().jsonPath();
-    }
-
     /** The entries list as as sees it, asked with query. */
     private static @NotNull JsonPath listed(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String query) {
         return given(as).get("/projects/" + projectId + "/entries" + query).then().statusCode(200).extract().jsonPath();
@@ -94,9 +90,9 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         final @NotNull Person field = field(project);
         final @NotNull String draft = recorded(field.asked(), project, 200, false);
         given(field.asked()).post(entry(project, draft) + "/submit").then().statusCode(200);
-        read(Api.asAdmin(), project, draft);
+        Entries.read(Api.asAdmin(), project, draft);
         change(Api.asAdmin(), project, draft, 300, true).then().statusCode(200);
-        assertEquals(read(Api.asAdmin(), project, draft).getDouble("entry.amount"), 300.0);
+        assertEquals(Entries.read(Api.asAdmin(), project, draft).getDouble("entry.amount"), 300.0);
     }
 
     @Test(description = "The field changes their own draft and not someone elses", testName = "82f624f3-2790-4209-b4b3-e9d1497dcf30", priority = 4)
@@ -109,7 +105,7 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         final @NotNull Map<String, Object> body = purchase(project, 250);
         body.putAll(Map.of("id", draft, "description", "بلاط"));
         given(field.asked()).body(body).put(entry(project, draft)).then().statusCode(200);
-        final @NotNull JsonPath read = read(field.asked(), project, draft);
+        final @NotNull JsonPath read = Entries.read(field.asked(), project, draft);
         assertEquals(read.getDouble("entry.amount"), 250.0);
         assertEquals(read.getString("entry.description"), "بلاط");
     }
@@ -135,10 +131,10 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = field(project);
         final @NotNull String id = recorded(field.asked(), project, 100, true);
-        final @NotNull String createdAt = read(Api.asAdmin(), project, id).getString("entry.createdAt");
+        final @NotNull String createdAt = Entries.read(Api.asAdmin(), project, id).getString("entry.createdAt");
         given(Api.asAdmin()).body(Map.of("reason", "المبلغ")).post(entry(project, id) + "/reject").then().statusCode(200);
         change(field.asked(), project, id, 175, true).then().statusCode(200).body("status", equalTo("pendingApproval"));
-        final @NotNull JsonPath read = read(Api.asAdmin(), project, id);
+        final @NotNull JsonPath read = Entries.read(Api.asAdmin(), project, id);
         assertEquals(read.getDouble("entry.amount"), 175.0);
         assertEquals(read.getString("entry.createdByUserId"), field.id());
         assertEquals(read.getString("entry.createdAt"), createdAt);
@@ -151,7 +147,7 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         final @NotNull String id = Entries.approved(project);
         given(Api.asAdmin()).body(Map.of("description", "ن".repeat(2001))).put(entry(project, id) + "/description").then().statusCode(400);
         given(Api.asAdmin()).body(Map.of("description", "ن".repeat(2000))).put(entry(project, id) + "/description").then().statusCode(200);
-        assertEquals(read(Api.asAdmin(), project, id).getString("entry.description"), "ن".repeat(2000));
+        assertEquals(Entries.read(Api.asAdmin(), project, id).getString("entry.description"), "ن".repeat(2000));
     }
 
     @Test(description = "An approved entry stays as the server keeps it", testName = "2b8fca54-d78f-4c51-a47c-c43c97434a73", priority = 9)
@@ -160,7 +156,7 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         final @NotNull String id = Entries.approved(project);
         given(Api.asAdmin()).delete(entry(project, id)).then().statusCode(403);
         change(Api.asAdmin(), project, id, 999, true).then().statusCode(409);
-        assertEquals(read(Api.asAdmin(), project, id).getDouble("entry.amount"), 200.0);
+        assertEquals(Entries.read(Api.asAdmin(), project, id).getDouble("entry.amount"), 200.0);
     }
 
     @Test(description = "A bill not approved is deleted draft waiting or rejected and its history stays", testName = "854614bc-ceb3-4aff-b0bd-caaf968845a5", priority = 10)

@@ -178,7 +178,7 @@ public class ListPendingEntriesWithTheirInvoicesTest {
         Entries.approve(project, others);
         assertEquals(refusals(Api.asAdmin(), project).get(others), "entryApproved");
         Entries.approve(project, own);
-        given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
+        Projects.close(project);
         assertEquals(refusals(Api.asAdmin(), project).get(own), "projectFinished");
     }
 

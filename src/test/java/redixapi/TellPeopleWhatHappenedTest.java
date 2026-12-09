@@ -98,7 +98,7 @@ public class TellPeopleWhatHappenedTest {
     @Test(description = "The admins decision tells the manager of the project", testName = "77cd614d-e7f5-42f7-8379-15e3b8b543cb", priority = 7)
     public void theAdminsDecisionTellsTheManagerOfTheProject() {
         final @NotNull Registered person = Projects.waiting();
-        given(Api.asAdmin()).post("/projects/" + person.id() + "/approve").then().statusCode(200);
+        Projects.approve(person.id());
         assertEquals(told(person.asked()).getList("findAll { it.projectId == '" + person.id() + "' }.kind"), List.of("projectApproved"));
         final @NotNull Registered rejected = Projects.waiting();
         given(Api.asAdmin()).body(Map.of("reason", "ناقص")).post("/projects/" + rejected.id() + "/reject").then().statusCode(200);

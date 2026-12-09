@@ -40,10 +40,6 @@ public class AttachASharedFileToARecordedEntryTest {
         return given(as).queryParam("attachable", true).get("/projects/" + projectId + "/entries").then().statusCode(200).extract().path("id");
     }
 
-    private static @NotNull JsonPath read(final @NotNull String projectId, final @NotNull String entryId) {
-        return given(Api.asAdmin()).get("/projects/" + projectId + "/entries/" + entryId).then().statusCode(200).extract().jsonPath();
-    }
-
     private static @NotNull String payment(final @NotNull String projectId) {
         final @NotNull String item = Structure.itemId(projectId, Structure.EMPTY_ITEM);
         return Entries.payment(projectId, item, Contracts.add(projectId, item, "Contractor " + System.nanoTime()), 1000, false);
@@ -106,9 +102,9 @@ public class AttachASharedFileToARecordedEntryTest {
     public void _10aR10AFileGoesOnAnApprovedEntryItsFiguresStayAndAHistoryLineIsWritten() {
         final @NotNull String project = Projects.approved();
         final @NotNull String entry = Entries.approved(project);
-        final @NotNull JsonPath before = read(project, entry);
+        final @NotNull JsonPath before = Entries.read(project, entry);
         attach(Api.asAdmin(), project, entry, file(project)).then().statusCode(200);
-        final @NotNull JsonPath after = read(project, entry);
+        final @NotNull JsonPath after = Entries.read(project, entry);
         assertEquals(after.getDouble("entry.amount"), before.getDouble("entry.amount"));
         assertEquals(after.getString("entry.status"), "approved");
         assertEquals(after.getList("attachments").size(), 1);
@@ -122,7 +118,7 @@ public class AttachASharedFileToARecordedEntryTest {
         assertTrue(attachable(Api.asAdmin(), project).contains(entry));
         final @NotNull String second = file(project);
         attach(Api.asAdmin(), project, entry, second).then().statusCode(200);
-        assertEquals(read(project, entry).getList("attachments.attachmentId"), List.of(first, second));
+        assertEquals(Entries.read(project, entry).getList("attachments.attachmentId"), List.of(first, second));
         assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/entries/pending").then().statusCode(200).extract().path("find { it.id == '" + entry + "' }.attachmentId"),
                 first);
     }
@@ -134,7 +130,7 @@ public class AttachASharedFileToARecordedEntryTest {
         final @NotNull String entry = Entries.purchase(project, Map.of("attachmentId", first));
         final @NotNull String second = file(project);
         attach(Api.asAdmin(), project, entry, second).then().statusCode(200);
-        final @NotNull JsonPath files = read(project, entry);
+        final @NotNull JsonPath files = Entries.read(project, entry);
         assertEquals(files.getList("attachments.attachmentId"), List.of(first, second));
         for (int i = 0; i < 2; i++) {
             assertEquals(files.getString("attachments[" + i + "].role"), "invoice");
@@ -149,7 +145,7 @@ public class AttachASharedFileToARecordedEntryTest {
         final @NotNull String project = Projects.approved();
         Entries.purchase(project, Map.of("attachmentId", file(project)));
         final @NotNull String bare = Entries.purchase(project, Map.of());
-        assertEquals(read(project, bare).getList("attachments"), List.of());
+        assertEquals(Entries.read(project, bare).getList("attachments"), List.of());
     }
 
     @Test(description = "Each file takes its tables role", testName = "b2def98b-35bf-4a5d-bc6c-e7fdc8ac7cc7", priority = 9)
@@ -159,8 +155,8 @@ public class AttachASharedFileToARecordedEntryTest {
         final @NotNull String paid = payment(project);
         attach(Api.asAdmin(), project, purchase, file(project)).then().statusCode(200);
         attach(Api.asAdmin(), project, paid, file(project)).then().statusCode(200);
-        assertEquals(read(project, purchase).getString("attachments[0].role"), "invoice");
-        assertEquals(read(project, paid).getString("attachments[0].role"), "receipt");
+        assertEquals(Entries.read(project, purchase).getString("attachments[0].role"), "invoice");
+        assertEquals(Entries.read(project, paid).getString("attachments[0].role"), "receipt");
     }
 
     @Test(description = "A waiting entry stays waiting and a draft stays a draft", testName = "0ab3ee29-b424-4cda-8d7f-1c449886b35d", priority = 10)
@@ -170,8 +166,8 @@ public class AttachASharedFileToARecordedEntryTest {
         final @NotNull String draft = Entries.draft(project);
         attach(Api.asAdmin(), project, waiting, file(project)).then().statusCode(200);
         attach(Api.asAdmin(), project, draft, file(project)).then().statusCode(200);
-        assertEquals(read(project, waiting).getString("entry.status"), "pendingApproval");
-        assertEquals(read(project, draft).getString("entry.status"), "draft");
+        assertEquals(Entries.read(project, waiting).getString("entry.status"), "pendingApproval");
+        assertEquals(Entries.read(project, draft).getString("entry.status"), "draft");
     }
 
     @Test(description = "An approved entry stays approved and nobody is asked again", testName = "8fb5aa66-c9d8-4190-ba99-b1407660b048", priority = 11)
@@ -181,7 +177,7 @@ public class AttachASharedFileToARecordedEntryTest {
         final @NotNull String entry = Entries.approved(project);
         final int told = given(decider.asked()).get("/notifications").then().statusCode(200).extract().jsonPath().getList("$").size();
         attach(Api.asAdmin(), project, entry, file(project)).then().statusCode(200);
-        assertEquals(read(project, entry).getString("entry.status"), "approved");
+        assertEquals(Entries.read(project, entry).getString("entry.status"), "approved");
         assertEquals(given(decider.asked()).get("/notifications").then().statusCode(200).extract().jsonPath().getList("$").size(), told);
     }
 
@@ -213,11 +209,11 @@ public class AttachASharedFileToARecordedEntryTest {
         attach(Api.asAdmin(), project, entry, sharedFile).then().statusCode(200);
         body.put("description", "بعد المشاركة");
         given(Api.asAdmin()).body(body).put("/projects/" + project + "/entries/" + entry).then().statusCode(200);
-        assertEquals(read(project, entry).getList("attachments.attachmentId"), List.of(own, sharedFile));
+        assertEquals(Entries.read(project, entry).getList("attachments.attachmentId"), List.of(own, sharedFile));
         final @NotNull String chosen = file(project);
         body.put("attachmentId", chosen);
         given(Api.asAdmin()).body(body).put("/projects/" + project + "/entries/" + entry).then().statusCode(200);
-        final @NotNull List<String> held = read(project, entry).getList("attachments.attachmentId");
+        final @NotNull List<String> held = Entries.read(project, entry).getList("attachments.attachmentId");
         assertTrue(held.size() == 2 && held.containsAll(List.of(sharedFile, chosen)), held.toString());
     }
 
@@ -231,6 +227,6 @@ public class AttachASharedFileToARecordedEntryTest {
         attach(Api.asAdmin(), project, entry, sharedFile).then().statusCode(200);
         body.put("attachmentId", sharedFile);
         given(Api.asAdmin()).body(body).put("/projects/" + project + "/entries/" + entry).then().statusCode(200);
-        assertEquals(read(project, entry).getList("attachments.attachmentId"), List.of(sharedFile));
+        assertEquals(Entries.read(project, entry).getList("attachments.attachmentId"), List.of(sharedFile));
     }
 }

@@ -8,6 +8,7 @@ import io.restassured.response.Response;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.model.users.NewPerson;
+import redix.support.Admin;
 import redix.support.Api;
 import redix.support.History;
 import redix.support.People;
@@ -304,9 +305,9 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
     public void someoneAlreadyInTheProjectOrTheAdminIsRefused() {
         final @NotNull String project = Projects.approved();
         refusedAs(People.addExisting(project, People.in(project).email()), 409, "alreadyInProject");
-        refusedAs(People.addExisting(Projects.registered().id(), System.getenv("REDIX_ADMIN_EMAIL")), 403, "forbidden");
+        refusedAs(People.addExisting(Projects.registered().id(), Admin.email()), 403, "forbidden");
         final @NotNull Projects.Registered registered = Projects.registered();
-        refusedAs(given(registered.asked()).body(Map.of("email", System.getenv("REDIX_ADMIN_EMAIL"))).post("/projects/" + registered.id() + "/users"), 409, "adminNotAdded");
+        refusedAs(given(registered.asked()).body(Map.of("email", Admin.email())).post("/projects/" + registered.id() + "/users"), 409, "adminNotAdded");
     }
 
     @Test(description = "A manager types what someone is called in the project of at most 50 letters and that person reads it", testName = "409e9472-736e-40d5-b1db-76ead00600ae", priority = 27)

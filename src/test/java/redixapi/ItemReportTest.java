@@ -73,7 +73,7 @@ public class ItemReportTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
         Entries.approved(project, Map.of("amount", 50));
-        Entries.draftIn(project, item, Structure.tablesOf(project, item).getString("[0].id"));
+        Entries.draftIn(project, item, Structure.firstTableId(project, item));
         Entries.approved(project, Map.of("amount", 100));
         assertEquals(Workbook.at(Api.asAdmin(), "/projects/" + project + "/reports/items/" + item + "/xlsx").column(Structure.ITEM, "A"), List.of(Structure.ITEM, "رقم القيد", "1", "3", "الاجمالي"));
     }

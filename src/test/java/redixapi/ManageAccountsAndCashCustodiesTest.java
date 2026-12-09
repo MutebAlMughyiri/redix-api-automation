@@ -306,7 +306,7 @@ public class ManageAccountsAndCashCustodiesTest {
     public void aFinishedProjectRefusesEveryChangeAndStaysReadable() {
         final @NotNull String project = Projects.approved();
         final @NotNull String bank = added(project, "bank", "Bank A", "");
-        given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
+        Projects.close(project);
         refusedAs(add(project, "bank", "Second bank", ""), 409, "projectFinished");
         refusedAs(edit(project, bank, "Renamed", ""), 409, "projectFinished");
         refusedAs(given(Api.asAdmin()).post(accounts(project) + "/" + bank + "/disable"), 409, "projectFinished");

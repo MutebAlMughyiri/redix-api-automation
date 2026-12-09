@@ -88,7 +88,7 @@ public class PermissionsTest {
 
     @Test(description = "A permission held everywhere reaches every project and an unknown one is not found", testName = "2769b8ae-de76-4d8b-95bc-5421ede728a9", priority = 4)
     public void aPermissionHeldEverywhereReachesEveryProjectAndAnUnknownOneIsNotFound() {
-        given(Api.asAdmin()).post("/projects/" + Projects.pending() + "/approve").then().statusCode(200);
+        Projects.approve(Projects.pending());
         final @NotNull Registered registered = Projects.registered();
         given(Api.asAdmin()).post("/projects/" + registered.id() + "/approve").then().statusCode(409).body("code", equalTo("notPending"));
         given(Api.asAdmin()).post("/projects/" + UUID.randomUUID() + "/approve").then().statusCode(404);

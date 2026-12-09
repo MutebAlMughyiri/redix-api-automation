@@ -6,6 +6,7 @@ package redixapi;
 import io.restassured.path.json.JsonPath;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Admin;
 import redix.support.Api;
 import redix.support.History;
 import redix.support.People;
@@ -54,7 +55,7 @@ public class RegisterAProjectAndApproveItTest {
         final @NotNull Person person = People.in(Projects.approved());
         final @NotNull String project = given(person.asked()).body(Map.of("name", uniqueName(), "startDate", Projects.today().toString(), "units", List.of("A1")))
                 .post("/projects").then().statusCode(201).extract().path("id");
-        given(Api.asAdmin()).post("/projects/" + project + "/approve").then().statusCode(200);
+        Projects.approve(project);
         assertTrue(listedTo(person.token(), project).getList("permissions").contains("editProject"));
     }
 
@@ -71,7 +72,7 @@ public class RegisterAProjectAndApproveItTest {
         final @NotNull Registered waiting = Projects.waiting();
         given(waiting.asked()).post("/projects/" + waiting.id() + "/approve").then().statusCode(403);
         given(People.in(Projects.approved(), "editProject").asked()).post("/projects/" + waiting.id() + "/approve").then().statusCode(403);
-        given(Api.asAdmin()).post("/projects/" + waiting.id() + "/approve").then().statusCode(200);
+        Projects.approve(waiting.id());
     }
 
     @Test(description = "The admin sees what is needed to decide", testName = "9f406204-4ffb-4a1f-830d-2576c2b9f9c7", priority = 6)
@@ -126,7 +127,7 @@ public class RegisterAProjectAndApproveItTest {
         final @NotNull Registered registered = Projects.registered();
         final @NotNull String adminId = People.admin().userId();
         given(registered.asked()).body(Map.of("displayName", "Taken", "mobile", "", "email", "taken@redix.test")).put("/users/" + adminId).then().statusCode(403);
-        given(registered.asked()).body(Map.of("email", System.getenv("REDIX_ADMIN_EMAIL"))).post("/projects/" + registered.id() + "/users").then().statusCode(409)
+        given(registered.asked()).body(Map.of("email", Admin.email())).post("/projects/" + registered.id() + "/users").then().statusCode(409)
                 .body("code", equalTo("adminNotAdded"));
     }
 

@@ -95,7 +95,7 @@ public class QuickaddASupplierPendingApprovalTest {
     public void aFinishedProjectRefusesWhatFieldAdds() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person adder = field(project);
-        given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
+        Projects.close(project);
         add(adder.asked(), project, Map.of("name", "Sand Co")).then().statusCode(409).body("code", equalTo("projectFinished"));
     }
 }

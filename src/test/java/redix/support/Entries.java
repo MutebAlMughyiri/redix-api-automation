@@ -72,7 +72,6 @@ public final class Entries {
         return body;
     }
 
-    /** A sale of amount into the project's first account, approved; its id. */
     /** Loads count approved purchases of 100, dated today, into the table of Structure.ITEM through a project file (UC-052), as a project's history arrives. */
     public static void many(final @NotNull String projectId, final int count) {
         final @NotNull String row = "{\"الوصف\": \"\", \"التاريخ\": \"" + Projects.today() + "\", \"نوع الحركة\": \"إضافة مبلغ\", \"نوع القيد\": \"شراء\", \"الحساب\": \""
@@ -83,6 +82,7 @@ public final class Entries {
         Files.upload(Api.asAdmin(), "/projects/" + projectId + "/project-file", "project.json", file.getBytes(StandardCharsets.UTF_8), "application/json").then().statusCode(200);
     }
 
+    /** A sale of amount into the project's first account, approved; its id. */
     public static @NotNull String sold(final @NotNull String projectId, final int amount) {
         final @NotNull String id = revenue(projectId, Structure.SALE, amount);
         approve(projectId, id);
@@ -98,6 +98,16 @@ public final class Entries {
     }
 
     /** Sends the admin's draft for approval. */
+    /** The entry entryId of the project as as reads it. */
+    public static @NotNull JsonPath read(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String entryId) {
+        return given(as).get("/projects/" + projectId + "/entries/" + entryId).then().statusCode(200).extract().jsonPath();
+    }
+
+    /** The entry entryId of the project as the admin reads it. */
+    public static @NotNull JsonPath read(final @NotNull String projectId, final @NotNull String entryId) {
+        return read(Api.asAdmin(), projectId, entryId);
+    }
+
     public static void submit(final @NotNull String projectId, final @NotNull String entryId) {
         given(Api.asAdmin()).post("/projects/" + projectId + "/entries/" + entryId + "/submit").then().statusCode(200);
     }

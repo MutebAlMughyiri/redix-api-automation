@@ -162,7 +162,7 @@ public class ManagePaymentMethodsTest {
     public void aFinishedProjectRefusesEveryChangeAndStaysReadable() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = idOf(project, "كاش");
-        given(Api.asAdmin()).post("/projects/" + project + "/close").then().statusCode(200);
+        Projects.close(project);
         refusedAs(add(project, "Cheque"), 409, "projectFinished");
         refusedAs(given(Api.asAdmin()).body(Map.of("name", "Cash")).put(methods(project) + "/" + id), 409, "projectFinished");
         refusedAs(given(Api.asAdmin()).post(methods(project) + "/" + id + "/disable"), 409, "projectFinished");

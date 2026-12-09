@@ -356,7 +356,7 @@ public class ManageProjectsAndUnitsTest {
     @Test(description = "Whoever starts a project manages it", testName = "d7b8c6cc-4046-4cc7-ac65-a425e8c28cd1", priority = 34)
     public void whoeverStartsAProjectManagesIt() {
         final @NotNull Registered person = Projects.waiting();
-        given(Api.asAdmin()).post("/projects/" + person.id() + "/approve").then().statusCode(200);
+        Projects.approve(person.id());
         given(person.asked()).get("/projects").then().statusCode(200).body("find { it.id == '" + person.id() + "' }.permissions", hasItem("editProject"));
         given(person.asked()).body(Map.of("name", "B2")).post("/projects/" + person.id() + "/units").then().statusCode(200);
     }

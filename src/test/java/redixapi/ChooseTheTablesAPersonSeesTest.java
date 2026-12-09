@@ -38,7 +38,7 @@ public class ChooseTheTablesAPersonSeesTest {
         static @NotNull Sighted made() {
             final @NotNull String project = Projects.approved();
             final @NotNull String item = Structure.itemId(project, Structure.ITEM);
-            final @NotNull String own = Structure.tablesOf(project, item).getString("[0].id");
+            final @NotNull String own = Structure.firstTableId(project, item);
             final @NotNull String group = Structure.addTable(project, item, "الأعمدة");
             final @NotNull Person person = People.in(project, "recordEntries", "describeEntries", "approveEntries", "seeApprovals", "seeReports", "seeItemReports", "seeContractReports", "chargeAnyAccount");
             return new Sighted(project, item, own, group, approvedIn(project, item, own), approvedIn(project, item, group), person);

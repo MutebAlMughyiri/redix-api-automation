@@ -34,7 +34,7 @@ public class LoadAProjectFileTest {
     /** An approved project started on 1 Nov 2026, before the files' rows, holding the files' bank and one of their suppliers, which the admin manages. */
     private static @NotNull String project() {
         final @NotNull String id = Projects.start(Api.asAdmin(), Projects.start("Loaded " + UUID.randomUUID().toString().substring(0, 8), List.of("A1")).startDate("2026-11-01").build()).then().statusCode(201).extract().path("id");
-        given(Api.asAdmin()).post("/projects/" + id + "/approve").then().statusCode(200);
+        Projects.approve(id);
         given(Api.asAdmin()).body(Map.of("type", "bank", "name", BANK)).post("/projects/" + id + "/accounts").then().statusCode(200);
         Suppliers.add(id, "شركة النخيل");
         return id;
