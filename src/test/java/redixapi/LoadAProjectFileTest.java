@@ -27,6 +27,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class LoadAProjectFileTest {
     private static final @NotNull String BANK = "حساب المؤسسة";
@@ -93,10 +94,10 @@ public class LoadAProjectFileTest {
         final @NotNull String project = project();
         for (final String text : List.of("{ \"format\": \"another.app\", \"version\": 5 }", "not a file at all", "{ \"format\": \"redix.project\", \"version\": 5, \"columns\": 5 }",
                 "{ \"format\": \"redix.project\", \"version\": 5, \"report\": { \"number\": 7, \"date\": \"2026-11-10\", \"time\": \"9\" } }")) {
-            load(Api.asAdmin(), project, text).then().statusCode(400).body("code", equalTo("notAProjectFile"));
+            refusedAs(load(Api.asAdmin(), project, text), 400, "notAProjectFile");
         }
         for (int version = 1; version < 5; version++) {
-            load(Api.asAdmin(), project, "{ \"format\": \"redix.project\", \"version\": " + version + ", \"lists\": 5 }").then().statusCode(400).body("code", equalTo("projectFileTooOld"));
+            refusedAs(load(Api.asAdmin(), project, "{ \"format\": \"redix.project\", \"version\": " + version + ", \"lists\": 5 }"), 400, "projectFileTooOld");
         }
         nothingSaved(project);
     }
@@ -220,7 +221,7 @@ public class LoadAProjectFileTest {
     public void aFileThatCarriesEntriesIsRefusedIntoAProjectHoldingOne() {
         final @NotNull String project = Projects.approved();
         Entries.draft(project);
-        load(Api.asAdmin(), project, Files.kept("full")).then().statusCode(409).body("code", equalTo("projectHasEntries"));
+        refusedAs(load(Api.asAdmin(), project, Files.kept("full")), 409, "projectHasEntries");
     }
 
     @Test(description = "A row add entry refuses keeps its code every refused row is listed and nothing is saved", testName = "4800a69c-ff04-45c6-82da-a1a399b80d59", priority = 15)

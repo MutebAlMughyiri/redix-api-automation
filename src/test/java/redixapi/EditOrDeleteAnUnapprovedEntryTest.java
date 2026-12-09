@@ -24,6 +24,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static redix.support.Api.refusedAs;
 
 public class EditOrDeleteAnUnapprovedEntryTest {
     /** Someone of the field: records, deletes their own entries, adds suppliers, attaches invoices and charges any account. */
@@ -114,7 +115,7 @@ public class EditOrDeleteAnUnapprovedEntryTest {
     public void anEditGoesThroughTheChecksOfANewEntry() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = field(project);
-        change(field.asked(), project, recorded(field.asked(), project, 200, false), 0, false).then().statusCode(400).body("code", equalTo("invalidAmount"));
+        refusedAs(change(field.asked(), project, recorded(field.asked(), project, 200, false), 0, false), 400, "invalidAmount");
     }
 
     @Test(description = "What waits for a decision is neither changed nor deleted by the field", testName = "34d4c019-9897-41d4-b8b3-e679a899aa72", priority = 6)

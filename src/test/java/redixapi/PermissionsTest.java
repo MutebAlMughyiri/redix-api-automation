@@ -22,11 +22,11 @@ import java.util.Set;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class PermissionsTest {
     /** Every permission someone may hold in a project, in the order the API lists them. */
@@ -90,7 +90,7 @@ public class PermissionsTest {
     public void aPermissionHeldEverywhereReachesEveryProjectAndAnUnknownOneIsNotFound() {
         Projects.approve(Projects.pending());
         final @NotNull Registered registered = Projects.registered();
-        given(Api.asAdmin()).post("/projects/" + registered.id() + "/approve").then().statusCode(409).body("code", equalTo("notPending"));
+        refusedAs(given(Api.asAdmin()).post("/projects/" + registered.id() + "/approve"), 409, "notPending");
         given(Api.asAdmin()).post("/projects/" + UUID.randomUUID() + "/approve").then().statusCode(404);
     }
 
@@ -98,8 +98,8 @@ public class PermissionsTest {
     public void theDatabaseRefusesAPermissionTheCodeDoesNotKnowAndTheAdminsInAProject() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.bare(project);
-        tick(project, person.id(), "flyToTheMoon").then().statusCode(400).body("code", equalTo("invalidPermission"));
-        tick(project, person.id(), "approveProjects").then().statusCode(400).body("code", equalTo("invalidPermission"));
+        refusedAs(tick(project, person.id(), "flyToTheMoon"), 400, "invalidPermission");
+        refusedAs(tick(project, person.id(), "approveProjects"), 400, "invalidPermission");
         assertEquals(permissionsOf(person.token(), project), List.of("readProject"));
     }
 

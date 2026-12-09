@@ -21,6 +21,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class SetTheDefaultProjectTest {
     private static @NotNull Response makeDefault(final @NotNull Person person, final @NotNull String projectId) {
@@ -179,8 +180,8 @@ public class SetTheDefaultProjectTest {
         final @NotNull Person person = People.in(project);
         final @NotNull String address = "new." + person.email();
         final @NotNull String code = Emails.codeIn(confirmationTo(person, address, "en"));
-        confirm(person, address, wrongCode(code)).then().statusCode(400).body("code", equalTo("codeWrong"));
-        confirm(person, address, "").then().statusCode(400).body("code", equalTo("codeWrong"));
+        refusedAs(confirm(person, address, wrongCode(code)), 400, "codeWrong");
+        refusedAs(confirm(person, address, ""), 400, "codeWrong");
         assertEquals(emailOf(project, person), person.email());
     }
 
@@ -189,7 +190,7 @@ public class SetTheDefaultProjectTest {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
         final @NotNull String code = Emails.codeIn(confirmationTo(person, "new." + person.email(), "en"));
-        confirm(person, "other." + person.email(), code).then().statusCode(400).body("code", equalTo("codeWrong"));
+        refusedAs(confirm(person, "other." + person.email(), code), 400, "codeWrong");
         assertEquals(emailOf(project, person), person.email());
     }
 
@@ -199,8 +200,8 @@ public class SetTheDefaultProjectTest {
         final @NotNull Person person = People.in(project);
         final @NotNull Person other = People.in(project);
         final @NotNull String last = Emails.last();
-        given(person.asked()).body(Map.of("email", other.email().toUpperCase())).post("/me/email").then().statusCode(409).body("code", equalTo("emailTaken"));
-        given(person.asked()).body(Map.of("email", "not-an-email")).post("/me/email").then().statusCode(400).body("code", equalTo("emailInvalid"));
+        refusedAs(given(person.asked()).body(Map.of("email", other.email().toUpperCase())).post("/me/email"), 409, "emailTaken");
+        refusedAs(given(person.asked()).body(Map.of("email", "not-an-email")).post("/me/email"), 400, "emailInvalid");
         Emails.settle();
         assertEquals(Emails.to(other.email(), last).size(), 0);
         assertEquals(Emails.to("not-an-email").size(), 0);
@@ -214,7 +215,7 @@ public class SetTheDefaultProjectTest {
         final @NotNull String address = "wanted." + person.email();
         final @NotNull String code = Emails.codeIn(confirmationTo(person, address, "en"));
         given(Api.asAdmin()).body(Map.of("displayName", "Other", "mobile", "", "email", address)).put("/users/" + other.id()).then().statusCode(200);
-        confirm(person, address, code).then().statusCode(409).body("code", equalTo("emailTaken"));
+        refusedAs(confirm(person, address, code), 409, "emailTaken");
         assertEquals(emailOf(project, person), person.email());
     }
 
@@ -248,8 +249,8 @@ public class SetTheDefaultProjectTest {
         given(person.asked()).body(Map.of("displayName", "Own Name", "mobile", mobile)).put("/me").then().statusCode(204);
         assertEquals(History.nameOf(project, person.id()), "Own Name");
         final @NotNull Person other = People.in(project);
-        given(other.asked()).body(Map.of("displayName", "Other", "mobile", mobile)).put("/me").then().statusCode(409).body("code", equalTo("mobileTaken"));
-        given(other.asked()).body(Map.of("displayName", "n".repeat(101), "mobile", "")).put("/me").then().statusCode(400).body("code", equalTo("invalidName"));
+        refusedAs(given(other.asked()).body(Map.of("displayName", "Other", "mobile", mobile)).put("/me"), 409, "mobileTaken");
+        refusedAs(given(other.asked()).body(Map.of("displayName", "n".repeat(101), "mobile", "")).put("/me"), 400, "invalidName");
         given(other.asked()).body(Map.of("displayName", "", "mobile", "")).put("/me").then().statusCode(204);
     }
 

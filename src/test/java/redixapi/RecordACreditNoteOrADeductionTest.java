@@ -20,6 +20,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class RecordACreditNoteOrADeductionTest {
     /** A purchase of amount into the item of purchases, money added, or taken out for a credit note or a deduction (redix-api #193 R47). */
@@ -122,7 +123,7 @@ public class RecordACreditNoteOrADeductionTest {
     public void aCreditNoteIsTypedAsAPlainAmountAboveZero() {
         final @NotNull String project = Projects.approved();
         assertEquals(amountOf(record(project, typed(project, 250, true))), -250.0);
-        record(project, typed(project, -250, true)).then().statusCode(400).body("code", equalTo("invalidAmount"));
+        refusedAs(record(project, typed(project, -250, true)), 400, "invalidAmount");
     }
 
     @Test(description = "A deduction of136 reduces the item total and says why in its notes", testName = "1de2e5a0-fefa-48d4-8ffa-9891030647eb", priority = 10)
@@ -131,7 +132,7 @@ public class RecordACreditNoteOrADeductionTest {
         approved(project, typed(project, 1000, false));
         final @NotNull Map<String, Object> deduction = typed(project, 136, true);
         deduction.put("description", "");
-        record(project, deduction).then().statusCode(400).body("code", equalTo("deductionNeedsDescription"));
+        refusedAs(record(project, deduction), 400, "deductionNeedsDescription");
         deduction.putAll(Map.of("id", UUID.randomUUID().toString(), "description", "Late delivery penalty"));
         approved(project, deduction);
         assertEquals(itemTotal(project), 864.0);
@@ -142,6 +143,6 @@ public class RecordACreditNoteOrADeductionTest {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> credit = typed(project, 200, true);
         Projects.close(project);
-        record(project, credit).then().statusCode(409).body("code", equalTo("projectFinished"));
+        refusedAs(record(project, credit), 409, "projectFinished");
     }
 }

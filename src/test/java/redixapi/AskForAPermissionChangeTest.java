@@ -21,6 +21,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class AskForAPermissionChangeTest {
     private static @NotNull String requests(final @NotNull String projectId) {
@@ -91,7 +92,7 @@ public class AskForAPermissionChangeTest {
         final @NotNull Person person = People.in(project);
         final @NotNull String reject = requests(project) + "/" + asked(person.asked(), project, List.of("recordEntries")) + "/reject";
 
-        given(Api.asAdmin()).body(Map.of("reason", " ")).post(reject).then().statusCode(400).body("code", equalTo("reasonRequired"));
+        refusedAs(given(Api.asAdmin()).body(Map.of("reason", " ")).post(reject), 400, "reasonRequired");
         given(Api.asAdmin()).body(Map.of("reason", "Not this month")).post(reject).then().statusCode(200);
 
         assertFalse(permissionsOf(person, project).contains("recordEntries"), "a rejected request gave its permission");
@@ -126,7 +127,7 @@ public class AskForAPermissionChangeTest {
                 "reasonRequired", ask(person.asked(), project, List.of("transferMoney"), List.of(), "  "));
 
         refused.forEach((code, answer) -> answer.then().statusCode(400).body("code", equalTo(code)));
-        ask(person.asked(), project, List.of("approveProjects"), List.of(), "The admin's").then().statusCode(400).body("code", equalTo("invalidPermission"));
+        refusedAs(ask(person.asked(), project, List.of("approveProjects"), List.of(), "The admin's"), 400, "invalidPermission");
         assertEquals(given(person.asked()).get(requests(project) + "/mine").then().statusCode(200).extract().jsonPath().getList("$"), List.of(),
                 "a refused request was kept");
     }
@@ -136,7 +137,7 @@ public class AskForAPermissionChangeTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String request = ask(Api.asAdmin(), project, List.of(), List.of("grantPermissions"), "I step down").then().statusCode(201).extract().path("id");
 
-        given(Api.asAdmin()).post(requests(project) + "/" + request + "/approve").then().statusCode(409).body("code", equalTo("lastManager"));
+        refusedAs(given(Api.asAdmin()).post(requests(project) + "/" + request + "/approve"), 409, "lastManager");
 
         given(Api.asAdmin()).get("/projects/" + project + "/users").then().statusCode(200);
     }

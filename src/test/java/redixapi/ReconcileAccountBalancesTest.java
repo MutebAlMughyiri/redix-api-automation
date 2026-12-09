@@ -16,8 +16,8 @@ import java.util.List;
 import java.util.Map;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
+import static redix.support.Api.refusedAs;
 
 public class ReconcileAccountBalancesTest {
     private static @NotNull JsonPath latest(final @NotNull String projectId) {
@@ -47,7 +47,7 @@ public class ReconcileAccountBalancesTest {
     public void aBalanceThatIsNoNumberIsRefusedAsAnAmount() {
         final @NotNull String project = Projects.approved();
         final @NotNull String bank = Accounts.bank(project);
-        Accounts.count(project, Map.of(bank, "x")).then().statusCode(400).body("code", equalTo("invalidAmount"));
+        refusedAs(Accounts.count(project, Map.of(bank, "x")), 400, "invalidAmount");
         assertEquals(latest(project).getList("balances.findAll { it.wasChecked }"), List.of());
         Accounts.count(project, Map.of(bank, 25)).then().statusCode(200);
         assertEquals(latest(project).getList("balances.findAll { it.wasChecked }.accountId"), List.of(bank));
@@ -59,8 +59,8 @@ public class ReconcileAccountBalancesTest {
         final @NotNull String counted = Accounts.named(project, "حساب المؤسسة");
         final @NotNull String spare = Accounts.named(project, "حساب احتياطي");
         final @NotNull String foreign = Accounts.named(Projects.approved(), "حساب آخر");
-        given(Api.asAdmin()).body(Map.of("balances", List.of())).post("/projects/" + project + "/reconciliations").then().statusCode(400).body("code", equalTo("nothingCounted"));
-        Accounts.count(project, Map.of(counted, 120, foreign, 120)).then().statusCode(400).body("code", equalTo("unknownAccount"));
+        refusedAs(given(Api.asAdmin()).body(Map.of("balances", List.of())).post("/projects/" + project + "/reconciliations"), 400, "nothingCounted");
+        refusedAs(Accounts.count(project, Map.of(counted, 120, foreign, 120)), 400, "unknownAccount");
         Accounts.count(project, Map.of(counted, 120)).then().statusCode(200);
         final @NotNull JsonPath checked = latest(project);
         assertEquals(checked.getList("balances.findAll { it.wasChecked }.accountId"), List.of(counted));

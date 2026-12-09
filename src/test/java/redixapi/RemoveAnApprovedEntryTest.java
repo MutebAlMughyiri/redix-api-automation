@@ -21,10 +21,10 @@ import java.util.List;
 import java.util.Map;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class RemoveAnApprovedEntryTest {
     /** Someone who reads the project and its reports and removes approved entries, and nothing else. */
@@ -139,10 +139,10 @@ public class RemoveAnApprovedEntryTest {
         final @NotNull String report = "/projects/" + project + "/reports/items/" + capital;
         assertEquals(given(Api.asAdmin()).get(report).then().statusCode(200).extract().jsonPath().getDouble("total"), 300.0);
         final @NotNull String tables = "/projects/" + project + "/items/" + capital + "/tables/" + table;
-        given(Api.asAdmin()).delete(tables).then().statusCode(409).body("code", equalTo("tableHasEntries"));
+        refusedAs(given(Api.asAdmin()).delete(tables), 409, "tableHasEntries");
         remove(remover(project).asked(), project, movement).then().statusCode(200);
         assertEquals(given(Api.asAdmin()).get(report).then().statusCode(200).extract().jsonPath().getDouble("total"), 0.0);
-        given(Api.asAdmin()).delete(tables).then().statusCode(409).body("code", equalTo("tableHasEntries"));
+        refusedAs(given(Api.asAdmin()).delete(tables), 409, "tableHasEntries");
     }
 
     @Test(description = "The histories leave the removed entrys approval", testName = "62ae095e-50f4-4514-8de8-40200f2fedbb", priority = 8)

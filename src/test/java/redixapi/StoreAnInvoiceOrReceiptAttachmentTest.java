@@ -26,6 +26,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class StoreAnInvoiceOrReceiptAttachmentTest {
     private static final int MEGABYTE = 1_000_000;
@@ -80,20 +81,20 @@ public class StoreAnInvoiceOrReceiptAttachmentTest {
     @Test(description = "A file that is not a picture or a PDF is refused", testName = "c6e2f677-6783-444a-9799-756827364bc1", priority = 2)
     public void aFileThatIsNotAPictureOrAPdfIsRefused() {
         final @NotNull String project = Projects.approved();
-        upload(Api.asAdmin(), project, "notes.txt", "Just some words, no picture.".getBytes(), "text/plain").then().statusCode(400).body("code", equalTo("invalidFileType"));
+        refusedAs(upload(Api.asAdmin(), project, "notes.txt", "Just some words, no picture.".getBytes(), "text/plain"), 400, "invalidFileType");
     }
 
     @Test(description = "What a file is comes from its bytes not from what the sender says", testName = "9ad97764-dc98-40d5-bfe9-6cedd03a1ba9", priority = 3)
     public void whatAFileIsComesFromItsBytesNotFromWhatTheSenderSays() {
         final @NotNull String project = Projects.approved();
-        upload(Api.asAdmin(), project, "invoice.png", "Just some words, no picture.".getBytes(), "image/png").then().statusCode(400).body("code", equalTo("invalidFileType"));
+        refusedAs(upload(Api.asAdmin(), project, "invoice.png", "Just some words, no picture.".getBytes(), "image/png"), 400, "invalidFileType");
         upload(Api.asAdmin(), project, "scan.txt", Files.png(1024), "text/plain").then().statusCode(201).body("contentType", equalTo("image/png"));
     }
 
     @Test(description = "A picture of1 mb or more is refused and one just below is kept", testName = "23408d05-71aa-458b-9339-9d71c5cd7989", priority = 4)
     public void aPictureOf1MbOrMoreIsRefusedAndOneJustBelowIsKept() {
         final @NotNull String project = Projects.approved();
-        upload(Api.asAdmin(), project, "large.png", Files.png(MEGABYTE), "image/png").then().statusCode(400).body("code", equalTo("imageTooLarge"));
+        refusedAs(upload(Api.asAdmin(), project, "large.png", Files.png(MEGABYTE), "image/png"), 400, "imageTooLarge");
         kept(project, Files.png(MEGABYTE - 1));
     }
 
@@ -162,7 +163,7 @@ public class StoreAnInvoiceOrReceiptAttachmentTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = kept(project, Files.png(1024));
         Projects.close(project);
-        upload(Api.asAdmin(), project, "invoice.png", Files.png(1024), "image/png").then().statusCode(409).body("code", equalTo("projectFinished"));
+        refusedAs(upload(Api.asAdmin(), project, "invoice.png", Files.png(1024), "image/png"), 409, "projectFinished");
         served(Api.asAdmin(), project, id);
     }
 

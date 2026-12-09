@@ -20,6 +20,7 @@ import java.util.Map;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
+import static redix.support.Api.refusedAs;
 
 public class BuildTheVatStatementForAPeriodTest {
     @Test(description = "The statement lists the approved purchases per quarter", testName = "41aac227-a5c1-4b8b-8493-9518a941f7d9", priority = 1)
@@ -41,7 +42,7 @@ public class BuildTheVatStatementForAPeriodTest {
         assertEquals(List.of(book.row(sheet, 3).subList(0, 5), book.row(sheet, 4).subList(0, 5), book.row(sheet, 5).subList(0, 5)), List.of(
                 List.of(day, "شركة النخيل", "بلاط", "325856719869553", "100.01"), List.of(day, "", Structure.ITEM, "", "50"), List.of(day, "", "مرتجع", "", "-15")));
         assertEquals(book.row(sheet, 6).get(0), "الإجمالي");
-        given(Api.asAdmin()).get("/projects/" + project + "/vat-statement/xlsx?from=" + today + "&to=" + today.minusDays(1)).then().statusCode(400).body("code", equalTo("invalidPeriod"));
+        refusedAs(given(Api.asAdmin()).get("/projects/" + project + "/vat-statement/xlsx?from=" + today + "&to=" + today.minusDays(1)), 400, "invalidPeriod");
         given(Api.anonymous()).get("/translations/en").then().body("'reports.invalidPeriod'", equalTo("The period ends before it starts."));
         given(Api.anonymous()).get("/translations/ar").then().body("'reports.invalidPeriod'", equalTo("تنتهي الفترة قبل أن تبدأ."));
     }

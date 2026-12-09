@@ -22,6 +22,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class RegisterAProjectAndApproveItTest {
     private static @NotNull String uniqueName() {
@@ -45,7 +46,7 @@ public class RegisterAProjectAndApproveItTest {
     @Test(description = "A bad field creates nothing", testName = "515bb9d4-acf4-43af-8846-927b4b02aac6", priority = 2)
     public void aBadFieldCreatesNothing() {
         final @NotNull Registered newcomer = Projects.newcomer();
-        Projects.start(newcomer.asked(), Projects.start(" ", List.of("A1")).build()).then().statusCode(400).body("code", equalTo("invalidName"));
+        refusedAs(Projects.start(newcomer.asked(), Projects.start(" ", List.of("A1")).build()), 400, "invalidName");
         Projects.start(newcomer.asked(), Projects.start(uniqueName(), List.of("A1", " ")).build()).then().statusCode(400);
         given(newcomer.asked()).get("/projects").then().statusCode(200).body("size()", equalTo(0));
     }
@@ -104,8 +105,8 @@ public class RegisterAProjectAndApproveItTest {
     public void aRejectionSaysWhy() {
         final @NotNull Registered waiting = Projects.waiting();
         final @NotNull String project = waiting.id();
-        given(Api.asAdmin()).body(Map.of("reason", " ")).post("/projects/" + project + "/reject").then().statusCode(400).body("code", equalTo("reasonRequired"));
-        given(Api.asAdmin()).body(Map.of("reason", "x".repeat(501))).post("/projects/" + project + "/reject").then().statusCode(400).body("code", equalTo("invalidReason"));
+        refusedAs(given(Api.asAdmin()).body(Map.of("reason", " ")).post("/projects/" + project + "/reject"), 400, "reasonRequired");
+        refusedAs(given(Api.asAdmin()).body(Map.of("reason", "x".repeat(501))).post("/projects/" + project + "/reject"), 400, "invalidReason");
         given(Api.asAdmin()).body(Map.of("reason", "No land deed attached")).post("/projects/" + project + "/reject").then().statusCode(200);
         final @NotNull JsonPath listed = listedTo(waiting.token(), project);
         assertEquals(listed.getString("status"), "rejected");
@@ -115,11 +116,11 @@ public class RegisterAProjectAndApproveItTest {
     @Test(description = "A project is decided once", testName = "3a3a6d50-9099-4b79-91c1-10bc1e5739d7", priority = 9)
     public void aProjectIsDecidedOnce() {
         final @NotNull String approved = Projects.registered().id();
-        given(Api.asAdmin()).post("/projects/" + approved + "/approve").then().statusCode(409).body("code", equalTo("notPending"));
-        given(Api.asAdmin()).body(Map.of("reason", "Too late")).post("/projects/" + approved + "/reject").then().statusCode(409).body("code", equalTo("notPending"));
+        refusedAs(given(Api.asAdmin()).post("/projects/" + approved + "/approve"), 409, "notPending");
+        refusedAs(given(Api.asAdmin()).body(Map.of("reason", "Too late")).post("/projects/" + approved + "/reject"), 409, "notPending");
         final @NotNull String rejected = Projects.pending();
         given(Api.asAdmin()).body(Map.of("reason", "No deed")).post("/projects/" + rejected + "/reject").then().statusCode(200);
-        given(Api.asAdmin()).post("/projects/" + rejected + "/approve").then().statusCode(409).body("code", equalTo("notPending"));
+        refusedAs(given(Api.asAdmin()).post("/projects/" + rejected + "/approve"), 409, "notPending");
     }
 
     @Test(description = "A manager cannot take over the admin", testName = "3fe20ad8-a60c-437d-b4a3-f70992ff6a45", priority = 10)

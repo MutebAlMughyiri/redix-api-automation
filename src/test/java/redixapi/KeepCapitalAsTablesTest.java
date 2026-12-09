@@ -21,7 +21,6 @@ import java.util.Map;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
@@ -126,7 +125,7 @@ public class KeepCapitalAsTablesTest {
         Entries.capital(capital.project(), capital.first(), Api.asAdmin(), false, 100);
         final @NotNull Map<String, Object> body = Entries.purchaseOf(capital.project(), capital.item());
         body.remove("paymentMethodId");
-        Entries.record(People.in(capital.project(), "recordEntries", "chargeAnyAccount").asked(), capital.project(), body).then().statusCode(400).body("code", equalTo("unknownTable"));
+        refusedAs(Entries.record(People.in(capital.project(), "recordEntries", "chargeAnyAccount").asked(), capital.project(), body), 400, "unknownTable");
         Entries.record(People.in(capital.project(), "recordRevenue", "chargeAnyAccount").asked(), capital.project(), body).then().statusCode(201);
     }
 

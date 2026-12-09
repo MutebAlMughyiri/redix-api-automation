@@ -25,6 +25,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class ApproveOrRejectEntriesTest {
     private static @NotNull Response approve(final @NotNull String projectId, final @NotNull List<String> entryIds) {
@@ -110,7 +111,7 @@ public class ApproveOrRejectEntriesTest {
         final @NotNull Person author = People.in(project, "recordEntries", "sendEntries", "chargeAnyAccount");
         final @NotNull String entry = Entries.draft(project, author.asked());
         given(author.asked()).post("/projects/" + project + "/entries/" + entry + "/submit").then().statusCode(200);
-        reject(project, entry, "  ").then().statusCode(400).body("code", equalTo("reasonRequired"));
+        refusedAs(reject(project, entry, "  "), 400, "reasonRequired");
         reject(project, entry, "Wrong supplier").then().statusCode(200);
         given(author.asked()).get("/projects/" + project + "/entries").then().statusCode(200).body("find { it.id == '" + entry + "' }.status", equalTo("rejected"))
                 .body("find { it.id == '" + entry + "' }.rejectionReason", equalTo("Wrong supplier"));
@@ -174,7 +175,7 @@ public class ApproveOrRejectEntriesTest {
     @Test(description = "A rejections reason past five hundred characters is refused", testName = "d7c5e3a0-6d93-4ec2-a237-9e90789646f3", priority = 11)
     public void aRejectionsReasonPastFiveHundredCharactersIsRefused() {
         final @NotNull String project = Projects.approved();
-        reject(project, Entries.waiting(project), "س".repeat(501)).then().statusCode(400).body("code", equalTo("invalidReason"));
+        refusedAs(reject(project, Entries.waiting(project), "س".repeat(501)), 400, "invalidReason");
     }
 
     @Test(description = "Two expenses on a pending supplier approved together approve it", testName = "cb311b8b-320f-4e63-bfe8-359c12fb2366", priority = 12)

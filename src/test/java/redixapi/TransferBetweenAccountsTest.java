@@ -23,6 +23,7 @@ import java.util.Map;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
+import static redix.support.Api.refusedAs;
 
 public class TransferBetweenAccountsTest {
     /** A project holding amount sold into its bank and an empty treasury. */
@@ -92,7 +93,7 @@ public class TransferBetweenAccountsTest {
         final @NotNull String drafted = Accounts.named(funded.project(), "حساب المسودة");
         Entries.purchase(funded.project(), Map.of("accountId", drafted, "amount", 50));
         for (final @NotNull String used : List.of(funded.treasury(), checked, drafted)) {
-            given(Api.asAdmin()).delete("/projects/" + funded.project() + "/accounts/" + used).then().statusCode(409).body("code", equalTo("accountInUse"));
+            refusedAs(given(Api.asAdmin()).delete("/projects/" + funded.project() + "/accounts/" + used), 409, "accountInUse");
         }
         final @NotNull String unused = Accounts.named(funded.project(), "حساب غير مستعمل");
         given(field(funded.project()).asked()).delete("/projects/" + funded.project() + "/accounts/" + unused).then().statusCode(403);
@@ -174,7 +175,7 @@ public class TransferBetweenAccountsTest {
         Entries.sold(project, 1000);
         final @NotNull String treasury = Accounts.named(project, "الخزنة");
         for (final @NotNull LocalDate day : List.of(today.minusDays(16), today.plusDays(1), LocalDate.of(1, 1, 1))) {
-            Accounts.transferOn(Api.asAdmin(), project, bank, treasury, 100, day.toString(), "").then().statusCode(400).body("code", equalTo("invalidDate"));
+            refusedAs(Accounts.transferOn(Api.asAdmin(), project, bank, treasury, 100, day.toString(), ""), 400, "invalidDate");
         }
         assertEquals(Accounts.balanceOf(project, treasury), 0.0);
         for (final @NotNull LocalDate day : List.of(today.minusDays(15), today)) {

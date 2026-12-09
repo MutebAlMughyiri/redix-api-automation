@@ -19,6 +19,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class QuickaddASupplierPendingApprovalTest {
     private static @NotNull Response add(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull Map<String, Object> body) {
@@ -52,9 +53,9 @@ public class QuickaddASupplierPendingApprovalTest {
     public void whatFieldAddsIsValidatedAsAnySupplier() {
         final @NotNull String project = Projects.approved();
         final @NotNull RequestSpecification field = field(project).asked();
-        add(field, project, Map.of("name", "Sand Co", "vatNumber", "30000A")).then().statusCode(400).body("code", equalTo("invalidVatNumber"));
-        add(field, project, Map.of("name", " ")).then().statusCode(400).body("code", equalTo("invalidName"));
-        add(field, project, Map.of("name", "Sand Co", "mobile", "05-12")).then().statusCode(400).body("code", equalTo("invalidMobile"));
+        refusedAs(add(field, project, Map.of("name", "Sand Co", "vatNumber", "30000A")), 400, "invalidVatNumber");
+        refusedAs(add(field, project, Map.of("name", " ")), 400, "invalidName");
+        refusedAs(add(field, project, Map.of("name", "Sand Co", "mobile", "05-12")), 400, "invalidMobile");
     }
 
     @Test(description = "A pending supplier is offered to who added it and to finance only", testName = "070a52e3-2a29-4955-b4af-57d737703857", priority = 6)
@@ -96,6 +97,6 @@ public class QuickaddASupplierPendingApprovalTest {
         final @NotNull String project = Projects.approved();
         final @NotNull Person adder = field(project);
         Projects.close(project);
-        add(adder.asked(), project, Map.of("name", "Sand Co")).then().statusCode(409).body("code", equalTo("projectFinished"));
+        refusedAs(add(adder.asked(), project, Map.of("name", "Sand Co")), 409, "projectFinished");
     }
 }

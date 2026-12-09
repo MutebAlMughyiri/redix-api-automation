@@ -646,10 +646,10 @@ public class ManageCategoriesAndItemsTest {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> table = Map.of("name", "Extra", "columns", List.of(Map.of("columnId", "00000000-0000-0000-0000-000000000000", "isRequired", false)));
         final @NotNull Object before = Structure.of(project).getList("items.flatten().name");
-        Structure.addItem(Api.asAdmin(), project, "", "Extra", "expenses", List.of(table)).then().statusCode(400).body("code", equalTo("unknownColumn"));
+        refusedAs(Structure.addItem(Api.asAdmin(), project, "", "Extra", "expenses", List.of(table)), 400, "unknownColumn");
         assertEquals(Structure.of(project).getList("items.flatten().name"), before);
         final @NotNull String item = Structure.addCapital(project, "Partner One");
-        given(Api.asAdmin()).body(table).post("/projects/" + project + "/items/" + item + "/tables").then().statusCode(400).body("code", equalTo("unknownColumn"));
+        refusedAs(given(Api.asAdmin()).body(table).post("/projects/" + project + "/items/" + item + "/tables"), 400, "unknownColumn");
         assertEquals(Structure.tablesOf(project, item).getList("name"), List.of("Partner One"));
     }
 

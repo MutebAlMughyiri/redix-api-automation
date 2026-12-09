@@ -19,6 +19,7 @@ import java.util.List;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
+import static redix.support.Api.refusedAs;
 
 public class KeepAProjectsDocumentsTest {
     private static @NotNull Response keep(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String name, final @NotNull String group, final @NotNull String fileName, final byte @NotNull [] file) {
@@ -59,8 +60,8 @@ public class KeepAProjectsDocumentsTest {
     @Test(description = "A document needs a name a group of100 letters at most a file of25 mb at most and one file may be kept as two documents", testName = "ba6ef143-c771-40ec-9236-cec4bbd91a08", priority = 3)
     public void aDocumentNeedsANameAGroupOf100LettersAtMostAFileOf25MbAtMostAndOneFileMayBeKeptAsTwoDocuments() {
         final @NotNull String project = Projects.approved();
-        keep(Api.asAdmin(), project, " ", "", "deed.txt", text("deed")).then().statusCode(400).body("code", equalTo("invalidName"));
-        keep(Api.asAdmin(), project, "Deed", "g".repeat(101), "deed.txt", text("deed")).then().statusCode(400).body("code", equalTo("invalidGroup"));
+        refusedAs(keep(Api.asAdmin(), project, " ", "", "deed.txt", text("deed")), 400, "invalidName");
+        refusedAs(keep(Api.asAdmin(), project, "Deed", "g".repeat(101), "deed.txt", text("deed")), 400, "invalidGroup");
         final byte[] deed = text("deed");
         keep(Api.asAdmin(), project, "Deed", "g".repeat(100), "deed.txt", deed).then().statusCode(200);
         keep(Api.asAdmin(), project, "Deed again", "", "deed.txt", deed).then().statusCode(200);
@@ -70,7 +71,7 @@ public class KeepAProjectsDocumentsTest {
     @Test(description = "Findings137_a documents request may hold as much as a form so a file over25 mb is answered rather than cut off", testName = "72dd8102-a763-49d0-a332-0e7ee16f0d35", priority = 4)
     public void findings137ADocumentsRequestMayHoldAsMuchAsAFormSoAFileOver25MbIsAnsweredRatherThanCutOff() {
         final @NotNull String project = Projects.approved();
-        keep(Api.asAdmin(), project, "Survey", "", "survey.bin", new byte[30_000_000]).then().statusCode(400).body("code", equalTo("fileTooLarge"));
+        refusedAs(keep(Api.asAdmin(), project, "Survey", "", "survey.bin", new byte[30_000_000]), 400, "fileTooLarge");
     }
 
     @Test(description = "A removed document leaves the list but its file stays", testName = "e235c2d6-9ad5-424f-9723-ad705d5e2174", priority = 5)

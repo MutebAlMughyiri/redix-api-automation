@@ -25,6 +25,7 @@ import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNull;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class RecordAVatRefundOrSaleRevenueTest {
     /** A project with رأس المال, one partner's table شريك in it, and a bank account. */
@@ -72,7 +73,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         final @NotNull RequestSpecification recorder = People.in(revenue.project(), "addSupplier", "recordEntries", "deleteEntries", "attachInvoices", "seeReports").asked();
         final @NotNull List<String> recorded = offered(recorder, revenue.project());
         assertTrue(recorded.contains(purchases) && !recorded.contains(revenue.partner()) && !recorded.contains(revenue.saleTable()), recorded.toString());
-        record(recorder, revenue.project(), money(revenue.project(), revenue.capital(), revenue.partner(), 100, true)).then().statusCode(400).body("code", equalTo("unknownTable"));
+        refusedAs(record(recorder, revenue.project(), money(revenue.project(), revenue.capital(), revenue.partner(), 100, true)), 400, "unknownTable");
         assertEquals(offered(People.in(revenue.project(), "seeReports").asked(), revenue.project()), List.of());
     }
 
@@ -144,15 +145,15 @@ public class RecordAVatRefundOrSaleRevenueTest {
         for (final @NotNull Map<String, Object> negative : List.of(money(revenue.project(), revenue.sale(), revenue.saleTable(), -70, true),
                 money(revenue.project(), revenue.capital(), revenue.partner(), -70, true))) {
             negative.put("description", "خصم");
-            record(Api.asAdmin(), revenue.project(), negative).then().statusCode(400).body("code", equalTo("invalidAmount"));
+            refusedAs(record(Api.asAdmin(), revenue.project(), negative), 400, "invalidAmount");
         }
         final @NotNull Map<String, Object> purchase = Entries.purchaseOf(revenue.project(), Structure.itemId(revenue.project(), Structure.ITEM));
         final @NotNull Object method = purchase.get("paymentMethodId");
         purchase.put("paymentMethodId", UUID.randomUUID().toString());
-        record(Api.asAdmin(), revenue.project(), purchase).then().statusCode(400).body("code", equalTo("unknownPaymentMethod"));
+        refusedAs(record(Api.asAdmin(), revenue.project(), purchase), 400, "unknownPaymentMethod");
         final @NotNull Map<String, Object> sale = money(revenue.project(), revenue.sale(), revenue.saleTable(), 70, false);
         sale.put("paymentMethodId", method);
-        record(Api.asAdmin(), revenue.project(), sale).then().statusCode(400).body("code", equalTo("unknownColumn"));
+        refusedAs(record(Api.asAdmin(), revenue.project(), sale), 400, "unknownColumn");
         record(Api.asAdmin(), revenue.project(), money(revenue.project(), revenue.sale(), revenue.saleTable(), 70, true)).then().statusCode(201);
     }
 
@@ -180,7 +181,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         sold(revenue, 70);
         given(Api.asAdmin()).post("/projects/" + revenue.project() + "/categories/" + Structure.categoryId(revenue.project(), "فلوس البيع المودعة بالحساب") + "/disable").then()
                 .statusCode(200);
-        record(Api.asAdmin(), revenue.project(), money(revenue.project(), revenue.sale(), revenue.saleTable(), 70, true)).then().statusCode(400).body("code", equalTo("unknownTable"));
+        refusedAs(record(Api.asAdmin(), revenue.project(), money(revenue.project(), revenue.sale(), revenue.saleTable(), 70, true)), 400, "unknownTable");
     }
 
     @Test(description = "The summary keeps revenue categories apart and they add up to the revenue for every reader", testName = "c5d3508b-098e-4fd5-bcc1-62cdfcf6c092", priority = 10)

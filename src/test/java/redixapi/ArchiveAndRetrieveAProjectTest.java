@@ -29,6 +29,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class ArchiveAndRetrieveAProjectTest {
     private static final @NotNull ObjectMapper JSON = new ObjectMapper();
@@ -129,8 +130,8 @@ public class ArchiveAndRetrieveAProjectTest {
         final @NotNull String archived = archive(Api.asAdmin(), project);
         final @NotNull String added = newSupplier(project);
 
-        retrieve(Api.asAdmin(), project, "{ \"format\": \"another.app\" }", false).then().statusCode(400).body("code", equalTo("notAnArchive"));
-        retrieve(Api.asAdmin(), project, edited(archived, file -> file.put("release", 9999)), false).then().statusCode(400).body("code", equalTo("newerArchive"));
+        refusedAs(retrieve(Api.asAdmin(), project, "{ \"format\": \"another.app\" }", false), 400, "notAnArchive");
+        refusedAs(retrieve(Api.asAdmin(), project, edited(archived, file -> file.put("release", 9999)), false), 400, "newerArchive");
 
         assertTrue(suppliers(project).contains(added), "a refused file changed the project");
     }
@@ -152,7 +153,7 @@ public class ArchiveAndRetrieveAProjectTest {
 
         final @NotNull String archived = archive(Api.asAdmin(), project);
 
-        retrieve(Api.asAdmin(), project, archived, true).then().statusCode(409).body("code", equalTo("projectFinished"));
+        refusedAs(retrieve(Api.asAdmin(), project, archived, true), 409, "projectFinished");
     }
 
 
@@ -162,7 +163,7 @@ public class ArchiveAndRetrieveAProjectTest {
         final @NotNull String earlier = edited(archive(Api.asAdmin(), project), file -> file.put("release", 40));
         final @NotNull String added = newSupplier(project);
 
-        retrieve(Api.asAdmin(), project, earlier, false).then().statusCode(409).body("code", equalTo("archiveDoesNotFit"));
+        refusedAs(retrieve(Api.asAdmin(), project, earlier, false), 409, "archiveDoesNotFit");
 
         assertTrue(suppliers(project).contains(added), "a refused file changed the project");
     }

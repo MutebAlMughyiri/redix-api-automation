@@ -24,10 +24,10 @@ import java.util.Map;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class ListPendingEntriesWithTheirInvoicesTest {
     private static @NotNull JsonPath inbox(final @NotNull String projectId) {
@@ -206,7 +206,7 @@ public class ListPendingEntriesWithTheirInvoicesTest {
             assertEquals(ids(project, "?take=100&before=" + every.get(at)), every.subList(at + 1, Math.min(at + 101, every.size())), "after " + at);
         }
         for (final @NotNull String before : List.of(UUID.randomUUID().toString(), "x")) {
-            given(Api.asAdmin()).get("/projects/" + project + "/entries?before=" + before).then().statusCode(400).body("code", equalTo("unknownEntry"));
+            refusedAs(given(Api.asAdmin()).get("/projects/" + project + "/entries?before=" + before), 400, "unknownEntry");
         }
     }
 

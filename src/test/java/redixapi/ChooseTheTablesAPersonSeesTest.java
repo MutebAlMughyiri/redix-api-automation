@@ -22,11 +22,11 @@ import java.util.Map;
 import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
-import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
 public class ChooseTheTablesAPersonSeesTest {
     /**
@@ -132,7 +132,7 @@ public class ChooseTheTablesAPersonSeesTest {
         assertFalse(sighted.offered().contains(sighted.group()), "an unticked group is offered");
         final @NotNull Map<String, Object> body = Entries.purchaseOf(sighted.project(), sighted.item());
         body.put("tableId", sighted.group());
-        Entries.record(sighted.person().asked(), sighted.project(), body).then().statusCode(400).body("code", equalTo("unknownTable"));
+        refusedAs(Entries.record(sighted.person().asked(), sighted.project(), body), 400, "unknownTable");
         sighted.untick(sighted.group());
         sighted.tick(sighted.group());
         assertTrue(sighted.offered().contains(sighted.group()) && sighted.listed().contains(sighted.unseenEntry()), "ticking again did not bring the group back");
@@ -165,7 +165,7 @@ public class ChooseTheTablesAPersonSeesTest {
         final @NotNull Sighted sighted = Sighted.made();
         final @NotNull String users = "/projects/" + sighted.project() + "/users";
 
-        given(Api.asAdmin()).body(newPerson(UUID.randomUUID().toString())).post(users).then().statusCode(400).body("code", equalTo("unknownTable"));
+        refusedAs(given(Api.asAdmin()).body(newPerson(UUID.randomUUID().toString())).post(users), 400, "unknownTable");
         final @NotNull String added = given(Api.asAdmin()).body(newPerson(sighted.group())).post(users).then().statusCode(201).extract().path("id");
 
         final @NotNull JsonPath listed = given(Api.asAdmin()).get(users).then().statusCode(200).extract().jsonPath();

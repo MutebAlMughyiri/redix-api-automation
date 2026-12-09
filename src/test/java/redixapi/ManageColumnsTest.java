@@ -355,7 +355,7 @@ public class ManageColumnsTest {
         final @NotNull String other = Structure.addTable(project, item, "Other");
         final @NotNull String key = Structure.addColumn(project, item, other, "Truck number", "text", false);
         Entries.draftIn(project, item, other, Map.of(key, "7")).then().statusCode(201);
-        Entries.draftIn(project, item, tableOf(project, Structure.ITEM), Map.of(key, "7")).then().statusCode(400).body("code", equalTo("unknownColumn"));
+        refusedAs(Entries.draftIn(project, item, tableOf(project, Structure.ITEM), Map.of(key, "7")), 400, "unknownColumn");
     }
 
     @Test(description = "The project has one column of each fact of the entry and any number of values", testName = "c9d848c5-af56-4b69-8068-6a7211a21a15", priority = 22)
