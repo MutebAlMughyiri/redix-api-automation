@@ -23,6 +23,7 @@ import java.util.Map;
 import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertTrue;
 
 public class ReadTheHistoryTest {
@@ -143,5 +144,32 @@ public class ReadTheHistoryTest {
         addUnit(Api.asAdmin(), project, "B7").then().statusCode(200);
         addUnit(Api.asAdmin(), project, "B8").then().statusCode(200);
         assertEquals(History.said(Api.asAdmin(), project, "").subList(0, 2), List.of("created unit B8", "created unit B7"));
+    }
+
+    @Test(description = "A save that changes nothing writes no line", testName = "72697b2c-ed67-46ec-935c-3517d7869a1a", priority = 9)
+    public void aSaveThatChangesNothingWritesNoLine() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String account = Accounts.bank(project);
+        final @NotNull String entry = Entries.approved(project);
+        given(Api.asAdmin()).body(Map.of("name", "Contract Z", "itemId", Structure.itemId(project, Structure.EMPTY_ITEM), "value", 10000))
+                .post("/projects/" + project + "/contracts").then().statusCode(200);
+        final @NotNull String contract = given(Api.asAdmin()).get("/projects/" + project + "/contracts").then().statusCode(200).extract()
+                .path("find { it.name == 'Contract Z' }.id");
+        for (final @NotNull Runnable save : List.<Runnable>of(
+                () -> given(Api.asAdmin()).post("/projects/" + project + "/accounts/" + account + "/disable").then().statusCode(200),
+                () -> given(Api.asAdmin()).body(Map.of("description", "Z")).put("/projects/" + project + "/entries/" + entry + "/description").then().statusCode(200),
+                () -> given(Api.asAdmin()).body(Map.of("name", "Contract Z", "value", 15000)).put("/projects/" + project + "/contracts/" + contract).then().statusCode(200))) {
+            final @NotNull Object before = newestLine(project);
+            save.run();
+            final @NotNull Object changed = newestLine(project);
+            assertNotEquals(changed, before);
+            save.run();
+            assertEquals(newestLine(project), changed);
+        }
+    }
+
+    /** The id of projectId's newest History line. */
+    private static @NotNull Object newestLine(final @NotNull String projectId) {
+        return History.of(Api.asAdmin(), projectId, "").get(0).get("id");
     }
 }

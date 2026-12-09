@@ -16,9 +16,11 @@ import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
+import redix.support.Suppliers;
 import redix.support.Workbook;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,6 +29,7 @@ import java.util.UUID;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNull;
 import static org.testng.Assert.assertTrue;
 import static redix.support.Api.refusedAs;
 
@@ -399,5 +402,20 @@ public class RecordAContractorPaymentTest {
         for (final @NotNull String file : List.of("", "/pdf", "/xlsx")) {
             given(Api.asAdmin()).get("/projects/" + other + "/reports/contracts/" + contract + file).then().statusCode(404);
         }
+    }
+
+    @Test(description = "A payment into a contract table carries no supplier even when the table ticks it", testName = "5fbcb69c-e790-4af9-ade3-dadfa15fed03", priority = 29)
+    public void aPaymentIntoAContractTableCarriesNoSupplierEvenWhenTheTableTicksIt() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull List<String> columns = new ArrayList<>(Structure.CONTRACT_COLUMNS);
+        columns.add("المورد");
+        final @NotNull String contract = given(Api.asAdmin()).body(Map.of("name", "Contractor Z", "columns", Structure.ticks(project, columns), "isContract", true,
+                "value", 10000)).post("/projects/" + project + "/items/" + item(project) + "/tables").then().statusCode(201).extract().path("id");
+        final @NotNull Map<String, Object> body = Entries.paymentOf(project, item(project), contract, 1000);
+        final @NotNull Map<String, Object> withSupplier = new HashMap<>(body);
+        withSupplier.put("supplierId", Suppliers.add(project, "Steel Co"));
+        refusedAs(record(project, withSupplier), 400, "unknownColumn");
+        final @NotNull String payment = record(project, body).then().statusCode(201).extract().path("id");
+        assertNull(given(Api.asAdmin()).get("/projects/" + project + "/entries/" + payment).then().statusCode(200).extract().path("entry.supplierId"));
     }
 }
