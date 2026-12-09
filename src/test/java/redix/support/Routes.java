@@ -48,7 +48,7 @@ public final class Routes {
      */
     public record Route(@NotNull String method, @NotNull String path, @NotNull String description, boolean open, @NotNull Map<String, List<String>> refused,
                         @NotNull List<String> queryLists) {
-        /** The permission its gate needs, as the API names it - "manageSettings" - or "" for a route that needs none. */
+        /** The permission its gate needs, as the API names it - "addAccounts" - or "" for a route that needs none. */
         public @NotNull String permission() {
             final @NotNull Matcher needs = NEEDS.matcher(description);
             return needs.find() ? Character.toLowerCase(needs.group(1).charAt(0)) + needs.group(1).substring(1) : "";

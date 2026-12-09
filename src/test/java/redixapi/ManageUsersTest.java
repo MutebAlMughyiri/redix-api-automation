@@ -181,8 +181,8 @@ public class ManageUsersTest {
     @Test(description = "Every route of a project he is inactive in refuses him as for a project he is not in", testName = "728dfc1b-dd99-4fa8-8d46-ebfe64e2565a", priority = 14)
     public void everyRouteOfAProjectHeIsInactiveInRefusesHimAsForAProjectHeIsNotIn() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Person inactive = People.in(project, "recordEntries", "manageSettings");
-        final @NotNull Person stranger = People.in(Projects.approved(), "recordEntries", "manageSettings");
+        final @NotNull Person inactive = People.in(project, "recordEntries", "addAccounts");
+        final @NotNull Person stranger = People.in(Projects.approved(), "recordEntries", "addAccounts");
         asAdmin(project, inactive.id(), "disable").then().statusCode(200);
         final @NotNull List<Route> inProject = Routes.every().stream().filter(route -> route.path().contains("{projectId}") && !route.open()).toList();
         assertTrue(inProject.size() > 80, "the document names " + inProject.size() + " project routes");
@@ -254,7 +254,7 @@ public class ManageUsersTest {
     public void withASecondActiveManagerTheFirstCanBeMadeInactiveAndThenTheSecondCannot() {
         final @NotNull String project = Projects.approved();
         final @NotNull String adminId = People.admin().userId();
-        final @NotNull Person second = People.in(project, "manageUsers");
+        final @NotNull Person second = People.in(project, "grantPermissions", "disableUsers");
         membership(second, project, adminId, "disable").then().statusCode(200);
         refusedAs(membership(second, project, second.id(), "disable"), 409, "lastManager");
         membership(second, project, adminId, "enable").then().statusCode(200);
@@ -304,13 +304,13 @@ public class ManageUsersTest {
         assertFalse(listedTo(person, project).getBoolean("isInactive"));
     }
 
-    @Test(description = "Only whoever manages its users makes someone inactive or active", testName = "4e564e7a-2f87-4588-be22-13f4eb728de3", priority = 26)
-    public void onlyWhoeverManagesItsUsersMakesSomeoneInactiveOrActive() {
+    @Test(description = "Only whoever disables users makes someone inactive or active", testName = "4e564e7a-2f87-4588-be22-13f4eb728de3", priority = 26)
+    public void onlyWhoeverDisablesUsersMakesSomeoneInactiveOrActive() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
-        final @NotNull Person member = People.in(project, "manageProject");
+        final @NotNull Person member = People.in(project, "editProject", "editUsers");
         membership(member, project, person.id(), "disable").then().statusCode(403);
-        membership(People.in(project, "manageUsers"), project, person.id(), "disable").then().statusCode(200);
+        membership(People.in(project, "disableUsers"), project, person.id(), "disable").then().statusCode(200);
         membership(member, project, person.id(), "enable").then().statusCode(403);
     }
 
@@ -360,14 +360,14 @@ public class ManageUsersTest {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
         People.addExisting(Projects.approved(), person.email()).then().statusCode(201);
-        final @NotNull Person manager = People.in(project, "manageUsers");
+        final @NotNull Person manager = People.in(project, "editUsers");
         refusedAs(given(manager.asked()).body(Map.of("displayName", "Taken", "mobile", "", "email", person.email())).put("/users/" + person.id()), 403, "otherProject");
     }
 
     @Test(description = "A manager cannot take over the admin", testName = "4ecaf3e1-eca0-4582-b232-179f4fe901f9", priority = 32)
     public void aManagerCannotTakeOverTheAdmin() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Person manager = People.in(project, "manageUsers");
+        final @NotNull Person manager = People.in(project, "editUsers");
         final @NotNull String adminId = People.admin().userId();
         refusedAs(given(manager.asked()).body(Map.of("displayName", "Taken", "mobile", "", "email", "taken@redix.test")).put("/users/" + adminId), 403, "otherProject");
     }

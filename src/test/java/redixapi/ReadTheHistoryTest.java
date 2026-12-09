@@ -103,7 +103,7 @@ public class ReadTheHistoryTest {
     public void aHistoryIsFilteredByKindAndPersonAndSearched() {
         final @NotNull String project = Projects.approved();
         Accounts.bank(project);
-        final @NotNull Person sara = People.in(project, "seeProjectHistory", "manageProject");
+        final @NotNull Person sara = People.in(project, "seeProjectHistory", "addUnits");
         addUnit(sara.asked(), project, "Z5").then().statusCode(200);
         final @NotNull List<Map<String, Object>> accounts = History.of(Api.asAdmin(), project, "?area=accounts");
         assertFalse(accounts.isEmpty());

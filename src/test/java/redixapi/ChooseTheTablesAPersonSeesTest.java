@@ -40,7 +40,7 @@ public class ChooseTheTablesAPersonSeesTest {
             final @NotNull String item = Structure.itemId(project, Structure.ITEM);
             final @NotNull String own = Structure.tablesOf(project, item).getString("[0].id");
             final @NotNull String group = Structure.addTable(project, item, "الأعمدة");
-            final @NotNull Person person = People.in(project, "recordEntries", "approveEntries", "seeReports", "chargeAnyAccount");
+            final @NotNull Person person = People.in(project, "recordEntries", "describeEntries", "approveEntries", "seeApprovals", "seeReports", "seeItemReports", "seeContractReports", "chargeAnyAccount");
             return new Sighted(project, item, own, group, approvedIn(project, item, own), approvedIn(project, item, group), person);
         }
 
@@ -187,7 +187,7 @@ public class ChooseTheTablesAPersonSeesTest {
         final @NotNull String project = "/projects/" + sighted.project();
         sighted.untick(sighted.group());
         final @NotNull String manager = given(Api.asAdmin()).get(project + "/users").then().statusCode(200).extract()
-                .path("find { it.projects[0].permissions.contains('manageUsers') }.id");
+                .path("find { it.projects[0].permissions.contains('tickTables') }.id");
 
         People.seeTables(sighted.project(), manager, false, sighted.group()).then().statusCode(200);
 

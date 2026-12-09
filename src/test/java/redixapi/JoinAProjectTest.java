@@ -26,7 +26,7 @@ import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
-/** UC-075: a person asks to join a project by its UUID, and whoever manages its users lets them in or rejects the request (redix-api #202). */
+/** UC-075: a person asks to join a project by its UUID, and whoever holds approveJoinRequests lets them in, or rejectJoinRequests rejects the request (redix-api #202). */
 public class JoinAProjectTest {
     private static @NotNull String joins(final @NotNull String projectId) {
         return "/projects/" + projectId + "/join-requests";
@@ -177,8 +177,8 @@ public class JoinAProjectTest {
         assertEquals(mine(person.asked()).getList("projectId"), List.of(second, first));
     }
 
-    @Test(description = "Only whoever manages the users decides, a rejection with its reason", testName = "f4a9e2e4-9069-4a89-9736-5b59d07416f1", priority = 7)
-    public void onlyWhoeverManagesTheUsersDecidesARejectionWithItsReason() {
+    @Test(description = "Only whoever holds the join requests' permissions decides, a rejection with its reason", testName = "f4a9e2e4-9069-4a89-9736-5b59d07416f1", priority = 7)
+    public void onlyWhoeverHoldsTheJoinRequestsPermissionsDecidesARejectionWithItsReason() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person member = People.in(project);
         final @NotNull Registered person = Projects.newcomer();
@@ -203,12 +203,12 @@ public class JoinAProjectTest {
     public void askingTellsEveryUserManagerApprovingTellsThePersonByTheProjectsNameAndARejectionNamesNoProject() {
         final @NotNull String project = Projects.approved();
         final @NotNull String name = nameOf(project);
-        final @NotNull Person manager = People.in(project, "manageUsers");
+        final @NotNull Person manager = People.in(project, "approveJoinRequests");
         final @NotNull Registered approved = Projects.newcomer();
         final @NotNull Registered rejected = Projects.newcomer();
 
         final @NotNull String approving = asked(approved, project);
-        assertTrue(toldOf(Api.asAdmin(), project).contains("joinRequested " + name), "the admin, managing the users, was not told");
+        assertTrue(toldOf(Api.asAdmin(), project).contains("joinRequested " + name), "the admin, approving join requests, was not told");
         assertTrue(toldOf(manager.asked(), project).contains("joinRequested " + name), "the second manager was not told");
         given(Api.asAdmin()).body(Map.of()).post(joins(project) + "/" + approving + "/approve").then().statusCode(200);
         assertEquals(toldOf(approved.asked(), project), List.of("joinRequestApproved " + name));

@@ -311,8 +311,8 @@ public class ManageColumnsTest {
         assertEquals(Structure.columns(project).getList("id"), ids);
     }
 
-    @Test(description = "Everyone with access reads the columns and only whoever manages the structure changes them", testName = "8c3f63cf-3860-44e1-a28f-1b70784dc02a", priority = 18)
-    public void everyoneWithAccessReadsTheColumnsAndOnlyWhoeverManagesTheStructureChangesThem() {
+    @Test(description = "Everyone with access reads the columns and only whoever holds a column permission changes them", testName = "8c3f63cf-3860-44e1-a28f-1b70784dc02a", priority = 18)
+    public void everyoneWithAccessReadsTheColumnsAndOnlyWhoeverHoldsAColumnPermissionChangesThem() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person reader = People.in(project);
         given(reader.asked()).get(columns(project)).then().statusCode(200).body("size()", equalTo(Structure.columns(project).getList("id").size()));
@@ -320,7 +320,7 @@ public class ManageColumnsTest {
         given(reader.asked()).body(Map.of("name", "C")).post(columnOf(project, Structure.ENTRY_TYPE) + "/choices").then().statusCode(403);
         given(reader.asked()).delete(columnOf(project, "العدد")).then().statusCode(403);
         given(reader.asked()).get(columnOf(project, "العدد") + "/use").then().statusCode(403);
-        given(People.in(project, "manageStructure").asked()).body(column("Weight", "number")).post(columns(project)).then().statusCode(201);
+        given(People.in(project, "addColumns").asked()).body(column("Weight", "number")).post(columns(project)).then().statusCode(201);
     }
 
     @Test(description = "A route of one project never reaches anothers columns", testName = "8ffd3d9d-a9fe-4929-a8c2-863b9327b08d", priority = 19)

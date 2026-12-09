@@ -55,7 +55,7 @@ public class RegisterAProjectAndApproveItTest {
         final @NotNull String project = given(person.asked()).body(Map.of("name", uniqueName(), "startDate", Projects.today().toString(), "units", List.of("A1")))
                 .post("/projects").then().statusCode(201).extract().path("id");
         given(Api.asAdmin()).post("/projects/" + project + "/approve").then().statusCode(200);
-        assertTrue(listedTo(person.token(), project).getList("permissions").contains("manageProject"));
+        assertTrue(listedTo(person.token(), project).getList("permissions").contains("editProject"));
     }
 
     @Test(description = "A waiting project gives no permission", testName = "91b3a644-bcd9-42f4-b47e-0a970b035b16", priority = 4)
@@ -70,7 +70,7 @@ public class RegisterAProjectAndApproveItTest {
     public void onlyTheAdminApproves() {
         final @NotNull Registered waiting = Projects.waiting();
         given(waiting.asked()).post("/projects/" + waiting.id() + "/approve").then().statusCode(403);
-        given(People.in(Projects.approved(), "manageProject").asked()).post("/projects/" + waiting.id() + "/approve").then().statusCode(403);
+        given(People.in(Projects.approved(), "editProject").asked()).post("/projects/" + waiting.id() + "/approve").then().statusCode(403);
         given(Api.asAdmin()).post("/projects/" + waiting.id() + "/approve").then().statusCode(200);
     }
 
@@ -88,7 +88,7 @@ public class RegisterAProjectAndApproveItTest {
         assertTrue(waiting.getString("managerMobile").startsWith("05"), waiting.getString("managerMobile"));
         assertEquals(waiting.getList("units"), List.of("A1", "B2"));
         assertEquals(waiting.getString("description"), "Four villas");
-        given(People.in(Projects.approved(), "manageProject").asked()).get("/projects/registered").then().statusCode(403);
+        given(People.in(Projects.approved(), "editProject").asked()).get("/projects/registered").then().statusCode(403);
     }
 
     @Test(description = "The admin sees nothing inside a project", testName = "9f517241-d3d2-4d6b-b0c5-d711007991c5", priority = 7)

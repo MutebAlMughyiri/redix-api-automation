@@ -15,6 +15,7 @@ import redix.model.users.View;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
 
@@ -39,8 +40,17 @@ public final class People {
         return String.valueOf(ThreadLocalRandom.current().nextInt(10_000_000, 99_999_999));
     }
 
-    /** A new person as the manager types them, holding ReadProject and permissions: every field unique. */
+    /** The seven features every member holds, which the form adding a person ticks (redix-api #208 R5, Q3). */
+    public static final @NotNull List<String> EVERY_MEMBER = List.of("seeSummary", "seeOthersEntries", "seeAccounts", "seeAccountHistory", "seeSuppliers",
+            "seeContracts", "seeDocuments");
+
+    /** A new person as the manager types them, holding ReadProject, what every member holds, and permissions: every field unique. */
     public static @NotNull NewPerson.NewPersonBuilder request(final @NotNull String... permissions) {
+        return bareRequest(Stream.concat(EVERY_MEMBER.stream(), Stream.of(permissions)).toArray(String[]::new));
+    }
+
+    /** A new person as the manager types them, holding ReadProject and permissions alone, none of what every member holds: every field unique. */
+    public static @NotNull NewPerson.NewPersonBuilder bareRequest(final @NotNull String... permissions) {
         final @NotNull String tag = tag();
         return NewPerson.builder().displayName("Person " + tag).mobile("05" + tag()).email("person" + tag + "@redix.test").permissions(List.of(permissions)).roleName("");
     }
@@ -58,14 +68,19 @@ public final class People {
         return new Person(id, request.getEmail(), signIn(request.getEmail()).accessToken());
     }
 
-    /** A person in projectId holding ReadProject and permissions, signed in. */
+    /** A person in projectId holding ReadProject, what every member holds, and permissions, signed in. */
     public static @NotNull Person in(final @NotNull String projectId, final @NotNull String... permissions) {
         return in(projectId, request(permissions).build());
     }
 
+    /** A person in projectId holding ReadProject and permissions alone, none of what every member holds, signed in (redix-api #208 R4). */
+    public static @NotNull Person bare(final @NotNull String projectId, final @NotNull String... permissions) {
+        return in(projectId, bareRequest(permissions).build());
+    }
+
     /** Adds someone already in REDIX to projectId by their email, as the admin, whatever the API answers (UC-008). */
     public static @NotNull Response addExisting(final @NotNull String projectId, final @NotNull String email) {
-        return given(Api.asAdmin()).body(Map.of("email", email)).post("/projects/" + projectId + "/users");
+        return given(Api.asAdmin()).body(Map.of("email", email, "permissions", EVERY_MEMBER)).post("/projects/" + projectId + "/users");
     }
 
     /** The admin, signed in on a device of their own. */

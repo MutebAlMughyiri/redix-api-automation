@@ -80,7 +80,7 @@ public class AttachASharedFileToARecordedEntryTest {
     @Test(description = "10f_field lists and attaches to their own alone", testName = "5380611c-17d0-4d9e-9b9a-9ba7d24c701b", priority = 3)
     public void _10fFieldListsAndAttachesToTheirOwnAlone() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Person field = People.in(project, "recordEntries", "chargeAnyAccount");
+        final @NotNull Person field = People.in(project, "recordEntries", "attachInvoices", "chargeAnyAccount");
         final @NotNull String mine = Entries.draft(project, field.asked());
         final @NotNull String theirs = Entries.purchase(project, Map.of("submit", true));
         assertEquals(attachable(field.asked(), project), List.of(mine));
@@ -91,8 +91,8 @@ public class AttachASharedFileToARecordedEntryTest {
     @Test(description = "10f_whoever manages any entry lists and attaches to others but never to their drafts", testName = "f38e59e6-5977-4e72-9287-af29ebe69d1b", priority = 4)
     public void _10fWhoeverManagesAnyEntryListsAndAttachesToOthersButNeverToTheirDrafts() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Person author = People.in(project, "recordEntries", "chargeAnyAccount");
-        final @NotNull Person manager = People.in(project, "recordEntries", "manageAnyEntry");
+        final @NotNull Person author = People.in(project, "recordEntries", "sendEntries", "chargeAnyAccount");
+        final @NotNull Person manager = People.in(project, "recordEntries", "attachInvoices", "manageAnyEntry");
         final @NotNull String draft = Entries.draft(project, author.asked());
         final @NotNull String sent = Entries.draft(project, author.asked());
         given(author.asked()).post("/projects/" + project + "/entries/" + sent + "/submit").then().statusCode(200);

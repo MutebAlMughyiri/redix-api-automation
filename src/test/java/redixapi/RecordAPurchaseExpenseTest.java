@@ -605,7 +605,7 @@ public class RecordAPurchaseExpenseTest {
     @Test(description = "Someone who does not record entries is offered no table", testName = "b1da63aa-c1d0-4dd9-8342-0797c35a7908", priority = 51)
     public void someoneWhoDoesNotRecordEntriesIsOfferedNoTable() {
         final @NotNull String project = Projects.approved();
-        for (final @NotNull Person person : List.of(People.in(project), People.in(project, "approveEntries", "seeReports", "moveMoney"))) {
+        for (final @NotNull Person person : List.of(People.in(project), People.in(project, "approveEntries", "seeReports", "transferMoney"))) {
             refusedAs(Entries.record(person.asked(), project, purchase(project)), 400, "unknownTable");
         }
     }

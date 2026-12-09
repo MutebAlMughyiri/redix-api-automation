@@ -29,7 +29,7 @@ import static org.testng.Assert.assertTrue;
 public class RemoveAnApprovedEntryTest {
     /** Someone who reads the project and its reports and removes approved entries, and nothing else. */
     private static @NotNull Person remover(final @NotNull String projectId) {
-        return People.in(projectId, "seeReports", "removeApprovedEntries");
+        return People.in(projectId, "seeReports", "removeApprovedEntries", "restoreEntries");
     }
 
     private static @NotNull Response remove(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String entryId) {
@@ -177,8 +177,8 @@ public class RemoveAnApprovedEntryTest {
         given(Api.asAdmin()).post("/projects/" + project + "/entries/" + Entries.approved(project, Map.of("amount", 200)) + "/reverse").then().statusCode(404);
     }
 
-    @Test(description = "Only a removed entry comes back and only for whoever holds the removal", testName = "6958230a-fd8b-436b-9fd8-9b32113c640e", priority = 11)
-    public void onlyARemovedEntryComesBackAndOnlyForWhoeverHoldsTheRemoval() {
+    @Test(description = "Only a removed entry comes back and only for whoever restores entries", testName = "6958230a-fd8b-436b-9fd8-9b32113c640e", priority = 11)
+    public void onlyARemovedEntryComesBackAndOnlyForWhoeverRestoresEntries() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person remover = remover(project);
         final @NotNull String id = Entries.approved(project, Map.of("amount", 200));

@@ -122,7 +122,7 @@ public class StoreAnInvoiceOrReceiptAttachmentTest {
     public void someoneWithNoAccessToTheProjectCannotReadOrKeepAFile() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = kept(project, Files.png(1024));
-        final @NotNull RequestSpecification stranger = People.in(Projects.approved(), "attachFiles").asked();
+        final @NotNull RequestSpecification stranger = People.in(Projects.approved(), "attachInvoices").asked();
         given(stranger).get(attachments(project) + "/" + id).then().statusCode(403);
         upload(stranger, project, "invoice.png", Files.png(1024), "image/png").then().statusCode(403);
     }
@@ -141,18 +141,18 @@ public class StoreAnInvoiceOrReceiptAttachmentTest {
         given(Api.anonymous()).get(attachments(project) + "/" + kept(project, Files.png(1024))).then().statusCode(401);
     }
 
-    @Test(description = "Field and finance keep files", testName = "48492b35-7303-426d-b46a-1696f5eee046", priority = 11)
-    public void fieldAndFinanceKeepFiles() {
+    @Test(description = "Whoever attaches invoices keeps files", testName = "48492b35-7303-426d-b46a-1696f5eee046", priority = 11)
+    public void whoeverAttachesInvoicesKeepsFiles() {
         final @NotNull String project = Projects.approved();
-        upload(People.in(project, "recordEntries", "attachFiles").asked(), project, "invoice.png", Files.png(1024), "image/png").then().statusCode(201);
-        upload(People.in(project, "manageSettings", "attachFiles").asked(), project, "invoice.png", Files.png(1024), "image/png").then().statusCode(201);
+        upload(People.in(project, "recordEntries", "attachInvoices").asked(), project, "invoice.png", Files.png(1024), "image/png").then().statusCode(201);
+        upload(People.in(project, "attachInvoices").asked(), project, "invoice.png", Files.png(1024), "image/png").then().statusCode(201);
     }
 
-    @Test(description = "Who holds no attach files cannot keep a file but reads it", testName = "f017be69-c7dc-4eaf-ac73-474d3c22cf1a", priority = 12)
-    public void whoHoldsNoAttachFilesCannotKeepAFileButReadsIt() {
+    @Test(description = "Who holds no attach invoices cannot keep a file but reads it", testName = "f017be69-c7dc-4eaf-ac73-474d3c22cf1a", priority = 12)
+    public void whoHoldsNoAttachInvoicesCannotKeepAFileButReadsIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = kept(project, Files.png(1024));
-        final @NotNull RequestSpecification reader = People.in(project, "manageProject").asked();
+        final @NotNull RequestSpecification reader = People.in(project, "editProject").asked();
         upload(reader, project, "invoice.png", Files.png(1024), "image/png").then().statusCode(403);
         served(reader, project, id);
     }

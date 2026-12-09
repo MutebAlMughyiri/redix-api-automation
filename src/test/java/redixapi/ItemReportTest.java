@@ -86,7 +86,7 @@ public class ItemReportTest {
         Entries.moved(project, salem, false, 300);
         Entries.moved(project, Structure.tableId(project, Structure.CAPITAL, "خالد"), false, 100);
         given(Api.asAdmin()).post("/projects/" + project + "/periodic-reports").then().statusCode(200);
-        final @NotNull People.Person narrowed = People.in(project, "seeReports", "generateReports");
+        final @NotNull People.Person narrowed = People.in(project, "seeItemReports", "downloadReports");
         People.seeTables(project, narrowed.id(), false, salem).then().statusCode(200);
         final @NotNull String path = "/projects/" + project + "/reports/items/" + capital + "/xlsx";
         final @NotNull List<String> managers = Workbook.at(Api.asAdmin(), path).column(Structure.CAPITAL, "A");

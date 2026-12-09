@@ -44,7 +44,7 @@ public final class Entries {
 
     /**
      * A movement recordedBy kept as a draft in a partner's table of the project's رأس المال (redix-api #193 R33): amount put in from the project's bank, or
-     * taken out when takeOut. recordedBy moves money and charges any account.
+     * taken out when takeOut. recordedBy records revenue and charges any account.
      */
     public static @NotNull String capital(final @NotNull String projectId, final @NotNull String tableId, final @NotNull RequestSpecification recordedBy, final boolean takeOut, final int amount) {
         final @NotNull String capital = Structure.itemId(projectId, Structure.CAPITAL);

@@ -67,12 +67,12 @@ public class KeepCapitalAsTablesTest {
         assertEquals(Structure.tablesOf(capital.project(), capital.item()).getList("name"), List.of(FIRST, SECOND));
     }
 
-    @Test(description = "Whoever manages users sees every table whatever is unticked", testName = "f26ffba2-e371-401f-b3b0-d338c32a65b4", priority = 2)
-    public void whoeverManagesUsersSeesEveryTableWhateverIsUnticked() {
+    @Test(description = "Whoever ticks tables sees every table whatever is unticked", testName = "f26ffba2-e371-401f-b3b0-d338c32a65b4", priority = 2)
+    public void whoeverTicksTablesSeesEveryTableWhateverIsUnticked() {
         final @NotNull Capital capital = Capital.made();
         capital.moved(capital.first(), false, 100);
         capital.moved(capital.second(), false, 100);
-        final @NotNull Person manager = People.in(capital.project(), "manageUsers", "seeReports");
+        final @NotNull Person manager = People.in(capital.project(), "tickTables", "seeReports", "seeItemReports");
         People.seeTables(capital.project(), manager.id(), false, capital.first(), capital.second()).then().statusCode(200);
         assertEquals(capital.report(manager.asked()).getList("tables.name"), List.of(FIRST, SECOND));
     }
@@ -113,21 +113,21 @@ public class KeepCapitalAsTablesTest {
         final @NotNull Capital capital = Capital.made();
         capital.moved(capital.first(), false, 5000);
         capital.moved(capital.second(), false, 700);
-        final @NotNull Person person = People.in(capital.project(), "seeReports");
+        final @NotNull Person person = People.in(capital.project(), "seeItemReports");
         People.seeTables(capital.project(), person.id(), false, capital.first()).then().statusCode(200);
         final @NotNull JsonPath report = capital.report(person.asked());
         assertEquals(report.getList("tables.name"), List.of(SECOND));
         assertEquals(report.getDouble("total"), 700.0);
     }
 
-    @Test(description = "Money moves in and out only by whoever may move money", testName = "aaa4e7a2-1a02-4073-a4b5-01321878e0d0", priority = 7)
-    public void moneyMovesInAndOutOnlyByWhoeverMayMoveMoney() {
+    @Test(description = "Money moves in and out only by whoever records revenue", testName = "aaa4e7a2-1a02-4073-a4b5-01321878e0d0", priority = 7)
+    public void moneyMovesInAndOutOnlyByWhoeverRecordsRevenue() {
         final @NotNull Capital capital = Capital.made();
         Entries.capital(capital.project(), capital.first(), Api.asAdmin(), false, 100);
         final @NotNull Map<String, Object> body = Entries.purchaseOf(capital.project(), capital.item());
         body.remove("paymentMethodId");
         Entries.record(People.in(capital.project(), "recordEntries", "chargeAnyAccount").asked(), capital.project(), body).then().statusCode(400).body("code", equalTo("unknownTable"));
-        Entries.record(People.in(capital.project(), "moveMoney", "chargeAnyAccount").asked(), capital.project(), body).then().statusCode(201);
+        Entries.record(People.in(capital.project(), "recordRevenue", "chargeAnyAccount").asked(), capital.project(), body).then().statusCode(201);
     }
 
     @Test(description = "A withdrawal may be more than what was put in", testName = "a57f14eb-0640-4f75-a5b6-e4c43f9050d1", priority = 8)

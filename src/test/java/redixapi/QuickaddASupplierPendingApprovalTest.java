@@ -45,7 +45,7 @@ public class QuickaddASupplierPendingApprovalTest {
     public void financeAddsASupplierWithAllItsDetails() {
         final @NotNull String project = Projects.approved();
         add(Api.asAdmin(), project, Map.of("name", "Sand Co", "vatNumber", "300000000000003")).then().statusCode(201).body("status", equalTo("approved"));
-        add(People.in(project, "addSupplier", "manageSettings").asked(), project, Map.of("name", "Gravel Co")).then().statusCode(201).body("status", equalTo("approved"));
+        add(People.in(project, "addSupplier", "approveSuppliers").asked(), project, Map.of("name", "Gravel Co")).then().statusCode(201).body("status", equalTo("approved"));
     }
 
     @Test(description = "What field adds is validated as any supplier", testName = "fb9a78a3-176b-4cc0-a993-4b5e3913dded", priority = 3)

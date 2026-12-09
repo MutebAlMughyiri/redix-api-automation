@@ -44,7 +44,7 @@ public class TransferBetweenAccountsTest {
     }
 
     private static @NotNull Person field(final @NotNull String projectId) {
-        return People.in(projectId, "addSupplier", "recordEntries", "deleteEntries", "attachFiles", "seeReports", "chargeAnyAccount");
+        return People.in(projectId, "addSupplier", "recordEntries", "deleteEntries", "attachInvoices", "seeReports", "chargeAnyAccount");
     }
 
     /** How much the account of the waiting entry entryId is short of what waits on it, as the inbox says. */

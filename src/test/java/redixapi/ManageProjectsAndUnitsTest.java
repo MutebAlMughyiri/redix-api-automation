@@ -120,11 +120,11 @@ public class ManageProjectsAndUnitsTest {
         given(person.asked()).get("/projects").then().statusCode(200).body("size()", equalTo(0));
     }
 
-    @Test(description = "More_info_only whoever manages the project describes it", testName = "6ed94fdb-e94c-4065-9a79-1031af7a1292", priority = 6)
-    public void moreInfoOnlyWhoeverManagesTheProjectDescribesIt() {
+    @Test(description = "More_info_only whoever edits the project describes it", testName = "6ed94fdb-e94c-4065-9a79-1031af7a1292", priority = 6)
+    public void moreInfoOnlyWhoeverEditsTheProjectDescribesIt() {
         final @NotNull String project = approvedWith("A1").getString("id");
         given(People.in(project).asked()).body(Map.of("description", "Mine")).put("/projects/" + project + "/description").then().statusCode(403);
-        given(People.in(project, "manageProject").asked()).body(Map.of("description", "Ours")).put("/projects/" + project + "/description").then()
+        given(People.in(project, "editProject").asked()).body(Map.of("description", "Ours")).put("/projects/" + project + "/description").then()
                 .statusCode(200).body("description", equalTo("Ours"));
     }
 
@@ -265,8 +265,8 @@ public class ManageProjectsAndUnitsTest {
         given(Api.asAdmin()).delete("/projects/" + project + "/units/" + otherUnit).then().statusCode(404);
     }
 
-    @Test(description = "Only whoever manages the project renames and deletes", testName = "6deded6b-b7eb-4516-a16d-2fdc35f99700", priority = 24)
-    public void onlyWhoeverManagesTheProjectRenamesAndDeletes() {
+    @Test(description = "Only whoever holds its permission renames, deletes or closes", testName = "6deded6b-b7eb-4516-a16d-2fdc35f99700", priority = 24)
+    public void onlyWhoeverHoldsItsPermissionRenamesDeletesOrCloses() {
         final @NotNull JsonPath created = approvedWith("A1");
         final @NotNull String project = created.getString("id");
         final @NotNull Person member = People.in(project);
@@ -357,7 +357,7 @@ public class ManageProjectsAndUnitsTest {
     public void whoeverStartsAProjectManagesIt() {
         final @NotNull Registered person = Projects.waiting();
         given(Api.asAdmin()).post("/projects/" + person.id() + "/approve").then().statusCode(200);
-        given(person.asked()).get("/projects").then().statusCode(200).body("find { it.id == '" + person.id() + "' }.permissions", hasItem("manageProject"));
+        given(person.asked()).get("/projects").then().statusCode(200).body("find { it.id == '" + person.id() + "' }.permissions", hasItem("editProject"));
         given(person.asked()).body(Map.of("name", "B2")).post("/projects/" + person.id() + "/units").then().statusCode(200);
     }
 
@@ -464,8 +464,8 @@ public class ManageProjectsAndUnitsTest {
         assertEquals(listed(project).getString("location"), longest);
     }
 
-    @Test(description = "More_info_only whoever manages the project sets its location", testName = "439e43a2-bd78-42fb-a072-a69c0c5c4d07", priority = 46)
-    public void moreInfoOnlyWhoeverManagesTheProjectSetsItsLocation() {
+    @Test(description = "More_info_only whoever edits the project sets its location", testName = "439e43a2-bd78-42fb-a072-a69c0c5c4d07", priority = 46)
+    public void moreInfoOnlyWhoeverEditsTheProjectSetsItsLocation() {
         final @NotNull String project = approvedWith("A1").getString("id");
         given(People.in(project).asked()).body(Map.of("location", MAP_LINK)).put("/projects/" + project + "/location").then().statusCode(403);
         assertEquals(listed(project).getString("location"), "");

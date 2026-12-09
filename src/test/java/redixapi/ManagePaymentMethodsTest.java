@@ -155,7 +155,7 @@ public class ManagePaymentMethodsTest {
         given(reader.asked()).get(methods(project)).then().statusCode(200).body("name", equalTo(Projects.PAYMENT_METHODS));
         given(reader.asked()).body(Map.of("name", "Cheque")).post(methods(project)).then().statusCode(403);
         given(reader.asked()).delete(methods(project) + "/" + idOf(project, "كاش")).then().statusCode(403);
-        given(People.in(project, "manageSettings").asked()).body(Map.of("name", "Cheque")).post(methods(project)).then().statusCode(200);
+        given(People.in(project, "addPaymentMethods").asked()).body(Map.of("name", "Cheque")).post(methods(project)).then().statusCode(200);
     }
 
     @Test(description = "A finished project refuses every change and stays readable", testName = "d35628bd-262d-40fb-b70b-caeea6a8f1ad", priority = 14)

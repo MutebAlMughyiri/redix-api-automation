@@ -89,4 +89,13 @@ public class KeepAProjectsDocumentsTest {
         given(Api.asAdmin()).contentType("multipart/form-data").multiPart("name", "مستند").post("/projects/" + project + "/documents").then().statusCode(400)
                 .body("code", equalTo("fileRequired"));
     }
+
+    @Test(description = "A documents file is kept by whoever adds documents or attaches a contracts documents", testName = "91e2529d-84aa-4339-9c63-bfb1364e0a6b", priority = 7)
+    public void aDocumentsFileIsKeptByWhoeverAddsDocumentsOrAttachesAContractsDocuments() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String path = "/projects/" + project + "/attachments/document";
+        Files.upload(People.in(project).asked(), path, "deed.txt", text("deed"), "application/octet-stream").then().statusCode(403);
+        Files.upload(People.in(project, "addDocuments").asked(), path, "deed.txt", text("deed"), "application/octet-stream").then().statusCode(201);
+        Files.upload(People.in(project, "attachContractDocuments").asked(), path, "terms.txt", text("terms"), "application/octet-stream").then().statusCode(201);
+    }
 }

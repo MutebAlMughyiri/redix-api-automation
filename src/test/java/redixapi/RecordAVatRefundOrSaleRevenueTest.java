@@ -68,12 +68,12 @@ public class RecordAVatRefundOrSaleRevenueTest {
         return given(as).get("/projects/" + projectId + "/entry-tables").then().statusCode(200).extract().jsonPath().getList("collectMany { it.items.collectMany { it.tables.id } }");
     }
 
-    @Test(description = "Add entry offers revenue tables only to whoever moves money", testName = "5c589f1e-b937-4074-b9f1-017ebe2057cf", priority = 1)
-    public void addEntryOffersRevenueTablesOnlyToWhoeverMovesMoney() {
+    @Test(description = "Add entry offers revenue tables only to whoever records revenue", testName = "5c589f1e-b937-4074-b9f1-017ebe2057cf", priority = 1)
+    public void addEntryOffersRevenueTablesOnlyToWhoeverRecordsRevenue() {
         final @NotNull Revenue revenue = revenue();
         final @NotNull String purchases = (String) Entries.purchaseOf(revenue.project(), Structure.itemId(revenue.project(), Structure.ITEM)).get("tableId");
         assertTrue(offered(Api.asAdmin(), revenue.project()).containsAll(List.of(revenue.partner(), revenue.saleTable(), purchases)));
-        final @NotNull RequestSpecification recorder = People.in(revenue.project(), "addSupplier", "recordEntries", "deleteEntries", "attachFiles", "seeReports").asked();
+        final @NotNull RequestSpecification recorder = People.in(revenue.project(), "addSupplier", "recordEntries", "deleteEntries", "attachInvoices", "seeReports").asked();
         final @NotNull List<String> recorded = offered(recorder, revenue.project());
         assertTrue(recorded.contains(purchases) && !recorded.contains(revenue.partner()) && !recorded.contains(revenue.saleTable()), recorded.toString());
         record(recorder, revenue.project(), money(revenue.project(), revenue.capital(), revenue.partner(), 100, true)).then().statusCode(400).body("code", equalTo("unknownTable"));

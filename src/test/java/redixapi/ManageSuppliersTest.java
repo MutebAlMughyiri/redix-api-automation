@@ -249,7 +249,7 @@ public class ManageSuppliersTest {
         given(reader.asked()).body(supplier("Steel Co", "")).post(suppliers(project)).then().statusCode(403);
         given(reader.asked()).body(supplier("Taken", "")).put(suppliers(project) + "/" + id).then().statusCode(403);
         given(reader.asked()).post(suppliers(project) + "/" + id + "/disable").then().statusCode(403);
-        given(People.in(project, "manageSettings").asked()).body(supplier("Taken", "")).put(suppliers(project) + "/" + id).then().statusCode(200);
+        given(People.in(project, "editSuppliers").asked()).body(supplier("Taken", "")).put(suppliers(project) + "/" + id).then().statusCode(200);
     }
 
     @Test(description = "One projects suppliers are never anothers", testName = "66f08d7a-1fc6-42e2-91d2-a867c84283d9", priority = 27)

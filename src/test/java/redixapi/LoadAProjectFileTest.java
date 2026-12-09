@@ -192,7 +192,7 @@ public class LoadAProjectFileTest {
     public void aFileOfTablesAloneNeedsTheFilesPermissionAloneAndComesIntoAProjectHoldingEntries() {
         final @NotNull String project = Projects.approved();
         Entries.draft(project);
-        load(People.in(project, "manageProjectFiles").asked(), project, Files.kept("tables")).then().statusCode(200);
+        load(People.in(project, "importProjectFile").asked(), project, Files.kept("tables")).then().statusCode(200);
         assertEquals(entries(project).getList("$").size(), 1);
     }
 
@@ -209,10 +209,10 @@ public class LoadAProjectFileTest {
         assertTrue(given(Api.asAdmin()).get(report).then().statusCode(200).extract().jsonPath().getList("tables.rows.flatten().isNew").contains(true));
     }
 
-    @Test(description = "Without manage project files the route answers 403 and nothing is saved", testName = "db601258-72c7-4eff-aefc-56923ea4a155", priority = 13)
-    public void withoutManageProjectFilesTheRouteAnswers403AndNothingIsSaved() {
+    @Test(description = "Without import project file the route answers 403 and nothing is saved", testName = "db601258-72c7-4eff-aefc-56923ea4a155", priority = 13)
+    public void withoutImportProjectFileTheRouteAnswers403AndNothingIsSaved() {
         final @NotNull String project = project();
-        load(People.in(project, "manageSettings", "manageStructure").asked(), project, Files.kept("full")).then().statusCode(403);
+        load(People.in(project, "exportProjectFile", "addAccounts", "addCategories").asked(), project, Files.kept("full")).then().statusCode(403);
         nothingSaved(project);
     }
 
@@ -278,13 +278,15 @@ public class LoadAProjectFileTest {
         assertTrue(reports(project).getList("number").containsAll(List.of(1, 7)), "reports " + reports(project).prettify());
     }
 
-    @Test(description = "Loading a project file needs what the file does in their name beside managing project files", testName = "91bec7dc-18b1-43a7-a883-5e55da9c2d61", priority = 21)
-    public void loadingAProjectFileNeedsWhatTheFileDoesInTheirNameBesideManagingProjectFiles() {
+    @Test(description = "Loading a project file needs what the file does in their name beside importing project files", testName = "91bec7dc-18b1-43a7-a883-5e55da9c2d61", priority = 21)
+    public void loadingAProjectFileNeedsWhatTheFileDoesInTheirNameBesideImportingProjectFiles() {
         final @NotNull String project = project();
-        load(People.in(project, "manageProjectFiles").asked(), project, Files.kept("full")).then().statusCode(403);
-        load(People.in(project, "manageProjectFiles", "approveEntries", "moveMoney", "generateReports").asked(), project, Files.kept("full")).then().statusCode(403);
+        load(People.in(project, "importProjectFile").asked(), project, Files.kept("full")).then().statusCode(403);
+        load(People.in(project, "importProjectFile", "approveEntries", "recordRevenue", "reconcileAccounts", "generateReports").asked(), project, Files.kept("full"))
+                .then().statusCode(403);
         nothingSaved(project);
-        load(People.in(project, "manageProjectFiles", "recordEntries", "chargeAnyAccount", "approveEntries", "moveMoney", "generateReports").asked(), project, Files.kept("full"))
+        load(People.in(project, "importProjectFile", "recordEntries", "recordRevenue", "chargeAnyAccount", "approveEntries", "reconcileAccounts", "generateReports").asked(),
+                project, Files.kept("full"))
                 .then().statusCode(200);
     }
 

@@ -30,7 +30,7 @@ public class TellPeopleWhatHappenedTest {
     }
 
     private static @NotNull Person author(final @NotNull String projectId) {
-        return People.in(projectId, "recordEntries", "chargeAnyAccount", "deleteEntries");
+        return People.in(projectId, "recordEntries", "sendEntries", "chargeAnyAccount", "deleteEntries");
     }
 
     private static @NotNull String sentBy(final @NotNull Person author, final @NotNull String projectId) {
@@ -89,7 +89,7 @@ public class TellPeopleWhatHappenedTest {
     @Test(description = "Nobody is told of their own decision", testName = "1de537ac-0b10-425f-9b41-37c91092f94c", priority = 6)
     public void nobodyIsToldOfTheirOwnDecision() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Person decider = People.in(project, "approveEntries", "recordEntries", "chargeAnyAccount");
+        final @NotNull Person decider = People.in(project, "approveEntries", "recordEntries", "sendEntries", "chargeAnyAccount");
         final @NotNull String entry = sentBy(decider, project);
         given(decider.asked()).body(Map.of("entryIds", List.of(entry))).post("/projects/" + project + "/entries/approve").then().statusCode(200);
         assertEquals(kindsAbout(decider.asked(), entry), List.of());

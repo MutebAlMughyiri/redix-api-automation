@@ -39,8 +39,8 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         assertEquals(arabic.keySet(), english.keySet(), "Both languages hold the same words");
         assertTrue(arabic.values().stream().noneMatch(String::isBlank), "No Arabic word is blank");
         assertTrue(english.values().stream().noneMatch(String::isBlank), "No English word is blank");
-        assertEquals(arabic.get("permissions.reportsGroup"), "التقارير");
-        assertEquals(english.get("permissions.reportsGroup"), "Reports");
+        assertEquals(arabic.get("permissions.group.reports"), "التقارير");
+        assertEquals(english.get("permissions.group.reports"), "Reports");
     }
 
     @Test(description = "Unknown language is not found", testName = "ce439b6c-dc2c-47e0-b71b-586ca8493608", priority = 3)

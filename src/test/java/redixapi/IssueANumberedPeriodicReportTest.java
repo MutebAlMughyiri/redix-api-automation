@@ -107,16 +107,16 @@ public class IssueANumberedPeriodicReportTest {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of("amount", 115));
         issued(project);
-        final @NotNull RequestSpecification reader = People.in(project, "seeReports").asked();
-        final @NotNull RequestSpecification other = People.in(project, "recordEntries", "moveMoney").asked();
+        final @NotNull RequestSpecification reader = People.in(project, "seeReports", "seeItemReports").asked();
+        final @NotNull RequestSpecification other = People.in(project, "recordEntries", "recordRevenue", "transferMoney").asked();
         for (final @NotNull String route : List.of(reports(project), reports(project) + "/next", reports(project) + "/1", "/projects/" + project + "/reports/items/" + Structure.itemId(project, Structure.ITEM))) {
             given(reader).get(route).then().statusCode(200);
             given(other).get(route).then().statusCode(403);
         }
     }
 
-    @Test(description = "Issuing and every file need generate reports and move money no longer does", testName = "15bf2c0c-62d9-42ec-aab6-52da0d8e54b4", priority = 6)
-    public void issuingAndEveryFileNeedGenerateReportsAndMoveMoneyNoLongerDoes() {
+    @Test(description = "Issuing needs generate reports and every file its download permission", testName = "15bf2c0c-62d9-42ec-aab6-52da0d8e54b4", priority = 6)
+    public void issuingNeedsGenerateReportsAndEveryFileItsDownloadPermission() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
         Entries.approved(project, Map.of("amount", 115));
@@ -125,8 +125,8 @@ public class IssueANumberedPeriodicReportTest {
         Entries.submit(project, payment);
         Entries.approve(project, payment);
         issued(project);
-        final @NotNull RequestSpecification generator = People.in(project, "generateReports").asked();
-        final @NotNull RequestSpecification other = People.in(project, "seeReports", "moveMoney").asked();
+        final @NotNull RequestSpecification generator = People.in(project, "generateReports", "downloadReports", "downloadVatStatement").asked();
+        final @NotNull RequestSpecification other = People.in(project, "seeReports", "transferMoney").asked();
         final @NotNull String reports = "/projects/" + project + "/reports/";
         final @NotNull Map<String, String> begins = Map.of(reports(project) + "/1/pdf", "%PDF", reports(project) + "/1/xlsx", "PK", reports + "items/" + item + "/pdf", "%PDF",
                 reports + "items/" + item + "/xlsx", "PK", reports + "contracts/" + contract + "/pdf", "%PDF", reports + "contracts/" + contract + "/xlsx", "PK",

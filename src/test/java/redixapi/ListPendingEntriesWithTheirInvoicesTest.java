@@ -117,12 +117,12 @@ public class ListPendingEntriesWithTheirInvoicesTest {
     public void onlyWhoeverDecidesEntriesSeesTheInboxOrDecides() {
         final @NotNull String project = Projects.approved();
         final @NotNull String waiting = Entries.waiting(project);
-        for (final @NotNull Person person : List.of(People.in(project, "recordEntries"), People.in(project, "manageUsers", "seeReports", "generateReports"), People.in(project, "seeReports"))) {
+        for (final @NotNull Person person : List.of(People.in(project, "recordEntries"), People.in(project, "grantPermissions", "seeReports", "generateReports"), People.in(project, "seeReports"))) {
             given(person.asked()).get("/projects/" + project + "/entries/pending").then().statusCode(403);
             given(person.asked()).body(Map.of("entryIds", List.of(waiting))).post("/projects/" + project + "/entries/approve").then().statusCode(403);
             given(person.asked()).body(Map.of("reason", "x")).post("/projects/" + project + "/entries/" + waiting + "/reject").then().statusCode(403);
         }
-        given(People.in(project, "approveEntries").asked()).get("/projects/" + project + "/entries/pending").then().statusCode(200);
+        given(People.in(project, "seeApprovals").asked()).get("/projects/" + project + "/entries/pending").then().statusCode(200);
     }
 
     @Test(description = "The list gives only what the search keeps the newest first a page at a time", testName = "e17c9c96-494c-4032-ba7c-09b5c131aaba", priority = 6)

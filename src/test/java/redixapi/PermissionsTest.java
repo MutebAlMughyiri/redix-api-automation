@@ -30,9 +30,18 @@ import static org.testng.Assert.assertTrue;
 
 public class PermissionsTest {
     /** Every permission someone may hold in a project, in the order the API lists them. */
-    private static final @NotNull List<String> IN_A_PROJECT = List.of("manageUsers", "readProject", "manageProject",
-            "manageStructure", "manageSettings", "addSupplier", "chargeAnyAccount", "recordEntries", "manageAnyEntry", "deleteEntries", "removeApprovedEntries",
-            "attachFiles", "approveEntries", "moveMoney", "seeReports", "generateReports", "seeProjectHistory", "manageProjectFiles");
+    private static final @NotNull List<String> IN_A_PROJECT = List.of("readProject", "addSupplier", "chargeAnyAccount", "recordEntries", "manageAnyEntry",
+            "deleteEntries", "removeApprovedEntries", "approveEntries", "seeReports", "generateReports", "seeProjectHistory", "seeSummary", "seeOthersEntries",
+            "recordRevenue", "sendEntries", "describeEntries", "attachInvoices", "restoreEntries", "seeApprovals", "rejectEntries", "seeApprovalHistory",
+            "seeAccounts", "seeAccountHistory", "addAccounts", "editAccounts", "disableAccounts", "deleteAccounts", "transferMoney", "reconcileAccounts",
+            "seeSuppliers", "editSuppliers", "disableSuppliers", "approveSuppliers", "seeContracts", "addContracts", "editContracts", "disableContracts",
+            "attachContractDocuments", "seeExpenses", "seeRevenue", "seeItemReports", "seeContractReports", "downloadReports", "seeVat", "downloadVatStatement",
+            "seeUsers", "addUsers", "editUsers", "grantPermissions", "tickTables", "nameRoles", "disableUsers", "seePermissionRequests",
+            "approvePermissionRequests", "rejectPermissionRequests", "seeJoinRequests", "approveJoinRequests", "rejectJoinRequests", "seeStructure",
+            "addCategories", "editCategories", "disableCategories", "deleteCategories", "addItems", "editItems", "disableItems", "addTables", "editTables",
+            "deleteTables", "addColumns", "editColumns", "deleteColumns", "seePaymentMethods", "addPaymentMethods", "editPaymentMethods",
+            "disablePaymentMethods", "deletePaymentMethods", "editProject", "addUnits", "editUnits", "deleteUnits", "closeProject", "seeDocuments",
+            "addDocuments", "deleteDocuments", "exportProjectFile", "importProjectFile", "archiveProject", "retrieveProject");
 
     /** The routes that change something open to anyone: asking for a code, signing in with it, renewing, Google's last step. */
     private static final @NotNull Set<String> OPEN_CHANGES = Set.of("POST /auth/email-code", "POST /auth/email-code/finish", "POST /auth/refresh", "POST /auth/google/finish");
@@ -62,7 +71,7 @@ public class PermissionsTest {
         final @NotNull Person person = People.in(project);
         final @NotNull String report = "/projects/" + project + "/reports/items/" + UUID.randomUUID();
         assertEquals(gateOf(given(person.asked()).get(report)), "forbidden");
-        tick(project, person.id(), "seeReports").then().statusCode(200);
+        tick(project, person.id(), "seeItemReports").then().statusCode(200);
         assertEquals(gateOf(given(person.asked()).get(report)), "through");
     }
 
@@ -88,7 +97,7 @@ public class PermissionsTest {
     @Test(description = "The database refuses a permission the code does not know and the admins in a project", testName = "d5136ff9-ee42-4846-88ee-c7c5769d8261", priority = 5)
     public void theDatabaseRefusesAPermissionTheCodeDoesNotKnowAndTheAdminsInAProject() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Person person = People.in(project);
+        final @NotNull Person person = People.bare(project);
         tick(project, person.id(), "flyToTheMoon").then().statusCode(400).body("code", equalTo("invalidPermission"));
         tick(project, person.id(), "approveProjects").then().statusCode(400).body("code", equalTo("invalidPermission"));
         assertEquals(permissionsOf(person.token(), project), List.of("readProject"));
@@ -118,7 +127,7 @@ public class PermissionsTest {
      */
     private static @NotNull List<String> sweep(final @NotNull List<Route> theirs, final @NotNull String permission) {
         final @NotNull String project = Projects.approved();
-        final @NotNull Person person = permission.equals("readProject") ? People.in(Projects.approved()) : People.in(project);
+        final @NotNull Person person = permission.equals("readProject") ? People.in(Projects.approved()) : People.bare(project);
         final @NotNull List<String> wrong = new ArrayList<>();
         for (final Route route : theirs) {
             if (!gateOf(given(person.asked()).body("{}").request(route.method(), route.in(project))).equals("forbidden")) {
@@ -140,10 +149,12 @@ public class PermissionsTest {
 
     @Test(description = "Every route refuses whoever lacks its permission and opens once it is ticked", testName = "046a14c5-ade5-412b-931a-ddeb8106664a", priority = 13)
     public void everyRouteRefusesWhoeverLacksItsPermissionAndOpensOnceItIsTicked() {
-        // Loading a project file needs approving entries, moving money and generating reports beside its own permission (findings row 342), which
-        // LoadAProjectFileTest proves; one tick cannot open it.
+        // Loading a project file needs approving entries, recording revenue, checking the balances and generating reports beside its own permission
+        // (findings row 342), which LoadAProjectFileTest proves, and a document's file either of two (redix-api #208 D5), which KeepAProjectsDocumentsTest
+        // proves; one tick cannot open them.
         final @NotNull List<Route> gated = Routes.every().stream().filter(route -> route.path().contains("{projectId}") && !route.permission().isEmpty()
-                && !route.permission().equals("approveProjects") && !route.toString().equals("POST /projects/{projectId}/project-file")).toList();
+                && !route.permission().equals("approveProjects") && !route.toString().equals("POST /projects/{projectId}/project-file")
+                && !route.toString().equals("POST /projects/{projectId}/attachments/document")).toList();
         assertTrue(gated.size() > 100, gated.size() + " routes need a permission of a project");
         final @NotNull List<String> wrong = gated.stream().map(Route::permission).distinct().toList().parallelStream()
                 .flatMap(permission -> sweep(gated.stream().filter(route -> route.permission().equals(permission)).toList(), permission).stream()).toList();
@@ -164,7 +175,7 @@ public class PermissionsTest {
 
     @Test(description = "Another project is forbidden", testName = "792f125c-fddf-4dcf-b421-9890d799a9c5", priority = 15)
     public void anotherProjectIsForbidden() {
-        final @NotNull Person person = People.in(Projects.approved(), "manageSettings");
+        final @NotNull Person person = People.in(Projects.approved(), "addAccounts");
         final @NotNull String other = Projects.approved();
         given(person.asked()).get("/projects/" + other + "/accounts").then().statusCode(403);
         given(person.asked()).body(Map.of("name", "Bank", "type", "bank")).post("/projects/" + other + "/accounts").then().statusCode(403);
@@ -174,7 +185,7 @@ public class PermissionsTest {
     public void permissionsFollowWhatIsTickedInEachProject() {
         final @NotNull String project = Projects.approved();
         final @NotNull String other = Projects.approved();
-        final @NotNull Person person = People.in(project, "manageSettings");
+        final @NotNull Person person = People.in(project, "addAccounts");
         People.addExisting(other, person.email()).then().statusCode(201);
         given(person.asked()).body(Map.of("name", "Bank", "type", "bank")).post("/projects/" + project + "/accounts").then().statusCode(200);
         given(person.asked()).body(Map.of("name", "Bank", "type", "bank")).post("/projects/" + other + "/accounts").then().statusCode(403);
@@ -183,7 +194,7 @@ public class PermissionsTest {
     @Test(description = "Field and reader cannot change a project", testName = "63a38ce0-92b2-4d5d-a159-8e07e3c24e0f", priority = 17)
     public void fieldAndReaderCannotChangeAProject() {
         final @NotNull String project = Projects.approved();
-        for (final Person person : List.of(People.in(project, "recordEntries", "attachFiles"), People.in(project))) {
+        for (final Person person : List.of(People.in(project, "recordEntries", "attachInvoices"), People.in(project))) {
             given(person.asked()).body(Map.of("name", "Renamed")).put("/projects/" + project).then().statusCode(403);
             given(person.asked()).body(Map.of("name", "B2")).post("/projects/" + project + "/units").then().statusCode(403);
             given(person.asked()).body(Map.of("name", "Bank", "type", "bank")).post("/projects/" + project + "/accounts").then().statusCode(403);
@@ -203,15 +214,17 @@ public class PermissionsTest {
     @Test(description = "Whoever starts a project manages it", testName = "f08d6974-6a3b-4921-b641-dca8df9cb43d", priority = 19)
     public void whoeverStartsAProjectManagesIt() {
         final @NotNull Registered registered = Projects.registered();
-        assertTrue(permissionsOf(registered.token(), registered.id()).containsAll(List.of("manageProject", "manageUsers", "manageStructure", "manageSettings")));
+        assertTrue(permissionsOf(registered.token(), registered.id()).containsAll(List.of("editProject", "grantPermissions", "addCategories", "addAccounts")));
         given(registered.asked()).body(Map.of("name", "B2")).post("/projects/" + registered.id() + "/units").then().statusCode(200);
-        assertTrue(permissionsOf(People.admin().accessToken(), Projects.approved()).contains("manageProject"), "the admin manages the project they start");
+        assertTrue(permissionsOf(People.admin().accessToken(), Projects.approved()).contains("editProject"), "the admin edits the project they start");
     }
 
-    @Test(description = "Whoever registers a project holds every permission of a project in it", testName = "0353b780-89e6-4517-9d99-bcd2a23e10c3", priority = 20)
-    public void whoeverRegistersAProjectHoldsEveryPermissionOfAProjectInIt() {
+    @Test(description = "Whoever registers a project holds every permission of a project in it but removing and restoring approved entries",
+            testName = "0353b780-89e6-4517-9d99-bcd2a23e10c3", priority = 20)
+    public void whoeverRegistersAProjectHoldsEveryPermissionOfAProjectInItButRemovingAndRestoringApprovedEntries() {
         final @NotNull Registered registered = Projects.registered();
-        assertEquals(permissionsOf(registered.token(), registered.id()), IN_A_PROJECT.stream().filter(name -> !name.equals("removeApprovedEntries")).toList());
+        assertEquals(permissionsOf(registered.token(), registered.id()),
+                IN_A_PROJECT.stream().filter(name -> !List.of("removeApprovedEntries", "restoreEntries").contains(name)).toList());
     }
 
     @Test(description = "Deleting is its own permission", testName = "2e546995-7570-4aa6-98d9-7d99df618d50", priority = 21)

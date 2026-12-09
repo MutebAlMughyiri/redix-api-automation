@@ -58,7 +58,7 @@ public class SubmitAnEntryForApprovalTest {
     }
 
     private static @NotNull Person field(final @NotNull String projectId) {
-        return People.in(projectId, "recordEntries", "chargeAnyAccount");
+        return People.in(projectId, "recordEntries", "sendEntries", "chargeAnyAccount");
     }
 
     @Test(description = "A draft with its file is sent and is pending", testName = "3d46d196-11cc-4735-a600-4e9e3bcbb6b1", priority = 1)
@@ -130,7 +130,7 @@ public class SubmitAnEntryForApprovalTest {
         final @NotNull String project = Projects.approved();
         final @NotNull Person author = field(project);
         final @NotNull Person other = field(project);
-        final @NotNull Person finance = People.in(project, "recordEntries", "chargeAnyAccount", "manageAnyEntry");
+        final @NotNull Person finance = People.in(project, "recordEntries", "sendEntries", "chargeAnyAccount", "manageAnyEntry");
         final @NotNull String draft = recorded(author.asked(), project, purchase(project)).getString("id");
         refusedAs(submit(other.asked(), project, draft), 403, "notYourEntry");
         refusedAs(submit(finance.asked(), project, draft), 403, "notYourEntry");
@@ -151,12 +151,12 @@ public class SubmitAnEntryForApprovalTest {
         read(other.asked(), project, draft);
     }
 
-    @Test(description = "Who holds no record entries cannot send an entry", testName = "7f1ace3a-e338-4e52-8b1e-38dffe48a546", priority = 10)
-    public void whoHoldsNoRecordEntriesCannotSendAnEntry() {
+    @Test(description = "Who holds no send entries cannot send an entry", testName = "7f1ace3a-e338-4e52-8b1e-38dffe48a546", priority = 10)
+    public void whoHoldsNoSendEntriesCannotSendAnEntry() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person author = field(project);
         final @NotNull String draft = recorded(author.asked(), project, purchase(project)).getString("id");
-        given(Api.asAdmin()).delete("/projects/" + project + "/users/" + author.id() + "/permissions/recordEntries").then().statusCode(200);
+        given(Api.asAdmin()).delete("/projects/" + project + "/users/" + author.id() + "/permissions/sendEntries").then().statusCode(200);
         submit(author.asked(), project, draft).then().statusCode(403);
     }
 
@@ -252,7 +252,9 @@ public class SubmitAnEntryForApprovalTest {
         Entries.submit(project, id);
         Entries.approve(project, id);
         assertEquals(numberOf(project, id), number);
-        given(Api.asAdmin()).post("/projects/" + project + "/users/" + People.admin().userId() + "/permissions/removeApprovedEntries").then().statusCode(200);
+        for (final @NotNull String permission : List.of("removeApprovedEntries", "restoreEntries")) {
+            given(Api.asAdmin()).post("/projects/" + project + "/users/" + People.admin().userId() + "/permissions/" + permission).then().statusCode(200);
+        }
         given(Api.asAdmin()).delete("/projects/" + project + "/entries/" + id).then().statusCode(200);
         given(Api.asAdmin()).post("/projects/" + project + "/entries/" + id + "/restore").then().statusCode(200);
         assertEquals(numberOf(project, id), number);
@@ -341,7 +343,7 @@ public class SubmitAnEntryForApprovalTest {
         read(ticked.asked(), project, movement);
         People.seeTables(project, ticked.id(), false, table).then().statusCode(200);
         given(ticked.asked()).get("/projects/" + project + "/entries/" + movement).then().statusCode(404);
-        final @NotNull Person manager = People.in(project, "manageUsers");
+        final @NotNull Person manager = People.in(project, "tickTables");
         People.seeTables(project, manager.id(), false, table).then().statusCode(200);
         read(manager.asked(), project, movement);
     }

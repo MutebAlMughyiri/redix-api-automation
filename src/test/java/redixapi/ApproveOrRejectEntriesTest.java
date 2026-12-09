@@ -111,7 +111,7 @@ public class ApproveOrRejectEntriesTest {
     @Test(description = "A rejection needs a reason and returns the entry to its author with it", testName = "1d093e94-64d2-492f-b781-6e7a63243ae9", priority = 5)
     public void aRejectionNeedsAReasonAndReturnsTheEntryToItsAuthorWithIt() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Person author = People.in(project, "recordEntries", "chargeAnyAccount");
+        final @NotNull Person author = People.in(project, "recordEntries", "sendEntries", "chargeAnyAccount");
         final @NotNull String entry = Entries.draft(project, author.asked());
         given(author.asked()).post("/projects/" + project + "/entries/" + entry + "/submit").then().statusCode(200);
         reject(project, entry, "  ").then().statusCode(400).body("code", equalTo("reasonRequired"));

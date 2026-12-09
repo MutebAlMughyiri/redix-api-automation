@@ -345,7 +345,7 @@ public class ManageContractsTest {
         given(reader.asked()).get(contracts(project)).then().statusCode(200).body("size()", equalTo(1));
         given(reader.asked()).body(terms(project)).post(contracts(project)).then().statusCode(403);
         given(reader.asked()).body(Map.of("value", 1)).put(contracts(project) + "/" + contract).then().statusCode(403);
-        given(People.in(project, "manageSettings").asked()).body(terms(project)).post(contracts(project)).then().statusCode(200);
+        given(People.in(project, "addContracts").asked()).body(terms(project)).post(contracts(project)).then().statusCode(200);
     }
 
     @Test(description = "One projects contracts are never anothers", testName = "3228616f-241c-41ed-95a6-f02a11fbe2d9", priority = 25)

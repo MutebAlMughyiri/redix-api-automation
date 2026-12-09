@@ -167,8 +167,8 @@ public class ArchiveAndRetrieveAProjectTest {
         assertTrue(suppliers(project).contains(added), "a refused file changed the project");
     }
 
-    @Test(description = "Without ManageProjectFiles neither the archive nor the retrieve answers", testName = "9cacd05f-6366-43ab-95d0-388a2d1fd22c", priority = 9)
-    public void withoutManageProjectFilesNeitherTheArchiveNorTheRetrieveAnswers() {
+    @Test(description = "Without their permissions neither the archive nor the retrieve answers", testName = "9cacd05f-6366-43ab-95d0-388a2d1fd22c", priority = 9)
+    public void withoutTheirPermissionsNeitherTheArchiveNorTheRetrieveAnswers() {
         final @NotNull String project = Projects.approved();
         final @NotNull String archived = archive(Api.asAdmin(), project);
         final @NotNull Person reader = People.in(project);

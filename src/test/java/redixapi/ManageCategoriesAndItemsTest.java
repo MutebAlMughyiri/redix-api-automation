@@ -121,11 +121,11 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(columns.getList("showInReports"), List.of(true, true, true, true, true));
     }
 
-    @Test(description = "The tables of ras al mal show to whoever manages users and to anyone else those ticked for them", testName = "3ce63de0-c0fb-4f7c-b453-be5e08e5ae70", priority = 4)
-    public void theTablesOfRasAlMalShowToWhoeverManagesUsersAndToAnyoneElseThoseTickedForThem() {
+    @Test(description = "The tables of ras al mal show to whoever ticks tables and to anyone else those ticked for them", testName = "3ce63de0-c0fb-4f7c-b453-be5e08e5ae70", priority = 4)
+    public void theTablesOfRasAlMalShowToWhoeverTicksTablesAndToAnyoneElseThoseTickedForThem() {
         final @NotNull String project = Projects.approved();
         final @NotNull String capital = Structure.addCapital(project, "Partner One", "Partner Two");
-        final @NotNull Person manager = People.in(project, "manageUsers");
+        final @NotNull Person manager = People.in(project, "tickTables");
         final @NotNull Person reader = People.in(project);
         assertEquals(given(reader.asked()).get(tables(project, capital)).then().statusCode(200).extract().path("name"), List.of("Partner One", "Partner Two"));
         for (final @NotNull Person person : List.of(manager, reader)) {
@@ -290,7 +290,7 @@ public class ManageCategoriesAndItemsTest {
         assertFalse(offered.contains(Structure.itemId(project, Structure.EMPTY_ITEM)), "an item with no table is not offered");
         final @NotNull List<String> revenue = List.of(Structure.itemId(project, Structure.SALE));
         assertTrue(enteredItemIds(People.in(project, "recordEntries").asked(), project).stream().noneMatch(revenue::contains));
-        assertTrue(enteredItemIds(People.in(project, "recordEntries", "moveMoney").asked(), project).containsAll(revenue));
+        assertTrue(enteredItemIds(People.in(project, "recordEntries", "recordRevenue").asked(), project).containsAll(revenue));
     }
 
     @Test(description = "An items side changes while it has no entry and it is offered on its new side", testName = "bf528b3a-49f0-4818-a28b-c70d38c2aee0", priority = 19)
@@ -540,7 +540,7 @@ public class ManageCategoriesAndItemsTest {
         final @NotNull Person reader = People.in(project);
         given(reader.asked()).get("/projects/" + project + "/categories").then().statusCode(200).body("name", equalTo(Structure.LINES));
         given(reader.asked()).body(Map.of("name", "Custom works", "isRevenue", false)).post("/projects/" + project + "/categories").then().statusCode(403);
-        given(People.in(project, "manageStructure").asked()).body(Map.of("name", "Custom works", "isRevenue", false)).post("/projects/" + project + "/categories").then().statusCode(201);
+        given(People.in(project, "addCategories").asked()).body(Map.of("name", "Custom works", "isRevenue", false)).post("/projects/" + project + "/categories").then().statusCode(201);
         given(People.in(Projects.approved()).asked()).get("/projects/" + project + "/categories").then().statusCode(403);
     }
 
@@ -613,17 +613,17 @@ public class ManageCategoriesAndItemsTest {
         assertFalse(Structure.of(project).getList("name").contains("Lands"));
     }
 
-    @Test(description = "A contracts tick needs the permission to keep the settings", testName = "f9d54d8e-79fc-49a8-b56a-6387edc7b89e", priority = 49)
-    public void aContractsTickNeedsThePermissionToKeepTheSettings() {
+    @Test(description = "A contracts tick needs the contract permissions beside the table ones", testName = "f9d54d8e-79fc-49a8-b56a-6387edc7b89e", priority = 49)
+    public void aContractsTickNeedsTheContractPermissionsBesideTheTableOnes() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Person structure = People.in(project, "manageStructure");
+        final @NotNull Person structure = People.in(project, "addItems", "addTables", "editTables", "deleteTables");
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
         final @NotNull String table = Structure.addTable(project, item, "Villa 1");
         final @NotNull Map<String, Object> contract = contractTable(project);
         Structure.addItem(structure.asked(), project, "", "Plumbing", "expenses", List.of(contract)).then().statusCode(403);
         given(structure.asked()).body(contract).post(tables(project, item)).then().statusCode(403);
         given(structure.asked()).body(contract).put(tables(project, item) + "/" + table).then().statusCode(403);
-        given(People.in(project, "manageStructure", "manageSettings").asked()).body(contract).put(tables(project, item) + "/" + table).then().statusCode(200);
+        given(People.in(project, "editTables", "addContracts").asked()).body(contract).put(tables(project, item) + "/" + table).then().statusCode(200);
         given(structure.asked()).delete(tables(project, item) + "/" + table).then().statusCode(403);
         assertEquals(Structure.tablesOf(project, item).getList("collect { it.name + ' ' + it.kind }"), List.of(Structure.OTHER_ITEM + " table", "Contractor Co contract"));
     }

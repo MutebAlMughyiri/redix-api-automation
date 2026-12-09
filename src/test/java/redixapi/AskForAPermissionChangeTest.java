@@ -74,13 +74,13 @@ public class AskForAPermissionChangeTest {
     public void anApprovedRequestIsAppliedAsTickingIsAndThePersonIsTold() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project, "seeReports");
-        final @NotNull String request = ask(person.asked(), project, List.of("recordEntries", "moveMoney"), List.of("seeReports"), "I record the expenses")
+        final @NotNull String request = ask(person.asked(), project, List.of("recordEntries", "transferMoney"), List.of("seeReports"), "I record the expenses")
                 .then().statusCode(201).extract().path("id");
 
         given(Api.asAdmin()).post(requests(project) + "/" + request + "/approve").then().statusCode(200);
 
         final @NotNull List<String> held = permissionsOf(person, project);
-        assertTrue(held.containsAll(List.of("recordEntries", "moveMoney", "readProject")) && !held.contains("seeReports"), "held after approval: " + held);
+        assertTrue(held.containsAll(List.of("recordEntries", "transferMoney", "readProject")) && !held.contains("seeReports"), "held after approval: " + held);
         assertTrue(toldOf(person.asked(), project).contains("permissionRequestApproved"), "the person was not told it was approved");
         given(Api.asAdmin()).post(requests(project) + "/" + request + "/approve").then().statusCode(404);
     }
@@ -122,8 +122,8 @@ public class AskForAPermissionChangeTest {
         final @NotNull Map<String, Response> refused = Map.of(
                 "nothingAsked", ask(person.asked(), project, List.of(), List.of(), "Nothing"),
                 "alreadyHeld", ask(person.asked(), project, List.of("seeReports"), List.of(), "Again"),
-                "notHeld", ask(person.asked(), project, List.of(), List.of("moveMoney"), "Not mine"),
-                "reasonRequired", ask(person.asked(), project, List.of("moveMoney"), List.of(), "  "));
+                "notHeld", ask(person.asked(), project, List.of(), List.of("transferMoney"), "Not mine"),
+                "reasonRequired", ask(person.asked(), project, List.of("transferMoney"), List.of(), "  "));
 
         refused.forEach((code, answer) -> answer.then().statusCode(400).body("code", equalTo(code)));
         ask(person.asked(), project, List.of("approveProjects"), List.of(), "The admin's").then().statusCode(400).body("code", equalTo("invalidPermission"));
@@ -134,15 +134,15 @@ public class AskForAPermissionChangeTest {
     @Test(description = "The last manager keeps managing users whatever they ask", testName = "4d64ed9a-6031-4896-b554-f4ffbb352f83", priority = 6)
     public void theLastManagerKeepsManagingUsersWhateverTheyAsk() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String request = ask(Api.asAdmin(), project, List.of(), List.of("manageUsers"), "I step down").then().statusCode(201).extract().path("id");
+        final @NotNull String request = ask(Api.asAdmin(), project, List.of(), List.of("grantPermissions"), "I step down").then().statusCode(201).extract().path("id");
 
         given(Api.asAdmin()).post(requests(project) + "/" + request + "/approve").then().statusCode(409).body("code", equalTo("lastManager"));
 
         given(Api.asAdmin()).get("/projects/" + project + "/users").then().statusCode(200);
     }
 
-    @Test(description = "Only whoever manages the users sees the requests and decides them", testName = "8325f98a-5c70-4062-8d0b-487ea9319a15", priority = 7)
-    public void onlyWhoeverManagesTheUsersSeesTheRequestsAndDecidesThem() {
+    @Test(description = "Only whoever holds the requests' permissions sees the requests and decides them", testName = "8325f98a-5c70-4062-8d0b-487ea9319a15", priority = 7)
+    public void onlyWhoeverHoldsTheRequestsPermissionsSeesTheRequestsAndDecidesThem() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
         final @NotNull String request = asked(person.asked(), project, List.of("recordEntries"));
@@ -161,8 +161,8 @@ public class AskForAPermissionChangeTest {
         asked(person.asked(), project, List.of("recordEntries"));
         given(person.asked()).delete(requests(project) + "/mine").then().statusCode(200);
         given(Api.asAdmin()).post(requests(project) + "/" + asked(person.asked(), project, List.of("recordEntries")) + "/approve").then().statusCode(200);
-        given(Api.asAdmin()).body(Map.of("reason", "Not now")).post(requests(project) + "/" + asked(person.asked(), project, List.of("moveMoney")) + "/reject").then().statusCode(200);
+        given(Api.asAdmin()).body(Map.of("reason", "Not now")).post(requests(project) + "/" + asked(person.asked(), project, List.of("transferMoney")) + "/reject").then().statusCode(200);
 
-        assertTrue(permissionsOf(person, project).contains("recordEntries") && !permissionsOf(person, project).contains("moveMoney"), "what the person holds after the decisions");
+        assertTrue(permissionsOf(person, project).contains("recordEntries") && !permissionsOf(person, project).contains("transferMoney"), "what the person holds after the decisions");
     }
 }

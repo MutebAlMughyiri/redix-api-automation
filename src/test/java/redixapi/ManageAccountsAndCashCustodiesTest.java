@@ -321,14 +321,14 @@ public class ManageAccountsAndCashCustodiesTest {
         final @NotNull Person reader = People.in(project);
         given(reader.asked()).get(accounts(project)).then().statusCode(200).body("name", equalTo(List.of("Bank A")));
         given(reader.asked()).body(Map.of("type", "bank", "name", "Mine")).post(accounts(project)).then().statusCode(403);
-        given(People.in(project, "manageSettings").asked()).body(Map.of("type", "bank", "name", "Ours")).post(accounts(project)).then().statusCode(200);
+        given(People.in(project, "addAccounts").asked()).body(Map.of("type", "bank", "name", "Ours")).post(accounts(project)).then().statusCode(200);
         given(People.in(Projects.approved()).asked()).get(accounts(project)).then().statusCode(403);
     }
 
     @Test(description = "The members list names each active person once with nothing else", testName = "b503ea49-b087-43d3-b865-c519e7df54a9", priority = 26)
     public void theMembersListNamesEachActivePersonOnceWithNothingElse() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Person active = People.in(project, "recordEntries", "attachFiles");
+        final @NotNull Person active = People.in(project, "recordEntries", "attachInvoices");
         final @NotNull Person inactive = People.in(project);
         given(Api.asAdmin()).post("/projects/" + project + "/users/" + inactive.id() + "/disable").then().statusCode(200);
         final @NotNull JsonPath members = given(Api.asAdmin()).get("/projects/" + project + "/members").then().statusCode(200).extract().jsonPath();
@@ -420,7 +420,7 @@ public class ManageAccountsAndCashCustodiesTest {
         final @NotNull String project = banked();
         Entries.sold(project, 1000);
         final @NotNull String treasury = Accounts.named(project, TREASURY);
-        final @NotNull Person mover = People.in(project, "moveMoney");
+        final @NotNull Person mover = People.in(project, "transferMoney");
         Accounts.transfer(mover.asked(), project, Accounts.bank(project), treasury, 100, "").then().statusCode(200);
         assertEquals(Accounts.said(Api.asAdmin(), project, "?by=" + mover.id()), List.of("transfer " + BANK + " " + TREASURY + " 100"));
     }

@@ -26,9 +26,10 @@ import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 
 public class EditOrDeleteAnUnapprovedEntryTest {
-    /** Someone of the field: records, deletes their own entries, adds suppliers, attaches files and charges any account. */
+    /** Someone of the field: records, deletes their own entries, adds suppliers, attaches invoices and charges any account. */
     private static @NotNull Person field(final @NotNull String projectId) {
-        return People.in(projectId, "addSupplier", "recordEntries", "deleteEntries", "attachFiles", "seeReports", "chargeAnyAccount");
+        return People.in(projectId, "addSupplier", "recordEntries", "sendEntries", "describeEntries", "deleteEntries", "attachInvoices", "seeReports",
+                "chargeAnyAccount");
     }
 
     private static @NotNull Map<String, Object> purchase(final @NotNull String projectId, final int amount) {
@@ -175,7 +176,7 @@ public class EditOrDeleteAnUnapprovedEntryTest {
     @Test(description = "Deleting is a permission of its own", testName = "38cf25b6-6bec-4244-8950-ea6d403115fa", priority = 11)
     public void deletingIsAPermissionOfItsOwn() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Person field = People.in(project, "addSupplier", "recordEntries", "attachFiles", "seeReports", "chargeAnyAccount");
+        final @NotNull Person field = People.in(project, "addSupplier", "recordEntries", "attachInvoices", "seeReports", "chargeAnyAccount");
         given(field.asked()).delete(entry(project, recorded(field.asked(), project, 50, false))).then().statusCode(403);
     }
 
