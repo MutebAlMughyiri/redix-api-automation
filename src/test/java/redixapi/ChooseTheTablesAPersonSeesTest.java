@@ -10,6 +10,7 @@ import redix.model.users.NewPerson;
 import redix.support.Api;
 import redix.support.Contracts;
 import redix.support.Entries;
+import redix.support.Files;
 import redix.support.History;
 import redix.support.People;
 import redix.support.People.Person;
@@ -217,5 +218,41 @@ public class ChooseTheTablesAPersonSeesTest {
         sighted.tick(contract);
         assertTrue(sighted.listed().contains(payment), "ticked again, the person does not list the payment");
         given(sighted.person().asked()).get(report).then().statusCode(200);
+    }
+
+    @Test(description = "An unticked tables files are not found", testName = "db14a5c7-9192-4dfd-b77a-0135a36c4a73", priority = 9)
+    public void anUntickedTablesFilesAreNotFound() {
+        final @NotNull Sighted sighted = Sighted.made();
+        final @NotNull String seenInvoice = invoiceOn(sighted.project(), sighted.seenEntry());
+        final @NotNull String unseenInvoice = invoiceOn(sighted.project(), sighted.unseenEntry());
+        final @NotNull String document = uploaded(sighted.project(), Files.pdf(2048), "application/pdf");
+        final @NotNull String name = "Contract " + UUID.randomUUID().toString().substring(0, 8);
+        given(Api.asAdmin()).body(Map.of("name", name, "itemId", Structure.itemId(sighted.project(), Structure.EMPTY_ITEM), "value", 10000, "attachmentIds",
+                List.of(document))).post("/projects/" + sighted.project() + "/contracts").then().statusCode(200);
+        final @NotNull String contract = given(Api.asAdmin()).get("/projects/" + sighted.project() + "/contracts").then().statusCode(200).extract()
+                .path("find { it.name == '" + name + "' }.id");
+
+        sighted.untick(sighted.group());
+        sighted.untick(contract);
+
+        final @NotNull String files = "/projects/" + sighted.project() + "/attachments/";
+        given(sighted.person().asked()).get(files + unseenInvoice).then().statusCode(404);
+        given(sighted.person().asked()).get(files + document).then().statusCode(404);
+        given(sighted.person().asked()).get(files + seenInvoice).then().statusCode(200);
+        given(Api.asAdmin()).get(files + unseenInvoice).then().statusCode(200);
+        sighted.tick(contract);
+        given(sighted.person().asked()).get(files + document).then().statusCode(200);
+    }
+
+    /** A file the admin uploaded to the project; its id. */
+    private static @NotNull String uploaded(final @NotNull String project, final byte @NotNull [] file, final @NotNull String type) {
+        return Files.upload(Api.asAdmin(), "/projects/" + project + "/attachments", "file", file, type).then().statusCode(201).extract().path("id");
+    }
+
+    /** A picture the admin attached to entry as its invoice; its id. */
+    private static @NotNull String invoiceOn(final @NotNull String project, final @NotNull String entry) {
+        final @NotNull String invoice = uploaded(project, Files.png(2048), "image/png");
+        given(Api.asAdmin()).body(Map.of("attachmentId", invoice)).post("/projects/" + project + "/entries/" + entry + "/invoice").then().statusCode(200);
+        return invoice;
     }
 }
