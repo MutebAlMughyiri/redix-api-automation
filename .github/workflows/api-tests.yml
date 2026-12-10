@@ -1,4 +1,4 @@
-# Every API test against a fresh Go server built from redix-api's branch of the same name (main on main and nightly), as
+# Every API test against a fresh Go server built from redix-api's main, the only branch (a Dependabot branch here is tested against it), as
 # ci/run-against-api.sh starts it. On every push, nightly, and from Actions' Run workflow; redix-api's own CI runs the same script on its pushes. The
 # Extent report is kept as the run's artifact. Never qa (redix-api #117).
 name: API tests
@@ -19,7 +19,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: MutebAlMughyiri/redix-api
-          ref: ${{ github.ref_name }}
           path: redix-api
       - uses: actions/setup-go@v5
         with:
