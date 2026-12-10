@@ -88,15 +88,15 @@ public final class People {
         return signIn(Admin.email());
     }
 
-    /** Asks for the code of login on install, as anyone may. */
-    public static @NotNull Response askForCode(final @NotNull String login, final @NotNull String install) {
-        return given(Api.anonymous()).body(AskRequest.builder().login(login).install(install).build()).post("/auth/email-code");
+    /** Asks for the code of login, as anyone may. */
+    public static @NotNull Response askForCode(final @NotNull String login) {
+        return given(Api.anonymous()).body(AskRequest.builder().login(login).build()).post("/auth/email-code");
     }
 
     /** The code mailed to email once it is asked for, as its login. */
     public static @NotNull String codeFor(final @NotNull String email) {
         final @NotNull String last = Emails.last();
-        askForCode(email, INSTALL).then().statusCode(202);
+        askForCode(email).then().statusCode(202);
         return Emails.codeIn(Emails.next(email, last));
     }
 

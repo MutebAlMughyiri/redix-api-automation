@@ -48,9 +48,9 @@ public class SignInWithACodeSentToTheEmailTest {
         return People.in(Projects.approved());
     }
 
-    /** Asks for the code of login in language, on the run's install. */
+    /** Asks for the code of login in language. */
     private static @NotNull Response askForCode(final @NotNull String login, final @NotNull String language) {
-        return given(Api.anonymous()).header("Accept-Language", language).body(AskRequest.builder().login(login).install(People.INSTALL).build()).post("/auth/email-code");
+        return given(Api.anonymous()).header("Accept-Language", language).body(AskRequest.builder().login(login).build()).post("/auth/email-code");
     }
 
     /** The email that reached address once the code of login was asked for in language. */
