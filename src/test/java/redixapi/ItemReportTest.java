@@ -95,9 +95,6 @@ public class ItemReportTest {
         final @NotNull List<String> titles = seen.column(Structure.CAPITAL, "A");
         assertTrue(!titles.contains("سالم") && titles.contains("خالد"), titles.toString());
         assertEquals(seen.value(Structure.CAPITAL, "G4"), "100");
-        for (final @NotNull String route : List.of("/periodic-reports/1", "/periodic-reports/1/xlsx", "/periodic-reports/1/pdf")) {
-            given(narrowed.asked()).get("/projects/" + project + route).then().statusCode(403);
-        }
     }
 
     @Test(description = "A report says whether its category holds other items too", testName = "73f0abf8-956c-4106-8492-f4e064cc8a41", priority = 6)

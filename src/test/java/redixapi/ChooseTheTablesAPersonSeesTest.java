@@ -30,8 +30,8 @@ import static redix.support.Api.refusedAs;
 
 public class ChooseTheTablesAPersonSeesTest {
     /**
-     * A project whose purchases item has its first table and «الأعمدة», with an approved purchase in each, and a person who records, approves and
-     * sees reports there (redix-api #106).
+     * A project whose purchases item has its first table and «الأعمدة», with an approved purchase in each, and a person who records, approves,
+     * sees, issues and downloads the periodic reports and downloads the VAT statement there (redix-api #106).
      */
     private record Sighted(@NotNull String project, @NotNull String item, @NotNull String own, @NotNull String group, @NotNull String seenEntry,
                            @NotNull String unseenEntry, @NotNull Person person) {
@@ -40,7 +40,7 @@ public class ChooseTheTablesAPersonSeesTest {
             final @NotNull String item = Structure.itemId(project, Structure.ITEM);
             final @NotNull String own = Structure.firstTableId(project, item);
             final @NotNull String group = Structure.addTable(project, item, "الأعمدة");
-            final @NotNull Person person = People.in(project, "recordEntries", "describeEntries", "approveEntries", "seeApprovals", "seeReports", "seeItemReports", "seeContractReports", "chargeAnyAccount");
+            final @NotNull Person person = People.in(project, "recordEntries", "describeEntries", "approveEntries", "seeApprovals", "seeReports", "generateReports", "downloadReports", "seeItemReports", "seeContractReports", "downloadVatStatement", "chargeAnyAccount");
             return new Sighted(project, item, own, group, approvedIn(project, item, own), approvedIn(project, item, group), person);
         }
 
@@ -111,14 +111,27 @@ public class ChooseTheTablesAPersonSeesTest {
         assertEquals(itemTotal - report.getDouble("total"), amount, 0.001, "the item report's total");
     }
 
-    @Test(description = "The whole documents are for whoever sees every table", testName = "22682c6a-752c-4489-993e-e171efca968f", priority = 3)
-    public void theWholeDocumentsAreForWhoeverSeesEveryTable() {
+    @Test(description = "The VAT statement is for whoever sees every table", testName = "22682c6a-752c-4489-993e-e171efca968f", priority = 3)
+    public void theVatStatementIsForWhoeverSeesEveryTable() {
         final @NotNull Sighted sighted = Sighted.made();
+        final @NotNull String path = "/projects/" + sighted.project() + "/vat-statement/xlsx";
+        assertNotEquals(given(sighted.person().asked()).get(path).statusCode(), 403, "refused while every table is seen");
+
         sighted.untick(sighted.group());
 
-        for (final String path : List.of("/periodic-reports", "/periodic-reports/next", "/vat-statement/xlsx")) {
-            given(sighted.person().asked()).get("/projects/" + sighted.project() + path).then().statusCode(403);
-            assertNotEquals(given(Api.asAdmin()).get("/projects/" + sighted.project() + path).statusCode(), 403, path + " refused the manager");
+        given(sighted.person().asked()).get(path).then().statusCode(403);
+    }
+
+    @Test(description = "The periodic report is read, issued and downloaded by whoever holds each permission whatever tables they see",
+            testName = "a5ed83f1-7ccd-4e09-838f-2f3a6d35faea", priority = 3)
+    public void thePeriodicReportIsReadIssuedAndDownloadedByWhoeverHoldsEachPermissionWhateverTablesTheySee() {
+        final @NotNull Sighted sighted = Sighted.made();
+        sighted.untick(sighted.group());
+        final @NotNull String reports = "/projects/" + sighted.project() + "/periodic-reports";
+
+        assertEquals(given(sighted.person().asked()).post(reports).then().statusCode(200).extract().<Integer>path("number"), 1);
+        for (final String path : List.of("", "/next", "/1", "/1/pdf", "/1/xlsx")) {
+            given(sighted.person().asked()).get(reports + path).then().statusCode(200);
         }
     }
 
