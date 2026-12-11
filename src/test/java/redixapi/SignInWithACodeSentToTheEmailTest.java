@@ -199,9 +199,16 @@ public class SignInWithACodeSentToTheEmailTest {
         refusedAs(People.finish(person.email(), code), 400, "codeWrong");
     }
 
-    @Test(description = "A code works within15 minutes and not after", testName = "1e5be367-2ba0-4374-9c54-9199de729a75", priority = 14, enabled = false)
-    public void aCodeWorksWithin15MinutesAndNotAfter() {
-        throw new AssertionError("needs the server's clock moved 15 minutes; no test proves it since redix-api's Go tests were removed");
+    @Test(description = "A code works within 2 minutes and not after", testName = "1e5be367-2ba0-4374-9c54-9199de729a75", priority = 14)
+    public void aCodeWorksWithin2MinutesAndNotAfter() throws InterruptedException {
+        final @NotNull Person within = person();
+        final @NotNull Person after = person();
+        final @NotNull String inTime = People.codeFor(within.email());
+        final @NotNull String late = People.codeFor(after.email());
+        Thread.sleep(Duration.ofSeconds(105));
+        People.finish(within.email(), inTime).then().statusCode(200);
+        Thread.sleep(Duration.ofSeconds(20));
+        refusedAs(People.finish(after.email(), late), 400, "codeWrong");
     }
 
     @Test(description = "Five wrong codes end it so the right one is refused after them but not with a try left", testName = "ce1491b0-bc39-48fc-86a7-744dfb15cf4f", priority = 15)

@@ -38,7 +38,7 @@ public class ConfigurableValuesAndHowLongTheAppWaitsTest {
         final @NotNull Map<String, String> values = given(Api.anonymous()).get("/config").then().statusCode(200).extract().jsonPath().getMap("$");
         final @NotNull Map<String, String> limits = Map.ofEntries(Map.entry("entryDescriptionMaxLength", "2000"), Map.entry("nameMaxLength", "100"),
                 Map.entry("transferNotesMaxLength", "1000"), Map.entry("personNameMaxLength", "100"), Map.entry("mobileMaxLength", "20"), Map.entry("emailMaxLength", "254"),
-                Map.entry("roleNameMaxLength", "50"), Map.entry("permissionReasonMaxLength", "500"), Map.entry("codeDigits", "4"), Map.entry("codeLifetimeMinutes", "15"),
+                Map.entry("roleNameMaxLength", "50"), Map.entry("permissionReasonMaxLength", "500"), Map.entry("codeDigits", "4"), Map.entry("codeLifetimeMinutes", "2"),
                 Map.entry("projectDescriptionMaxLength", "2000"), Map.entry("projectReasonMaxLength", "500"), Map.entry("projectLocationMaxLength", "2000"), Map.entry("approvalReasonMaxLength", "500"),
                 Map.entry("contractNotesMaxLength", "1000"), Map.entry("vatNumberMaxLength", "20"), Map.entry("documentNameMaxLength", "200"),
                 Map.entry("documentGroupMaxLength", "100"), Map.entry("columnValueMaxLength", "1000"), Map.entry("historyPageSize", "50"));
