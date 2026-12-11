@@ -25,7 +25,7 @@ import static org.testng.Assert.assertTrue;
 
 public class SendChangesSinceTheLastSyncTest {
     private static final @NotNull List<String> LISTS = List.of("/categories/offered?itemType=expenses", "/entry-tables", "/columns",
-            "/suppliers", "/suppliers/search?text=", "/contracts", "/accounts", "/accounts/offered", "/payment-methods", "/payment-methods/offered", "/entries/mine");
+            "/suppliers", "/suppliers/search?text=", "/contracts", "/accounts", "/accounts/offered", "/payment-methods", "/payment-methods/offered");
 
     private static @NotNull JsonPath sync(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String since) {
         return given(as).queryParam("since", since).get("/projects/" + projectId + "/sync").then().statusCode(200).extract().jsonPath();
@@ -96,14 +96,13 @@ public class SendChangesSinceTheLastSyncTest {
         assertEquals(synced.getList("lists.'/projects/" + project + "/accounts/offered'.name"), List.of("Site cash"));
     }
 
-    @Test(description = "Each person keeps only the status of their own entries", testName = "2a86d2bd-fda7-4293-97c9-d31aa886f4f3", priority = 7)
-    public void eachPersonKeepsOnlyTheStatusOfTheirOwnEntries() {
+    @Test(description = "The sync carries no entries", testName = "2fdf469d-d3e3-4ecb-9dd9-632f99b638ef", priority = 7)
+    public void theSyncCarriesNoEntries() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Person field = People.in(project, "recordEntries", "chargeAnyAccount");
-        final @NotNull String theirs = Entries.draft(project, field.asked());
-        final @NotNull String mine = Entries.draft(project);
-        assertEquals(sync(field.asked(), project, "").getList("lists.'/projects/" + project + "/entries/mine'.id"), List.of(theirs));
-        assertEquals(sync(Api.asAdmin(), project, "").getList("lists.'/projects/" + project + "/entries/mine'.id"), List.of(mine));
+        Entries.draft(project);
+        final @NotNull Map<String, Object> lists = sync(Api.asAdmin(), project, "").getMap("lists");
+        assertFalse(lists.keySet().stream().anyMatch(address -> address.contains("/entries")), lists.keySet().toString());
+        given(Api.asAdmin()).get("/projects/" + project + "/entries/mine").then().statusCode(404);
     }
 
     @Test(description = "Someone outside the project gets nothing", testName = "3292df03-b222-4edb-8e58-c307cf6db6c7", priority = 8)

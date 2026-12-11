@@ -11,6 +11,7 @@ import redix.support.Accounts;
 import redix.support.Api;
 import redix.support.Entries;
 import redix.support.History;
+import redix.support.Paging;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
@@ -425,11 +426,15 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(Accounts.said(Api.asAdmin(), project, "?by=" + mover.id()), List.of("transfer " + BANK + " " + TREASURY + " 100"));
     }
 
-    @Test(description = "A page holds fifty lines and a search reads Arabic alike", testName = "75cd10d7-987a-4aea-a149-84899d509c3a", priority = 35)
-    public void aPageHoldsFiftyLinesAndASearchReadsArabicAlike() {
+    @Test(description = "A page holds pageSize lines and a search reads Arabic alike", testName = "75cd10d7-987a-4aea-a149-84899d509c3a", priority = 35)
+    public void aPageHoldsPageSizeLinesAndASearchReadsArabicAlike() {
         final @NotNull String project = banked();
         final @NotNull String bank = Accounts.bank(project);
-        for (int i = 0; i < 30; i++) {
+        final int size = Paging.configured().size();
+        final int toggles = size / 2 + 5;
+        // The bank's own line, and two for each time it is disabled and enabled again.
+        final int lines = 1 + 2 * toggles;
+        for (int i = 0; i < toggles; i++) {
             for (final @NotNull String action : List.of("disable", "enable")) {
                 given(Api.asAdmin()).post(accounts(project) + "/" + bank + "/" + action).then().statusCode(200);
             }
@@ -437,7 +442,7 @@ public class ManageAccountsAndCashCustodiesTest {
         for (final @NotNull String text : List.of("", "المؤسسه")) {
             final @NotNull List<Map<String, Object>> first = Accounts.history(Api.asAdmin(), project, "?text=" + text);
             final @NotNull List<Map<String, Object>> next = Accounts.history(Api.asAdmin(), project, "?text=" + text + "&before=" + first.getLast().get("id"));
-            assertEquals(List.of(first.size(), next.size()), List.of(50, 11), text);
+            assertEquals(List.of(first.size(), next.size()), List.of(size, lines - size), text);
         }
         Entries.sold(project, 1000);
         final @NotNull String cash = Accounts.named(project, TREASURY);

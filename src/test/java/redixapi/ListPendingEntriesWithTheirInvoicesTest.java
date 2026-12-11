@@ -10,12 +10,14 @@ import org.testng.annotations.Test;
 import redix.support.Api;
 import redix.support.Entries;
 import redix.support.Files;
+import redix.support.Paging;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Routes;
 import redix.support.Structure;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -43,6 +45,21 @@ public class ListPendingEntriesWithTheirInvoicesTest {
     /** The ids of the entries the list at query gives the admin, in its order. */
     private static @NotNull List<String> ids(final @NotNull String projectId, final @NotNull String query) {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/entries" + query).then().statusCode(200).extract().jsonPath().getList("id");
+    }
+
+    /** Every entry the admin sees in projectId, newest first, read a page of the most a read may ask at a time, each after the last row read (redix-api #212). */
+    private static @NotNull List<Map<String, Object>> every(final @NotNull String projectId) {
+        final int most = Paging.configured().most();
+        final @NotNull List<Map<String, Object>> rows = new ArrayList<>();
+        for (String before = ""; ; ) {
+            final @NotNull List<Map<String, Object>> page = given(Api.asAdmin()).get("/projects/" + projectId + "/entries?take=" + most + before).then().statusCode(200).extract()
+                    .jsonPath().getList("$");
+            rows.addAll(page);
+            if (page.size() < most) {
+                return rows;
+            }
+            before = "&before=" + page.getLast().get("id");
+        }
     }
 
     /** An entry of amount on the item named item, sent for approval by as; its id. */
@@ -186,14 +203,15 @@ public class ListPendingEntriesWithTheirInvoicesTest {
     public void theEntriesListReadInBatchesKeepsItsOrderAndItsTake() {
         final @NotNull String project = Projects.approved();
         Entries.many(project, 1200);
-        final @NotNull List<Map<String, Object>> rows = given(Api.asAdmin()).get("/projects/" + project + "/entries").then().statusCode(200).extract().jsonPath().getList("$");
+        final @NotNull List<Map<String, Object>> rows = every(project);
         final @NotNull List<String> every = rows.stream().map(row -> row.get("id").toString()).toList();
         assertEquals(new HashSet<>(every).size(), 1200);
         final @NotNull Comparator<Map<String, Object>> newestFirst = Comparator.<Map<String, Object>, String>comparing(row -> row.get("enteredAt").toString())
                 .thenComparing(row -> (Integer) row.get("number")).reversed();
         assertEquals(rows, rows.stream().sorted(newestFirst).toList());
-        for (final int take : List.of(1, 499, 500, 501, 1000, 5000)) {
-            assertEquals(ids(project, "?take=" + take), every.subList(0, Math.min(take, every.size())), "take " + take);
+        final int most = Paging.configured().most();
+        for (final int take : List.of(1, most - 1, most, most + 1, 5000)) {
+            assertEquals(ids(project, "?take=" + take), every.subList(0, Math.min(take, most)), "take " + take);
         }
     }
 
@@ -201,7 +219,7 @@ public class ListPendingEntriesWithTheirInvoicesTest {
     public void aPageBeginsAfterTheEntryItsBeforeNames() {
         final @NotNull String project = Projects.approved();
         Entries.many(project, 1200);
-        final @NotNull List<String> every = ids(project, "");
+        final @NotNull List<String> every = every(project).stream().map(row -> row.get("id").toString()).toList();
         for (final int at : List.of(0, 499, 500, 1100, every.size() - 1)) {
             assertEquals(ids(project, "?take=100&before=" + every.get(at)), every.subList(at + 1, Math.min(at + 101, every.size())), "after " + at);
         }
@@ -215,7 +233,7 @@ public class ListPendingEntriesWithTheirInvoicesTest {
         final @NotNull String project = Projects.approved();
         Entries.many(project, 1000);
         final long listing = System.nanoTime();
-        assertEquals(ids(project, "?take=1000").size(), 1000);
+        assertEquals(every(project).size(), 1000);
         assertTrue(System.nanoTime() - listing < 2_000_000_000L, "the list took longer than 2 seconds");
         final long issuing = System.nanoTime();
         given(Api.asAdmin()).post("/projects/" + project + "/periodic-reports").then().statusCode(200);

@@ -86,7 +86,7 @@ public class RemoveAnApprovedEntryTest {
         final @NotNull String kept = Entries.approved(project, Map.of("amount", 100));
         final @NotNull String id = Entries.approved(project, Map.of("amount", 200));
         remove(remover.asked(), project, id).then().statusCode(200);
-        for (final @NotNull String list : List.of("/entries", "/entries/mine")) {
+        for (final @NotNull String list : List.of("/entries", "/entries?mine=true")) {
             assertFalse(listed(project, list).contains(id), list);
             assertTrue(listed(project, list).contains(kept), list);
         }

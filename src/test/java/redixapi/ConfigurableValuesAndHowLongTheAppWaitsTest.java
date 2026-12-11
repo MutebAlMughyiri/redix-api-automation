@@ -41,10 +41,11 @@ public class ConfigurableValuesAndHowLongTheAppWaitsTest {
                 Map.entry("roleNameMaxLength", "50"), Map.entry("permissionReasonMaxLength", "500"), Map.entry("codeDigits", "4"), Map.entry("codeLifetimeMinutes", "2"),
                 Map.entry("projectDescriptionMaxLength", "2000"), Map.entry("projectReasonMaxLength", "500"), Map.entry("projectLocationMaxLength", "2000"), Map.entry("approvalReasonMaxLength", "500"),
                 Map.entry("contractNotesMaxLength", "1000"), Map.entry("vatNumberMaxLength", "20"), Map.entry("documentNameMaxLength", "200"),
-                Map.entry("documentGroupMaxLength", "100"), Map.entry("columnValueMaxLength", "1000"), Map.entry("historyPageSize", "50"));
+                Map.entry("documentGroupMaxLength", "100"), Map.entry("columnValueMaxLength", "1000"));
         limits.forEach((key, limit) -> assertEquals(values.get(key), limit, key));
         final @NotNull Set<String> keys = new HashSet<>(limits.keySet());
-        keys.addAll(List.of("fileLimitBytes", "fileTimeoutSeconds", "googleSignIn", "pictureLimitBytes", "requestSizeMegabytes", "requestTimeoutSeconds", "vatRatePercent"));
+        keys.addAll(List.of("fileLimitBytes", "fileTimeoutSeconds", "googleSignIn", "pageMost", "pageSize", "pictureLimitBytes", "requestSizeMegabytes", "requestTimeoutSeconds",
+                "vatRatePercent"));
         assertEquals(values.keySet(), keys);
     }
 }
