@@ -90,6 +90,10 @@
        "name": "بلاط",
        "columns": [
         {
+         "name": "نوع الحركة",
+         "isRequired": true
+        },
+        {
          "name": "المورد"
         },
         {
@@ -135,6 +139,10 @@
        "name": "مواد الاختبار",
        "columns": [
         {
+         "name": "نوع الحركة",
+         "isRequired": true
+        },
+        {
          "name": "المورد"
         },
         {
@@ -173,6 +181,10 @@
        "kind": "contract",
        "columns": [
         {
+         "name": "نوع الحركة",
+         "isRequired": true
+        },
+        {
          "name": "الاتفاق"
         },
         {
@@ -210,6 +222,10 @@
       {
        "name": "بند الاختبار",
        "columns": [
+        {
+         "name": "نوع الحركة",
+         "isRequired": true
+        },
         {
          "name": "المورد"
         },
@@ -259,6 +275,10 @@
        "name": "شريك الاختبار",
        "columns": [
         {
+         "name": "نوع الحركة",
+         "isRequired": true
+        },
+        {
          "name": "المرفق"
         }
        ],
@@ -294,6 +314,10 @@
       {
        "name": "استرجاع الضرائب",
        "columns": [
+        {
+         "name": "نوع الحركة",
+         "isRequired": true
+        },
         {
          "name": "المرفق"
         }

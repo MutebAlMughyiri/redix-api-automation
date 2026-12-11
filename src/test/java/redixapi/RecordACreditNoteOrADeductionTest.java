@@ -19,6 +19,7 @@ import java.util.UUID;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 import static redix.support.Api.refusedAs;
 
@@ -60,17 +61,22 @@ public class RecordACreditNoteOrADeductionTest {
         assertEquals(itemTotal(project), 800.0);
     }
 
-    @Test(description = "The movement type is a column every table ticks with no list of its own", testName = "88b1ac1b-2ec2-4518-ab01-c7b8208a1f3e", priority = 2)
-    public void theMovementTypeIsAColumnEveryTableTicksWithNoListOfItsOwn() {
+    @Test(description = "The movement type is a column a table ticks or not with no list of its own", testName = "88b1ac1b-2ec2-4518-ab01-c7b8208a1f3e", priority = 2)
+    public void theMovementTypeIsAColumnATableTicksOrNotWithNoListOfItsOwn() {
         final @NotNull String project = Projects.approved();
         final @NotNull JsonPath columns = Structure.columns(project);
         final @NotNull String movement = "find { it.name == '" + Structure.MOVEMENT_TYPE + "' }";
         assertEquals(columns.getString(movement + ".holds"), "movement");
-        assertTrue(columns.getBoolean(movement + ".isRequired") && columns.getBoolean(movement + ".showInReports"));
+        assertFalse(columns.getBoolean(movement + ".isRequired"));
+        assertTrue(columns.getBoolean(movement + ".showInReports"));
         assertEquals(columns.getList(movement + ".choices"), List.of());
         for (final @NotNull String item : List.of(Structure.ITEM, Structure.SALE, Structure.TAX_REFUND)) {
             assertTrue(Structure.tablesOf(project, Structure.itemId(project, item)).getList("[0].columns.columnId").contains(columns.getString(movement + ".id")), item);
         }
+        final @NotNull String item = Structure.itemId(project, Structure.ITEM);
+        final @NotNull String table = given(Api.asAdmin()).body(Map.of("name", "Without a movement type", "columns", List.of())).post("/projects/" + project + "/items/" + item + "/tables")
+                .then().statusCode(201).extract().path("id");
+        assertFalse(Structure.tablesOf(project, item).getList("find { it.id == '" + table + "' }.columns.columnId").contains(columns.getString(movement + ".id")));
     }
 
     @Test(description = "The movement type decides the totals direction", testName = "d50c1bf5-06b2-4288-9ca3-3692675543af", priority = 3)
@@ -126,14 +132,12 @@ public class RecordACreditNoteOrADeductionTest {
         refusedAs(record(project, typed(project, -250, true)), 400, "invalidAmount");
     }
 
-    @Test(description = "A deduction of136 reduces the item total and says why in its notes", testName = "1de2e5a0-fefa-48d4-8ffa-9891030647eb", priority = 10)
-    public void aDeductionOf136ReducesTheItemTotalAndSaysWhyInItsNotes() {
+    @Test(description = "A deduction of136 reduces the item total", testName = "1de2e5a0-fefa-48d4-8ffa-9891030647eb", priority = 10)
+    public void aDeductionOf136ReducesTheItemTotal() {
         final @NotNull String project = Projects.approved();
         approved(project, typed(project, 1000, false));
         final @NotNull Map<String, Object> deduction = typed(project, 136, true);
-        deduction.put("description", "");
-        refusedAs(record(project, deduction), 400, "deductionNeedsDescription");
-        deduction.putAll(Map.of("id", UUID.randomUUID().toString(), "description", "Late delivery penalty"));
+        deduction.put("description", "Late delivery penalty");
         approved(project, deduction);
         assertEquals(itemTotal(project), 864.0);
     }

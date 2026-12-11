@@ -41,7 +41,7 @@ public final class Projects {
         return id;
     }
 
-    /** A project the admin made and approved, holding what a new project does: the five fixed columns and no item (redix-api #193 R34, #196 R7). */
+    /** A project the admin made and approved, holding what a new project does: the four fixed columns, the movement type and no item (redix-api #193 R34, #196 R7). */
     public static @NotNull String started() {
         return startedFrom(today());
     }

@@ -78,7 +78,7 @@ public final class Entries {
                 + Accounts.BANK + "\", \"طريقة الدفع\": \"" + Projects.PAYMENT_METHODS.get(0) + "\", \"المبلغ\": 100}";
         final @NotNull String file = "{\"format\": \"redix.project\", \"version\": 5, \"accounts\": [{\"name\": \"" + Accounts.BANK + "\", \"type\": \"bank\"}], \"categories\": [{\"name\": \"العظم\", "
                 + "\"isRevenue\": false, \"items\": [{\"name\": \"" + Structure.ITEM + "\", \"side\": \"expenses\", \"tables\": [{\"name\": \"" + Structure.ITEM + "\", "
-                + "\"columns\": [{\"name\": \"نوع القيد\"}, {\"name\": \"طريقة الدفع\"}], \"rows\": [" + String.join(", ", Collections.nCopies(count, row)) + "]}]}]}]}";
+                + "\"columns\": [{\"name\": \"نوع الحركة\"}, {\"name\": \"نوع القيد\"}, {\"name\": \"طريقة الدفع\"}], \"rows\": [" + String.join(", ", Collections.nCopies(count, row)) + "]}]}]}]}";
         Files.upload(Api.asAdmin(), "/projects/" + projectId + "/project-file", "project.json", file.getBytes(StandardCharsets.UTF_8), "application/json").then().statusCode(200);
     }
 

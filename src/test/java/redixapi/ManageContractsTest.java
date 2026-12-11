@@ -71,8 +71,17 @@ public class ManageContractsTest {
         return listed(projectId).setRootPath("find { it.id == '" + contractId + "' }");
     }
 
+    /** Records a payment of amount into contractId, a contract added on Contracts, whose table ticks the fixed columns alone, the movement type not
+     *  among them (redix-api #196 G10, #211 D7); its id. */
+    private static @NotNull String payment(final @NotNull String projectId, final @NotNull String contractId, final int amount, final boolean outside) {
+        final @NotNull Map<String, Object> body = Entries.paymentOf(projectId, Structure.itemId(projectId, Structure.EMPTY_ITEM), contractId, amount);
+        body.remove("movement");
+        body.put("isOutsideContract", outside);
+        return Entries.record(Api.asAdmin(), projectId, body).then().statusCode(201).extract().path("id");
+    }
+
     private static void paid(final @NotNull String projectId, final @NotNull String contractId, final int amount, final boolean outside) {
-        final @NotNull String entry = Entries.payment(projectId, Structure.itemId(projectId, Structure.EMPTY_ITEM), contractId, amount, outside);
+        final @NotNull String entry = payment(projectId, contractId, amount, outside);
         Entries.submit(projectId, entry);
         Entries.approve(projectId, entry);
     }
@@ -375,7 +384,7 @@ public class ManageContractsTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = added(project, terms(project));
         paid(project, contract, 3000, false);
-        Entries.submit(project, Entries.payment(project, Structure.itemId(project, Structure.EMPTY_ITEM), contract, 1500, false));
+        Entries.submit(project, payment(project, contract, 1500, false));
         final @NotNull JsonPath counted = one(project, contract);
         assertEquals(counted.getDouble("pending"), 1500.0);
         assertEquals(counted.getDouble("remainingAfterApproval"), 5500.0);

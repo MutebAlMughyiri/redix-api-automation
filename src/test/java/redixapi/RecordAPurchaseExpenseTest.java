@@ -108,18 +108,6 @@ public class RecordAPurchaseExpenseTest {
         assertEquals(Entries.read(project, id).getList("attachments"), List.of());
     }
 
-    @Test(description = "A deduction says why in its notes", testName = "fa7dee0d-04d4-46cd-a469-1c0886694371", priority = 4)
-    public void aDeductionSaysWhyInItsNotes() {
-        final @NotNull String project = Projects.approved();
-        final @NotNull Map<String, Object> body = purchase(project);
-        body.putAll(Map.of("amount", 50, "movement", "minus", "description", ""));
-        refusedAs(record(project, body), 400, "deductionNeedsDescription");
-        body.put("description", "   ");
-        refusedAs(record(project, body), 400, "deductionNeedsDescription");
-        body.putAll(Map.of("id", UUID.randomUUID().toString(), "description", "Discount on the cement"));
-        record(project, body).then().statusCode(201).body("amount", equalTo(-50f));
-    }
-
     @Test(description = "A contracts table is refused a column of its items purchases", testName = "ef836b23-a9df-45fd-b88c-83661ccfb3cc", priority = 5)
     public void aContractsTableIsRefusedAColumnOfItsItemsPurchases() {
         final @NotNull String project = Projects.approved();
@@ -507,18 +495,16 @@ public class RecordAPurchaseExpenseTest {
         refusedAs(record(project, body), 400, "invalidAmount");
     }
 
-    @Test(description = "An entry with no movement type is refused", testName = "4b217354-9e38-59f6-992b-f814ecebe7e7", priority = 43)
-    public void anEntryWithNoMovementTypeIsRefused() {
+    @Test(description = "A movement type that names neither added nor taken out is refused", testName = "4b217354-9e38-59f6-992b-f814ecebe7e7", priority = 43)
+    public void aMovementTypeThatNamesNeitherAddedNorTakenOutIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
         for (final @NotNull Object movement : List.of("sideways", "", 3, "notChosen")) {
             body.put("movement", movement);
-            refusedAs(record(project, body), 400, "movementNeeded");
+            record(project, body).then().statusCode(400);
         }
-        body.put("movement", null);
-        refusedAs(record(project, body), 400, "movementNeeded");
-        body.remove("movement");
-        refusedAs(record(project, body), 400, "movementNeeded");
+        body.put("movement", "minus");
+        record(project, body).then().statusCode(201).body("amount", equalTo(-200f));
     }
 
     @Test(description = "An expense keeps the id the phone made and its description with the spaces cut off", testName = "02e49682-1483-4996-9a68-3ce88b218d16", priority = 44)

@@ -26,14 +26,14 @@ public final class Structure {
     /** Two expense items of projectfiles/tables.json with one table each, one with none, its revenue item of sales, and the item addCapital adds. */
     public static final @NotNull String ITEM = "الحديد", OTHER_ITEM = "الحفر", EMPTY_ITEM = "دفعات العظم", SALE = "البيع", CAPITAL = "رأس المال", TAX_REFUND = "استرجاع الضرائب";
 
-    /** The columns of projectfiles/tables.json a table of each kind ticks, beside the five fixed ones every table has (redix-api #196 R3, R7). */
-    public static final @NotNull List<String> PURCHASE_COLUMNS = List.of("المورد", "سعر الحبة", "العدد", "نوع القيد", "طريقة الدفع", "المرفق"),
-            CONTRACT_COLUMNS = List.of("الاتفاق", "طريقة الدفع", "المرفق"), REVENUE_COLUMNS = List.of("المرفق");
+    /** The columns of projectfiles/tables.json a table of each kind ticks, beside the four fixed ones every table has (redix-api #196 R3, R7, #211 D7). */
+    public static final @NotNull List<String> PURCHASE_COLUMNS = List.of("نوع الحركة", "المورد", "سعر الحبة", "العدد", "نوع القيد", "طريقة الدفع", "المرفق"),
+            CONTRACT_COLUMNS = List.of("نوع الحركة", "الاتفاق", "طريقة الدفع", "المرفق"), REVENUE_COLUMNS = List.of("نوع الحركة", "المرفق");
 
-    /** The five fixed columns an approved project starts with, in their order, which every table ticks (redix-api #196 R7, D7). */
-    public static final @NotNull List<String> FIXED_COLUMNS = List.of("التاريخ", "الوصف", "نوع الحركة", "الحساب", "المبلغ");
+    /** The four fixed columns an approved project starts with, in their order, which every table ticks (redix-api #196 R7, D7, #211 D7). */
+    public static final @NotNull List<String> FIXED_COLUMNS = List.of("التاريخ", "الوصف", "الحساب", "المبلغ");
 
-    /** The list column of projectfiles/tables.json, which purchases tick, and the fixed column of the movement type (redix-api #193 R47). */
+    /** The list column of projectfiles/tables.json, which purchases tick, and the movement type, which a project starts with and its tables tick (redix-api #211 D7). */
     public static final @NotNull String ENTRY_TYPE = "نوع القيد", MOVEMENT_TYPE = "نوع الحركة";
 
     private Structure() {
@@ -66,7 +66,7 @@ public final class Structure {
         return names.stream().map(name -> Map.<String, Object>of("columnId", columns.getString("find { it.name == '" + name + "' }.id"), "isRequired", false)).toList();
     }
 
-    /** The ids of the columns a table ticking the columns named names holds, in the project's order: the five fixed ones and those named (redix-api #196 R3, R7). */
+    /** The ids of the columns a table ticking the columns named names holds, in the project's order: the four fixed ones and those named (redix-api #196 R3, R7). */
     public static @NotNull List<String> tickedIds(final @NotNull String projectId, final @NotNull List<String> names) {
         return columns(projectId).<Map<String, Object>>getList("$").stream().filter(column -> FIXED_COLUMNS.contains(column.get("name")) || names.contains(column.get("name")))
                 .map(column -> (String) column.get("id")).toList();

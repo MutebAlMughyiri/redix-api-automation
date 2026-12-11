@@ -106,14 +106,15 @@ public class ManageCategoriesAndItemsTest {
         changeSide(project, capital, "expenses").then().statusCode(200);
     }
 
-    @Test(description = "A new project holds no item and the five fixed columns alone", testName = "34c2ece3-c74b-4478-8c57-29ccb2ea52de", priority = 3)
-    public void aNewProjectHoldsNoItemAndTheFiveFixedColumnsAlone() {
+    @Test(description = "A new project holds no item and the four fixed columns and the movement type alone", testName = "34c2ece3-c74b-4478-8c57-29ccb2ea52de", priority = 3)
+    public void aNewProjectHoldsNoItemAndTheFourFixedColumnsAndTheMovementTypeAlone() {
         final @NotNull String project = Projects.started();
         assertEquals(Structure.of(project).getList("$"), List.of());
         assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/payment-methods").then().statusCode(200).extract().jsonPath().getList("$"), List.of());
         final @NotNull JsonPath columns = Structure.columns(project);
-        assertEquals(columns.getList("name"), Structure.FIXED_COLUMNS);
+        assertEquals(columns.getList("name"), List.of("التاريخ", "الوصف", Structure.MOVEMENT_TYPE, "الحساب", "المبلغ"));
         assertEquals(columns.getList("holds"), List.of("entryDate", "description", "movement", "account", "entryAmount"));
+        assertEquals(columns.getList("action"), List.of("none", "none", "negate", "none", "none"));
         assertEquals(columns.getList("showInReports"), List.of(true, true, true, true, true));
     }
 

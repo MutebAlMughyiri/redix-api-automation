@@ -111,7 +111,7 @@ public class ExportThePeriodicReportToExcelTest {
         Entries.approved(project, Map.of("amount", 320));
         final @NotNull Workbook book = book(project);
         final @NotNull List<String> titles = book.column("القوائم", "A");
-        final @NotNull List<List<Object>> lists = List.of(List.of(Structure.CAPITAL, "D3", Structure.MOVEMENT_TYPE, false, List.of("إضافة مبلغ", "سحب مبلغ")),
+        final @NotNull List<List<Object>> lists = List.of(List.of(Structure.CAPITAL, "D3", Structure.MOVEMENT_TYPE, true, List.of("إضافة مبلغ", "سحب مبلغ")),
                 List.of(Structure.ITEM, "F3", "المورد", true, List.of()), List.of(Structure.ITEM, "E3", "الحساب", false, List.of()),
                 List.of(Structure.ITEM, "J3", "طريقة الدفع", true, List.of()));
         for (final @NotNull List<Object> list : lists) {

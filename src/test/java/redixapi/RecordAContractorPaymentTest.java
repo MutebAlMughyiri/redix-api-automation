@@ -177,14 +177,6 @@ public class RecordAContractorPaymentTest {
         assertEquals(itemTotal(project, item(project)), 864.0);
     }
 
-    @Test(description = "A deduction says why in its notes", testName = "ff16bd59-1f5c-4423-ad22-6c99d3fd525d", priority = 10)
-    public void aDeductionSaysWhyInItsNotes() {
-        final @NotNull String project = Projects.approved();
-        final @NotNull Map<String, Object> deduction = Entries.paymentOf(project, item(project), contract(project, item(project), 10000), 136);
-        deduction.putAll(Map.of("movement", "minus", "description", ""));
-        refusedAs(record(project, deduction), 400, "deductionNeedsDescription");
-    }
-
     @Test(description = "A payment is sent with no receipt", testName = "dc6608eb-c31e-4699-bfcf-b7e4f31c52db", priority = 11)
     public void aPaymentIsSentWithNoReceipt() {
         final @NotNull String project = Projects.approved();

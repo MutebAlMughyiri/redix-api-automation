@@ -323,7 +323,7 @@ public class LoadAProjectFileTest {
         final @NotNull List<String> before = Structure.columns(project).getList("name");
         final @NotNull String file = "{\"format\": \"redix.project\", \"version\": 5, \"columns\": [{\"name\": \"التكلفة\", \"holds\": \"entryAmount\", \"showInReports\": true}], "
                 + "\"categories\": [{\"name\": \"\", \"isRevenue\": false, \"items\": [{\"name\": \"الحراسة\", \"side\": \"expenses\", \"tables\": [{\"name\": \"الحراسة\", "
-                + "\"columns\": [{\"name\": \"التكلفة\"}], \"rows\": [{\"التاريخ\": \"2026-11-02\", \"الوصف\": \"حراسة ليلية\", \"نوع الحركة\": \"إضافة مبلغ\", \"الحساب\": \"" + BANK + "\", \"التكلفة\": 75}]}]}]}]}";
+                + "\"columns\": [{\"name\": \"التكلفة\"}], \"rows\": [{\"التاريخ\": \"2026-11-02\", \"الوصف\": \"حراسة ليلية\", \"الحساب\": \"" + BANK + "\", \"التكلفة\": 75}]}]}]}]}";
         assertEquals(loaded(project, file).getInt("entries"), 1);
         assertEquals(Structure.columns(project).getList("name"), before);
         assertEquals(entries(project).getFloat("find { it.description == 'حراسة ليلية' }.amount"), 75f);
