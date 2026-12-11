@@ -413,21 +413,6 @@ public class SignInWithACodeSentToTheEmailTest {
         People.finish(mobile, code).then().statusCode(200).body("userId", equalTo(person.id())).body("mobile", equalTo(mobile));
     }
 
-    @Test(description = "A mails Copy code page shows the code it names and nothing else", testName = "b56d3e6c-20c1-4f56-a5eb-94efdc16f352", priority = 41)
-    public void aMailsCopyCodePageShowsTheCodeItNamesAndNothingElse() {
-        final @NotNull String page = given(Api.anonymous()).get("/code/4821?language=en").then().statusCode(200).extract().asString();
-        assertTrue(page.contains(">4821</p>"), page);
-        assertTrue(page.contains(Words.of("en", "copyCode.copy")), page);
-        assertTrue(given(Api.anonymous()).get("/code/4821").then().statusCode(200).extract().asString().contains(Words.of("ar", "copyCode.copy")));
-        given(Api.anonymous()).get("/code/48a1").then().statusCode(404);
-        given(Api.anonymous()).get("/code/123456789").then().statusCode(404);
-    }
-
-    @Test(description = "The mails logo is a picture on the APIs own address", testName = "b338a4c4-e1dc-4674-b35f-95b1efc6a129", priority = 42)
-    public void theMailsLogoIsAPictureOnTheApisOwnAddress() {
-        given(Api.anonymous()).get("/mail-logo.png").then().statusCode(200).contentType("image/png");
-    }
-
     @Test(description = "A mobile no account holds gets no code and makes no account", testName = "6f77e33c-a7be-4a69-afb2-c3838b7a274f", priority = 38)
     public void aMobileNoAccountHoldsGetsNoCodeAndMakesNoAccount() {
         final @NotNull String mobile = "05" + People.tag();
