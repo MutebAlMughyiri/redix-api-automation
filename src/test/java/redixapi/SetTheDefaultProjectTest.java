@@ -13,7 +13,6 @@ import redix.support.History;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
-import redix.support.Words;
 
 import java.util.Map;
 
@@ -222,11 +221,9 @@ public class SetTheDefaultProjectTest {
     @Test(description = "The confirmation is in the language the phone asked in", testName = "df70aa4e-0cbf-420b-9137-3aa6a34da08e", priority = 18)
     public void theConfirmationIsInTheLanguageThePhoneAskedIn() {
         final @NotNull Person english = People.in(Projects.approved());
-        assertEquals(Emails.subjectOf(confirmationTo(english, "new." + english.email(), "en")), Words.of("en", "email.confirmSubject"));
+        assertEquals(Emails.templateOf(confirmationTo(english, "new." + english.email(), "en")), "confirm-en");
         final @NotNull Person arabic = People.in(Projects.approved());
-        final @NotNull String email = confirmationTo(arabic, "new." + arabic.email(), "ar");
-        assertEquals(Emails.subjectOf(email), Words.of("ar", "email.confirmSubject"));
-        assertTrue(!Words.of("ar", "email.confirmSubject").equals(Words.of("en", "email.confirmSubject")));
+        assertEquals(Emails.templateOf(confirmationTo(arabic, "new." + arabic.email(), "ar")), "confirm-ar");
     }
 
     @Test(description = "A confirmed address is in the history by the person with the old and the new", testName = "df8eaa6b-82a4-4356-82c5-49f4d34dc24e", priority = 19)

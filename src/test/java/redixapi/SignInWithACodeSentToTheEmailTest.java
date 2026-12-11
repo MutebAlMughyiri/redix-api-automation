@@ -261,23 +261,22 @@ public class SignInWithACodeSentToTheEmailTest {
     @Test(description = "The email is in the language the phone asked in and arabic for any other", testName = "0b5c8555-1bd3-4561-9c89-a62661058d1d", priority = 21)
     public void theEmailIsInTheLanguageThePhoneAskedInAndArabicForAnyOther() {
         final @NotNull Person person = person();
-        assertEquals(Emails.subjectOf(emailAfterAsking(person.email(), person.email(), "en")), Words.of("en", "email.signInSubject"));
-        assertEquals(Emails.subjectOf(emailAfterAsking(person.email(), person.email(), "fr")), Words.of("ar", "email.signInSubject"));
+        assertEquals(Emails.templateOf(emailAfterAsking(person.email(), person.email(), "en")), "sign-in-en");
+        assertEquals(Emails.templateOf(emailAfterAsking(person.email(), person.email(), "fr")), "sign-in-ar");
     }
 
-    @Test(description = "An emails subject and body are the translations words in the language asked with its code", testName = "2c8d84b3-3acf-488e-b33e-b620d57252d0", priority = 22)
-    public void anEmailsSubjectAndBodyAreTheTranslationsWordsInTheLanguageAskedWithItsCode() {
+    @Test(description = "An email names its Resend template and carries the code alone", testName = "2c8d84b3-3acf-488e-b33e-b620d57252d0", priority = 22)
+    public void anEmailNamesItsResendTemplateAndCarriesTheCodeAlone() {
         final @NotNull Person person = person();
         final @NotNull String email = emailAfterAsking(person.email(), person.email(), "ar");
-        assertEquals(Emails.subjectOf(email), Words.of("ar", "email.signInSubject"));
-        assertTrue(email.contains(Words.of("ar", "email.signInBody").split("\\{")[0].lines().findFirst().orElseThrow()), email);
+        assertEquals(email, "To: " + person.email() + "\nTemplate: sign-in-ar\n\n" + Emails.codeIn(email) + "\n");
     }
 
     @Test(description = "Development keeps each email as a file in its folder and sends nothing", testName = "1916d3c7-fb37-4b1c-8c0a-f48554d7039e", priority = 23)
     public void developmentKeepsEachEmailAsAFileInItsFolderAndSendsNothing() {
         final @NotNull Person person = person();
         final @NotNull String email = emailAfterAsking(person.email(), person.email(), "en");
-        assertTrue(email.startsWith("To: " + person.email() + "\nSubject: "), email);
+        assertTrue(email.startsWith("To: " + person.email() + "\nTemplate: "), email);
     }
 
     @Test(description = "The code opens the account whatever the case of the emails letters", testName = "56e4976b-f2e2-4ccf-9e87-6f3b5dc3aaba", priority = 24)
@@ -412,6 +411,21 @@ public class SignInWithACodeSentToTheEmailTest {
         given(person.asked()).body(Map.of("displayName", "Person", "mobile", mobile)).put("/me").then().statusCode(204);
         final @NotNull String code = Emails.codeIn(emailAfterAsking(person.email(), mobile, "en"));
         People.finish(mobile, code).then().statusCode(200).body("userId", equalTo(person.id())).body("mobile", equalTo(mobile));
+    }
+
+    @Test(description = "A mails Copy code page shows the code it names and nothing else", testName = "b56d3e6c-20c1-4f56-a5eb-94efdc16f352", priority = 41)
+    public void aMailsCopyCodePageShowsTheCodeItNamesAndNothingElse() {
+        final @NotNull String page = given(Api.anonymous()).get("/code/4821?language=en").then().statusCode(200).extract().asString();
+        assertTrue(page.contains(">4821</p>"), page);
+        assertTrue(page.contains(Words.of("en", "copyCode.copy")), page);
+        assertTrue(given(Api.anonymous()).get("/code/4821").then().statusCode(200).extract().asString().contains(Words.of("ar", "copyCode.copy")));
+        given(Api.anonymous()).get("/code/48a1").then().statusCode(404);
+        given(Api.anonymous()).get("/code/123456789").then().statusCode(404);
+    }
+
+    @Test(description = "The mails logo is a picture on the APIs own address", testName = "b338a4c4-e1dc-4674-b35f-95b1efc6a129", priority = 42)
+    public void theMailsLogoIsAPictureOnTheApisOwnAddress() {
+        given(Api.anonymous()).get("/mail-logo.png").then().statusCode(200).contentType("image/png");
     }
 
     @Test(description = "A mobile no account holds gets no code and makes no account", testName = "6f77e33c-a7be-4a69-afb2-c3838b7a274f", priority = 38)

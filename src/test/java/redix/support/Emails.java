@@ -87,9 +87,9 @@ public final class Emails {
         }
     }
 
-    /** The subject an email was sent with. */
-    public static @NotNull String subjectOf(final @NotNull String email) {
-        return email.split("\n")[1].substring("Subject: ".length());
+    /** The Resend template an email was sent as (redix-api #191). */
+    public static @NotNull String templateOf(final @NotNull String email) {
+        return email.split("\n")[1].substring("Template: ".length());
     }
 
     /** The four-digit code email carries. */
