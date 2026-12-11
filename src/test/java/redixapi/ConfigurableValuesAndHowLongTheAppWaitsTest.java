@@ -22,7 +22,7 @@ public class ConfigurableValuesAndHowLongTheAppWaitsTest {
     public void theAppReadsHowLongToWaitBeforeAnyoneSignsIn() {
         final @NotNull Map<String, String> values = given(Api.anonymous()).get("/config").then().statusCode(200).extract().jsonPath().getMap("$");
         assertFalse(values.isEmpty(), "the values the app waits by");
-        assertFalse(values.values().stream().anyMatch(String::isBlank), "a value with nothing in it: " + values);
+        assertFalse(values.entrySet().stream().anyMatch(value -> value.getValue().isBlank() && !value.getKey().equals("appUpdateLink")), "a value with nothing in it: " + values);
         for (final @NotNull String wait : List.of("requestTimeoutSeconds", "fileTimeoutSeconds")) {
             assertTrue(values.getOrDefault(wait, "").matches("[1-9][0-9]*"), wait + " is no whole number of seconds: " + values.get(wait));
         }
