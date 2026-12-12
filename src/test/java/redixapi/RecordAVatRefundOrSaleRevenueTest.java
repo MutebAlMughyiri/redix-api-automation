@@ -226,4 +226,12 @@ public class RecordAVatRefundOrSaleRevenueTest {
         given(Api.asAdmin()).get("/projects/" + project + "/revenue").then().statusCode(404);
         given(Api.asAdmin()).body(Map.of("buyerName", "أحمد")).post("/projects/" + project + "/sales-invoices").then().statusCode(404);
     }
+
+    @Test(description = "Revenue comes into any active account even for whoever may charge none", testName = "42b0e502-9a4a-4e9e-80b9-e4e479dee9b4", priority = 14)
+    public void revenueComesIntoAnyActiveAccountEvenForWhoeverMayChargeNone() {
+        final @NotNull Revenue revenue = revenue();
+        final @NotNull RequestSpecification recorder = People.in(revenue.project(), "recordEntries", "recordRevenue").asked();
+        record(recorder, revenue.project(), money(revenue.project(), revenue.sale(), revenue.saleTable(), 70, false)).then().statusCode(201);
+        refusedAs(record(recorder, revenue.project(), Entries.purchaseOf(revenue.project(), Structure.itemId(revenue.project(), Structure.ITEM))), 400, "accountNotOffered");
+    }
 }
