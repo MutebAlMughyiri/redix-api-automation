@@ -15,6 +15,8 @@ import redix.support.People;
 import redix.support.Projects;
 import redix.support.Structure;
 
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HashMap;
@@ -212,5 +214,16 @@ public class StoreAnInvoiceOrReceiptAttachmentTest {
         final @NotNull String whole = "ف".repeat(251) + ".png";
         upload(Api.asAdmin(), project, whole, Files.png(1024), "image/png").then().statusCode(201).body("fileName", equalTo(whole));
         upload(Api.asAdmin(), project, "ق".repeat(45) + whole, Files.png(1024), "image/png").then().statusCode(201).body("fileName", equalTo(whole));
+    }
+
+    @Test(description = "A form that cannot be read is refused and keeps nothing", testName = "6d01019c-08f9-4236-aef0-af6111fff3b0", priority = 20)
+    public void aFormThatCannotBeReadIsRefusedAndKeepsNothing() {
+        final @NotNull String project = Projects.approved();
+        final byte[] picture = Files.png(1024);
+        final byte[] head = "--cut\r\nContent-Disposition: form-data; name=\"file\"; filename=\"invoice.png\"\r\nContent-Type: image/png\r\n\r\n".getBytes(StandardCharsets.US_ASCII);
+        final byte[] cutShort = ByteBuffer.allocate(head.length + picture.length).put(head).put(picture).array();
+        refusedAs(given(Api.asAdmin()).contentType("multipart/form-data; boundary=cut").body(cutShort).post(attachments(project)), 400, "badRequest");
+        refusedAs(given(Api.asAdmin()).body(Map.of("file", "invoice.png")).post(attachments(project)), 400, "badRequest");
+        upload(Api.asAdmin(), project, "invoice.png", picture, "image/png").then().statusCode(201);
     }
 }
