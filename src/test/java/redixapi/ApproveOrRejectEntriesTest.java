@@ -230,4 +230,15 @@ public class ApproveOrRejectEntriesTest {
         final @NotNull String project = decided();
         given(People.in(project).asked()).get("/projects/" + project + "/approvals/history").then().statusCode(403);
     }
+
+    @Test(description = "An entry named twice in one approval is approved once", testName = "d1c03ceb-1c2b-488d-a56c-569e1605d286", priority = 18)
+    public void anEntryNamedTwiceInOneApprovalIsApprovedOnce() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String entry = Entries.waiting(project);
+        final @NotNull JsonPath answer = approve(project, List.of(entry, entry)).then().statusCode(200).extract().jsonPath();
+        assertEquals(answer.getList("approved"), List.of(entry));
+        assertEquals(answer.getList("failed"), List.of());
+        assertEquals(decisions(project, "").getList("kind"), List.of("approved"));
+        assertEquals(itemTotal(project), 200.0);
+    }
 }
