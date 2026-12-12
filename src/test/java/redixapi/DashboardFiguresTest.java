@@ -93,4 +93,34 @@ public class DashboardFiguresTest {
                 List.of(1000.0, 1000.0));
         assertTrue(read.<String>getList("revenueCategories.find { it.name == 'فلوس البيع المودعة بالحساب' }.items.name").contains(Structure.SALE));
     }
+
+    @Test(description = "Completion at a midpoint rounds half away from zero", testName = "4b40355a-46c0-4b7a-8795-00e6607d4b56", priority = 6)
+    public void completionAtAMidpointRoundsHalfAwayFromZero() {
+        final @NotNull String project = Projects.approved();
+        Entries.sold(project, 800);
+        Entries.approve(project, Entries.waiting(project, Map.of("amount", 1)));
+        assertEquals(summary(Api.asAdmin(), project).getDouble("completionPercent"), 0.13);
+    }
+
+    @Test(description = "Without seeExpenses or seeRevenue the summary names each category with its total but none of its items", testName = "db028f86-f30a-42de-b471-740316b0c246", priority = 7)
+    public void withoutSeeExpensesOrSeeRevenueTheSummaryNamesEachCategoryWithItsTotalButNoneOfItsItems() {
+        final @NotNull String project = Projects.approved();
+        Entries.approved(project, Map.of("amount", 300));
+        final @NotNull JsonPath read = summary(People.in(project).asked(), project);
+        assertEquals(read.getDouble("categories.find { it.name == 'العظم' }.total"), 300.0);
+        assertEquals(read.getList("categories.collectMany { it.items }"), List.of());
+        assertEquals(read.getList("revenueCategories.collectMany { it.items }"), List.of());
+    }
+
+    @Test(description = "Each side's categories hold their items for whoever holds that side's see permission alone", testName = "428b1a03-86b5-4858-ac83-d18c6ddd8eb4", priority = 8)
+    public void eachSidesCategoriesHoldTheirItemsForWhoeverHoldsThatSidesSeePermissionAlone() {
+        final @NotNull String project = Projects.approved();
+        Entries.approved(project, Map.of("amount", 300));
+        final @NotNull JsonPath expenses = summary(People.in(project, "seeExpenses").asked(), project);
+        assertEquals(expenses.getDouble("categories.find { it.name == 'العظم' }.items.find { it.name == '" + Structure.ITEM + "' }.total"), 300.0);
+        assertEquals(expenses.getList("revenueCategories.collectMany { it.items }"), List.of());
+        final @NotNull JsonPath revenue = summary(People.in(project, "seeRevenue").asked(), project);
+        assertFalse(revenue.getList("revenueCategories.collectMany { it.items }").isEmpty(), "no revenue item for a holder of seeRevenue");
+        assertEquals(revenue.getList("categories.collectMany { it.items }"), List.of());
+    }
 }

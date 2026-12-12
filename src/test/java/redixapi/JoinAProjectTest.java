@@ -216,4 +216,69 @@ public class JoinAProjectTest {
         given(Api.asAdmin()).body(Map.of("reason", "Not now")).post(joins(project) + "/" + asked(rejected, project) + "/reject").then().statusCode(200);
         assertEquals(toldOf(rejected.asked(), project), List.of("joinRequestRejected "));
     }
+
+    @Test(description = "Approving a join past the seven asks to grant permissions a table left unticked to tick tables and a role name to name roles", testName = "f931fa6b-ea21-4ea6-8ab6-d13c627ffce4", priority = 9)
+    public void approvingAJoinPastTheSevenAsksToGrantPermissionsATableLeftUntickedToTickTablesAndARoleNameToNameRoles() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String table = Structure.firstTableId(project, Structure.itemId(project, Structure.ITEM));
+        final @NotNull String approve = joins(project) + "/" + asked(Projects.newcomer(), project) + "/approve";
+        final @NotNull Person approver = People.in(project, "seeJoinRequests", "approveJoinRequests");
+        for (final @NotNull Map<String, ?> refused : List.<Map<String, ?>>of(Map.of("permissions", List.of("recordEntries")), Map.of("unseenTableIds", List.of(table)), Map.of("roleName", "Site engineer"))) {
+            given(approver.asked()).body(refused).post(approve).then().statusCode(403);
+        }
+        given(People.in(project, "seeJoinRequests", "approveJoinRequests", "grantPermissions", "tickTables", "nameRoles").asked())
+                .body(Map.of("permissions", List.of("recordEntries"), "roleName", "Site engineer", "unseenTableIds", List.of(table))).post(approve).then().statusCode(200);
+    }
+
+    @Test(description = "A join request tells the holders of approving joins and no one else", testName = "557827ba-63c8-45e6-9d99-9ff88b6419f2", priority = 10)
+    public void aJoinRequestTellsTheHoldersOfApprovingJoinsAndNoOneElse() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String told = "joinRequested " + nameOf(project);
+        final @NotNull Person approver = People.in(project, "approveJoinRequests");
+        final @NotNull Person other = People.in(project, "seeJoinRequests", "rejectJoinRequests");
+        asked(Projects.newcomer(), project);
+        assertTrue(toldOf(approver.asked(), project).contains(told), "the holder of approving joins was not told");
+        assertFalse(toldOf(other.asked(), project).contains(told), "a member who may not approve joins was told");
+    }
+
+    @Test(description = "An inactive member is refused as one already in the project", testName = "246d3b1d-6594-48f7-9a07-d859301886be", priority = 11)
+    public void anInactiveMemberIsRefusedAsOneAlreadyInTheProject() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person member = People.in(project);
+        given(Api.asAdmin()).post("/projects/" + project + "/users/" + member.id() + "/disable").then().statusCode(200);
+        Api.refusedAs(ask(member.asked(), project), 409, "alreadyInProject");
+    }
+
+    @Test(description = "Withdrawing and rejecting each write a History line", testName = "c4730a2c-cae0-4076-892f-900a784674d5", priority = 12)
+    public void withdrawingAndRejectingEachWriteAHistoryLine() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Registered withdrawing = Projects.newcomer();
+        final @NotNull String withdrawn = asked(withdrawing, project);
+        final @NotNull String withdrew = waiting(project).getString("find { it.id == '" + withdrawn + "' }.displayName");
+        given(withdrawing.asked()).delete("/join-requests/" + withdrawn).then().statusCode(200);
+        final @NotNull String rejected = asked(Projects.newcomer(), project);
+        final @NotNull String refused = waiting(project).getString("find { it.id == '" + rejected + "' }.displayName");
+        given(Api.asAdmin()).body(Map.of("reason", "We are full")).post(joins(project) + "/" + rejected + "/reject").then().statusCode(200);
+        final @NotNull List<String> said = History.said(Api.asAdmin(), project, "?area=people");
+        assertTrue(said.containsAll(List.of("deleted joinRequest " + withdrew, "rejected joinRequest " + refused)), said.toString());
+    }
+
+    @Test(description = "A finished project still accepts requests to join", testName = "924f63d7-33a5-49de-9193-d4079c8b0859", priority = 13)
+    public void aFinishedProjectStillAcceptsRequestsToJoin() {
+        final @NotNull String project = Projects.approved();
+        Projects.close(project);
+        final @NotNull String request = asked(Projects.newcomer(), project);
+        assertEquals(waiting(project).getList("id"), List.of(request));
+    }
+
+    @Test(description = "Someone added by email while their request waits is not approved again and a rejection still closes it", testName = "f8746ac2-8321-4d14-82a6-868f5633f7f0", priority = 14)
+    public void someoneAddedByEmailWhileTheirRequestWaitsIsNotApprovedAgainAndARejectionStillClosesIt() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Registered person = Projects.newcomer();
+        final @NotNull String request = joins(project) + "/" + asked(person, project);
+        People.addExisting(project, person.email()).then().statusCode(201);
+        Api.refusedAs(given(Api.asAdmin()).body(Map.of()).post(request + "/approve"), 409, "alreadyInProject");
+        given(Api.asAdmin()).body(Map.of("reason", "Added by email")).post(request + "/reject").then().statusCode(200);
+        assertEquals(waiting(project).getList("$"), List.of());
+    }
 }

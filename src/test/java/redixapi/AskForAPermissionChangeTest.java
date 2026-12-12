@@ -166,4 +166,14 @@ public class AskForAPermissionChangeTest {
 
         assertTrue(permissionsOf(person, project).contains("recordEntries") && !permissionsOf(person, project).contains("transferMoney"), "what the person holds after the decisions");
     }
+
+    @Test(description = "A permission request tells the holders of approving them and no one else", testName = "3280b6b8-32ef-4131-b1fa-9a38fd9fc874", priority = 9)
+    public void aPermissionRequestTellsTheHoldersOfApprovingThemAndNoOneElse() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person approver = People.in(project, "seePermissionRequests", "approvePermissionRequests");
+        final @NotNull Person other = People.in(project, "seePermissionRequests", "rejectPermissionRequests");
+        asked(People.in(project).asked(), project, List.of("recordEntries"));
+        assertTrue(toldOf(approver.asked(), project).contains("permissionRequested"), "the holder of approving requests was not told");
+        assertFalse(toldOf(other.asked(), project).contains("permissionRequested"), "a member who may not approve requests was told");
+    }
 }

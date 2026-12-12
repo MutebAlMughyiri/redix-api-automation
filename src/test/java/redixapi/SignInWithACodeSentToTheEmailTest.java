@@ -9,6 +9,7 @@ import org.testng.annotations.Test;
 import redix.model.auth.AskRequest;
 import redix.model.auth.RefreshRequest;
 import redix.model.auth.Session;
+import redix.model.users.NewPerson;
 import redix.support.Api;
 import redix.support.Emails;
 import redix.support.History;
@@ -433,5 +434,15 @@ public class SignInWithACodeSentToTheEmailTest {
     @Test(description = "An email Google proved that no account holds makes its account", testName = "e74ecb12-1a64-4df9-9dc2-c7338ad795ac", priority = 40, enabled = false)
     public void anEmailGoogleProvedThatNoAccountHoldsMakesItsAccount() {
         throw new AssertionError("needs a real Google account on Google's own page; no test proves it since redix-api's Go tests, which faked Google, were removed");
+    }
+
+    @Test(description = "Asking for a code makes no account, so the person added by that email later takes the name typed for them",
+            testName = "4f344f2e-84f5-422e-a670-8350f5b2dad4", priority = 41)
+    public void askingForACodeMakesNoAccountSoThePersonAddedByThatEmailLaterTakesTheNameTypedForThem() {
+        final @NotNull String email = newcomer();
+        askForCode(email, "ar").then().statusCode(202);
+        final @NotNull NewPerson typed = People.request().email(email).build();
+        given(Api.asAdmin()).body(typed).post("/projects/" + Projects.approved() + "/users").then().statusCode(201).body("displayName", equalTo(typed.getDisplayName()))
+                .body("mobile", equalTo(typed.getMobile()));
     }
 }

@@ -17,6 +17,7 @@ import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -171,5 +172,54 @@ public class ReadTheHistoryTest {
     /** The id of projectId's newest History line. */
     private static @NotNull Object newestLine(final @NotNull String projectId) {
         return History.of(Api.asAdmin(), projectId, "").get(0).get("id");
+    }
+
+    @Test(description = "A choice added to a list column is a line of its own a column's choice", testName = "6dab19ca-36cd-42f8-91e5-fce44b3ea9fe", priority = 10)
+    public void aChoiceAddedToAListColumnIsALineOfItsOwnAColumnsChoice() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String column = given(Api.asAdmin()).body(Map.of("name", "Grade", "holds", "list", "showInReports", false, "choices", List.of("A")))
+                .post("/projects/" + project + "/columns").then().statusCode(201).extract().path("id");
+        assertEquals(History.of(Api.asAdmin(), project, "").get(0).get("thing"), "column");
+        given(Api.asAdmin()).body(Map.of("name", "B")).post("/projects/" + project + "/columns/" + column + "/choices").then().statusCode(200);
+        final @NotNull Map<String, Object> line = History.of(Api.asAdmin(), project, "").get(0);
+        assertEquals(List.of(line.get("action"), line.get("thing")), List.of("created", "columnChoice"));
+    }
+
+    @Test(description = "An entrys description saved again as it is writes no line", testName = "d4c2fb20-61c9-435c-b6b0-452ce473ac9d", priority = 11)
+    public void anEntrysDescriptionSavedAgainAsItIsWritesNoLine() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = new HashMap<>(Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM)));
+        Entries.record(Api.asAdmin(), project, body).then().statusCode(201);
+        final @NotNull String described = "/projects/" + project + "/entries/" + body.get("id") + "/description";
+        final @NotNull Object before = newestLine(project);
+        given(Api.asAdmin()).body(Map.of("description", "Second batch")).put(described).then().statusCode(200);
+        final @NotNull Object changed = newestLine(project);
+        assertNotEquals(changed, before);
+        given(Api.asAdmin()).body(Map.of("description", "Second batch")).put(described).then().statusCode(200);
+        assertEquals(newestLine(project), changed);
+    }
+
+    @Test(description = "A moved tables line names the item it left and the item it went to and a renamed one names none", testName = "4fea8f85-6df8-4a54-a950-7cd942f6a1d9", priority = 12)
+    public void aMovedTablesLineNamesTheItemItLeftAndTheItemItWentToAndARenamedOneNamesNone() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String from = Structure.itemId(project, Structure.OTHER_ITEM), to = Structure.itemId(project, Structure.ITEM);
+        final @NotNull String table = Structure.addTable(project, from, "Villa 1");
+        final @NotNull List<Object> ticked = Structure.tablesOf(project, from).getList("find { it.id == '" + table + "' }.columns");
+        Structure.editTable(Api.asAdmin(), project, from, table, Map.of("name", "Villa 1", "columns", ticked, "itemId", to)).then().statusCode(200);
+        final @NotNull Map<String, Object> moved = History.of(Api.asAdmin(), project, "?area=structure").getFirst();
+        assertEquals(List.of(History.said(moved), moved.get("from"), moved.get("to")), List.of("changed table Villa 1", Structure.OTHER_ITEM, Structure.ITEM));
+        Structure.renameTable(Api.asAdmin(), project, to, table, "Villa 2").then().statusCode(200);
+        final @NotNull Map<String, Object> renamed = History.of(Api.asAdmin(), project, "?area=structure").getFirst();
+        assertEquals(List.of(History.said(renamed), renamed.get("from"), renamed.get("to")), List.of("changed table Villa 2", "", ""));
+    }
+
+    @Test(description = "A changed location is a line of its own kind and a changed description stays a change of the project", testName = "bdd4b1f8-d36c-41d7-9c59-59f5a6d48314", priority = 13)
+    public void aChangedLocationIsALineOfItsOwnKindAndAChangedDescriptionStaysAChangeOfTheProject() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String name = given(Api.asAdmin()).get("/projects").then().statusCode(200).extract().path("find { it.id == '" + project + "' }.name");
+        given(Api.asAdmin()).body(Map.of("location", "https://maps.app.goo.gl/" + People.tag())).put("/projects/" + project + "/location").then().statusCode(200);
+        assertEquals(History.said(Api.asAdmin(), project, "?area=project").getFirst(), "changed projectLocation " + name);
+        given(Api.asAdmin()).body(Map.of("description", "Phase two")).put("/projects/" + project + "/description").then().statusCode(200);
+        assertEquals(History.said(Api.asAdmin(), project, "?area=project").getFirst(), "changed project " + name);
     }
 }

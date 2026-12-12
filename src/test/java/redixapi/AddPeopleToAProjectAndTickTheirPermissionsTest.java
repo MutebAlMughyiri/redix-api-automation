@@ -324,4 +324,30 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         final @NotNull Person outside = People.in(Projects.approved());
         given(Api.asAdmin()).body(Map.of("roleName", "مشرف")).put("/projects/" + project + "/users/" + outside.id() + "/role-name").then().statusCode(404);
     }
+
+    @Test(description = "Adding a person past the seven asks to grant permissions a table left unticked to tick tables and a role name to name roles", testName = "66c63527-33ed-4233-9627-410a348fbeb8", priority = 28)
+    public void addingAPersonPastTheSevenAsksToGrantPermissionsATableLeftUntickedToTickTablesAndARoleNameToNameRoles() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String table = tableIn(project);
+        final @NotNull Person adder = People.in(project, "addUsers");
+        for (final @NotNull NewPerson refused : List.of(People.request("recordEntries").build(), People.request().unseenTableIds(List.of(table)).build(), People.request().roleName("Site engineer").build())) {
+            given(adder.asked()).body(refused).post("/projects/" + project + "/users").then().statusCode(403);
+        }
+        given(adder.asked()).body(People.request().build()).post("/projects/" + project + "/users").then().statusCode(201);
+        given(People.in(project, "addUsers", "grantPermissions", "tickTables", "nameRoles").asked()).body(People.request("recordEntries").unseenTableIds(List.of(table)).roleName("Site engineer").build())
+                .post("/projects/" + project + "/users").then().statusCode(201);
+    }
+
+    @Test(description = "A retired permission is ticked by no one and adds no one", testName = "fcd540f1-55ed-40c9-bff1-bfb52b60a28a", priority = 29)
+    public void aRetiredPermissionIsTickedByNoOneAndAddsNoOne() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person person = People.bare(project);
+        for (final @NotNull String retired : List.of("manageUsers", "manageProject", "manageStructure", "manageSettings", "attachFiles", "moveMoney", "manageProjectFiles",
+                "seeAllCapital", "seeChosenCapital")) {
+            refusedAs(tick(project, person.id(), retired), 400, "invalidPermission");
+        }
+        refusedAs(create(project, People.bareRequest("manageUsers").build()), 400, "badRequest");
+        assertEquals(permissionsOf(person, project), List.of("readProject"));
+        tick(project, person.id(), "transferMoney").then().statusCode(200);
+    }
 }

@@ -7,6 +7,7 @@ import io.restassured.path.json.JsonPath;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.model.users.NewPerson;
+import redix.support.Accounts;
 import redix.support.Api;
 import redix.support.Contracts;
 import redix.support.Entries;
@@ -40,7 +41,7 @@ public class ChooseTheTablesAPersonSeesTest {
             final @NotNull String item = Structure.itemId(project, Structure.ITEM);
             final @NotNull String own = Structure.firstTableId(project, item);
             final @NotNull String group = Structure.addTable(project, item, "الأعمدة");
-            final @NotNull Person person = People.in(project, "recordEntries", "describeEntries", "approveEntries", "seeApprovals", "seeReports", "generateReports", "downloadReports", "seeItemReports", "seeContractReports", "downloadVatStatement", "chargeAnyAccount");
+            final @NotNull Person person = People.in(project, "recordEntries", "describeEntries", "approveEntries", "seeApprovals", "seeReports", "generateReports", "downloadReports", "seeItemReports", "seeContractReports", "seeVat", "downloadVatStatement", "chargeAnyAccount");
             return new Sighted(project, item, own, group, approvedIn(project, item, own), approvedIn(project, item, group), person);
         }
 
@@ -267,5 +268,15 @@ public class ChooseTheTablesAPersonSeesTest {
         final @NotNull String invoice = uploaded(project, Files.png(2048), "image/png");
         given(Api.asAdmin()).body(Map.of("attachmentId", invoice)).post("/projects/" + project + "/entries/" + entry + "/invoice").then().statusCode(200);
         return invoice;
+    }
+
+    @Test(description = "The actual balances are recorded only by whoever sees every table", testName = "3f8e9502-80c1-423b-ae2c-78e68a9deb7a", priority = 10)
+    public void theActualBalancesAreRecordedOnlyByWhoeverSeesEveryTable() {
+        final @NotNull Sighted sighted = Sighted.made();
+        final @NotNull Person checker = People.in(sighted.project(), "reconcileAccounts");
+        final @NotNull String bank = Accounts.bank(sighted.project());
+        Accounts.count(checker.asked(), sighted.project(), Map.of(bank, 100)).then().statusCode(200);
+        People.seeTables(sighted.project(), checker.id(), false, sighted.group()).then().statusCode(200);
+        Accounts.count(checker.asked(), sighted.project(), Map.of(bank, 100)).then().statusCode(403);
     }
 }

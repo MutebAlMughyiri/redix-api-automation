@@ -343,4 +343,17 @@ public class SubmitAnEntryForApprovalTest {
         People.seeTables(project, manager.id(), false, table).then().statusCode(200);
         Entries.read(manager.asked(), project, movement);
     }
+
+    @Test(description = "A list shows ones own entries and others only to whoever sees others entries", testName = "e012a053-9596-461a-a651-7ba4726ded9d", priority = 30)
+    public void aListShowsOnesOwnEntriesAndOthersOnlyToWhoeverSeesOthersEntries() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person author = field(project);
+        final @NotNull String sent = recorded(author.asked(), project, purchase(project)).getString("id");
+        submit(author.asked(), project, sent).then().statusCode(200);
+        final @NotNull Person bare = People.bare(project, "recordEntries", "chargeAnyAccount");
+        final @NotNull String own = recorded(bare.asked(), project, purchase(project)).getString("id");
+        final @NotNull List<Object> listed = given(bare.asked()).get("/projects/" + project + "/entries").then().statusCode(200).extract().jsonPath().getList("id");
+        assertTrue(listed.contains(own) && !listed.contains(sent), listed.toString());
+        assertTrue(given(People.in(project).asked()).get("/projects/" + project + "/entries").then().statusCode(200).extract().jsonPath().getList("id").contains(sent));
+    }
 }

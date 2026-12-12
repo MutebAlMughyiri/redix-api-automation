@@ -20,6 +20,7 @@ import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertTrue;
 
 public class IssueANumberedPeriodicReportTest {
     /** The address of the project's periodic reports. */
@@ -115,8 +116,8 @@ public class IssueANumberedPeriodicReportTest {
         }
     }
 
-    @Test(description = "Issuing needs generate reports and every file its download permission", testName = "15bf2c0c-62d9-42ec-aab6-52da0d8e54b4", priority = 6)
-    public void issuingNeedsGenerateReportsAndEveryFileItsDownloadPermission() {
+    @Test(description = "Issuing needs generate reports and every file its see and download permissions", testName = "15bf2c0c-62d9-42ec-aab6-52da0d8e54b4", priority = 6)
+    public void issuingNeedsGenerateReportsAndEveryFileItsSeeAndDownloadPermissions() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
         Entries.approved(project, Map.of("amount", 115));
@@ -125,8 +126,10 @@ public class IssueANumberedPeriodicReportTest {
         Entries.submit(project, payment);
         Entries.approve(project, payment);
         issued(project);
-        final @NotNull RequestSpecification generator = People.in(project, "generateReports", "downloadReports", "downloadVatStatement").asked();
+        final @NotNull RequestSpecification generator = People.in(project, "generateReports", "seeReports", "seeItemReports", "seeContractReports", "seeVat", "downloadReports",
+                "downloadVatStatement").asked();
         final @NotNull RequestSpecification other = People.in(project, "seeReports", "transferMoney").asked();
+        final @NotNull RequestSpecification downloader = People.in(project, "downloadReports", "downloadVatStatement").asked();
         final @NotNull String reports = "/projects/" + project + "/reports/";
         final @NotNull Map<String, String> begins = Map.of(reports(project) + "/1/pdf", "%PDF", reports(project) + "/1/xlsx", "PK", reports + "items/" + item + "/pdf", "%PDF",
                 reports + "items/" + item + "/xlsx", "PK", reports + "contracts/" + contract + "/pdf", "%PDF", reports + "contracts/" + contract + "/xlsx", "PK",
@@ -135,8 +138,22 @@ public class IssueANumberedPeriodicReportTest {
             final byte @NotNull [] file = given(generator).get(route).then().statusCode(200).extract().asByteArray();
             assertEquals(new String(file, 0, begin.length(), StandardCharsets.ISO_8859_1), begin, route);
             given(other).get(route).then().statusCode(403);
+            given(downloader).get(route).then().statusCode(403);
         });
         given(other).post(reports(project)).then().statusCode(403);
         assertEquals(given(generator).post(reports(project)).then().statusCode(200).extract().<Integer>path("number"), 2);
+    }
+
+    @Test(description = "An issued report keeps the columns it was issued with when a column is renamed", testName = "0238357f-4bb1-4907-a4be-4bcad87ef533", priority = 7)
+    public void anIssuedReportKeepsTheColumnsItWasIssuedWithWhenAColumnIsRenamed() {
+        final @NotNull String project = Projects.approved();
+        Entries.approved(project, Map.of("amount", 100));
+        final @NotNull String first = reports(project) + "/" + issued(project);
+        final @NotNull String columns = "items.find { it.itemName == '" + Structure.ITEM + "' }.tables[0].columns.name";
+        final @NotNull List<String> before = read(Api.asAdmin(), first).getList(columns);
+        assertTrue(before.contains("المورد"), before.toString());
+        given(Api.asAdmin()).body(Map.of("name", "Vendor", "showInReports", true)).put("/projects/" + project + "/columns/" + Structure.columnId(project, "المورد")).then().statusCode(200);
+        assertTrue(Structure.columns(project).getList("name").contains("Vendor"));
+        assertEquals(read(Api.asAdmin(), first).getList(columns), before);
     }
 }

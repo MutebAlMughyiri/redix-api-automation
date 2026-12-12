@@ -194,4 +194,32 @@ public class ExportThePeriodicReportToExcelTest {
         }
         assertFalse(book.holdsARowHeight(Structure.ITEM), "a row keeps a height of its own");
     }
+
+    @Test(description = "The summary shows a main category as one line without its sheets and no figure without the sale", testName = "7781a012-ba55-4477-8dca-b8e28512b47c", priority = 11)
+    public void theSummaryShowsAMainCategoryAsOneLineWithoutItsSheetsAndNoFigureWithoutTheSale() {
+        final @NotNull String project = Projects.approved();
+        Structure.addCapital(project, "شريك");
+        Entries.approved(project, Map.of("amount", 115));
+        final @NotNull Workbook book = book(project);
+        assertTrue(book.shows("الخلاصة", "العظم"));
+        assertFalse(book.shows("الخلاصة", Structure.ITEM));
+        assertTrue(book.shows("الخلاصة", Structure.CAPITAL));
+        for (final @NotNull String gone : List.of("مجموع الايرادات بدون البيع", "الفائض بدون البيع")) {
+            assertFalse(book.shows("الخلاصة", gone), gone);
+        }
+    }
+
+    @Test(description = "Items of one name in two categories each name their category on their sheet", testName = "7b7fa67d-1f0f-42f1-adae-671f20009489", priority = 12)
+    public void itemsOfOneNameInTwoCategoriesEachNameTheirCategoryOnTheirSheet() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String twin = Structure.addItem(Api.asAdmin(), project, Structure.categoryId(project, "التشطيب"), Structure.ITEM, "expenses").then().statusCode(201)
+                .extract().path("id");
+        Entries.approved(project, Map.of("amount", 320));
+        final @NotNull Map<String, Object> body = Entries.purchaseOf(project, twin);
+        body.put("submit", true);
+        Entries.approve(project, Entries.record(Api.asAdmin(), project, body).then().statusCode(201).extract().path("id"));
+        final @NotNull List<String> sheets = book(project).sheets();
+        assertTrue(sheets.containsAll(List.of(Structure.ITEM + " · العظم", Structure.ITEM + " · التشطيب")), "the sheets: " + sheets);
+        assertFalse(sheets.contains(Structure.ITEM), "a sheet is named for the item alone: " + sheets);
+    }
 }

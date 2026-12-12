@@ -16,6 +16,7 @@ import redix.support.Structure;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
@@ -110,5 +111,14 @@ public class SendChangesSinceTheLastSyncTest {
         final @NotNull String project = Projects.approved();
         given(People.in(Projects.approved()).asked()).get("/projects/" + project + "/sync").then().statusCode(403);
         given(Api.anonymous()).get("/projects/" + project + "/sync").then().statusCode(401);
+    }
+
+    @Test(description = "The sync leaves out a list the person may not read and answers the rest", testName = "ae64db67-0daa-49ee-855f-8cf691169fa5", priority = 9)
+    public void theSyncLeavesOutAListThePersonMayNotReadAndAnswersTheRest() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String path = "/projects/" + project;
+        final @NotNull Set<String> bare = sync(People.bare(project).asked(), project, "").<String, Object>getMap("lists").keySet();
+        assertTrue(bare.containsAll(List.of(path + "/accounts/offered", path + "/columns")) && !bare.contains(path + "/accounts") && !bare.contains(path + "/contracts"), bare.toString());
+        assertTrue(sync(People.in(project).asked(), project, "").getMap("lists").keySet().containsAll(List.of(path + "/accounts", path + "/contracts")));
     }
 }

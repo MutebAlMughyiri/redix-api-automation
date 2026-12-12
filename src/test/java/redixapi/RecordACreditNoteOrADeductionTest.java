@@ -24,7 +24,7 @@ import static org.testng.Assert.assertTrue;
 import static redix.support.Api.refusedAs;
 
 public class RecordACreditNoteOrADeductionTest {
-    /** A purchase of amount into the item of purchases, money added, or taken out for a credit note or a deduction (redix-api #193 R47). */
+    /** A purchase of amount into the item of purchases, money added, or taken out for a credit note or a deduction (redix-api findings row 517 R3). */
     private static @NotNull Map<String, Object> typed(final @NotNull String projectId, final int amount, final boolean takeOut) {
         final @NotNull String item = Structure.itemId(projectId, Structure.ITEM);
         final @NotNull Map<String, Object> body = Entries.purchaseOf(projectId, item);

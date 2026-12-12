@@ -80,8 +80,13 @@ public class ManageCategoriesAndItemsTest {
 
     /** What moving the item's table tableId to the item to answers as, named name, ticking the columns it ticks (redix-api #200). */
     private static @NotNull Response moveTable(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String tableId, final @NotNull String to, final @NotNull String name) {
+        return moveTable(Api.asAdmin(), projectId, itemId, tableId, to, name);
+    }
+
+    /** Moves the table tableId of itemId to the item to, keeping its columns, as as asks it. */
+    private static @NotNull Response moveTable(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String itemId, final @NotNull String tableId, final @NotNull String to, final @NotNull String name) {
         final @NotNull List<Object> ticked = Structure.tablesOf(projectId, itemId).getList("find { it.id == '" + tableId + "' }.columns");
-        return Structure.editTable(Api.asAdmin(), projectId, itemId, tableId, Map.of("name", name, "columns", ticked, "itemId", to));
+        return Structure.editTable(as, projectId, itemId, tableId, Map.of("name", name, "columns", ticked, "itemId", to));
     }
 
     private static @NotNull Response move(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String categoryId) {
@@ -726,5 +731,48 @@ public class ManageCategoriesAndItemsTest {
         Structure.addTable(project, to, "Villa 1");
         refusedAs(moveTable(project, from, table, to, "Villa 1"), 409, "tableNameTaken");
         assertTrue(Structure.tablesOf(project, from).getList("id").contains(table));
+    }
+
+    @Test(description = "A table moves only for whoever may edit tables, and never in a finished project", testName = "19b78a56-1d8c-40fd-97f2-1240f10d5705", priority = 60)
+    public void aTableMovesOnlyForWhoeverMayEditTablesAndNeverInAFinishedProject() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String from = Structure.itemId(project, Structure.OTHER_ITEM), to = Structure.itemId(project, Structure.ITEM);
+        final @NotNull String table = Structure.addTable(project, from, "Villa 1");
+        moveTable(People.in(project, "addTables").asked(), project, from, table, to, "Villa 1").then().statusCode(403);
+        assertTrue(Structure.tablesOf(project, from).getList("id").contains(table));
+        moveTable(People.in(project, "editTables").asked(), project, from, table, to, "Villa 1").then().statusCode(200);
+        Projects.close(project);
+        refusedAs(moveTable(project, to, table, from, "Villa 1"), 409, "projectFinished");
+        assertTrue(Structure.tablesOf(project, to).getList("id").contains(table));
+    }
+
+    @Test(description = "A moved tables approved entries count in the report of its new item and leave the old one", testName = "54f6545e-d5e5-4ff7-b845-2a9571d00e23", priority = 61)
+    public void aMovedTablesApprovedEntriesCountInTheReportOfItsNewItemAndLeaveTheOldOne() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String from = Structure.itemId(project, Structure.OTHER_ITEM), to = Structure.itemId(project, Structure.ITEM);
+        final @NotNull String table = Structure.addTable(project, from, "Villa 1");
+        final @NotNull String entry = Entries.draftIn(project, from, table);
+        Entries.submit(project, entry);
+        Entries.approve(project, entry);
+        final @NotNull String reports = "/projects/" + project + "/reports/items/";
+        final @NotNull JsonPath fromBefore = given(Api.asAdmin()).get(reports + from).then().statusCode(200).extract().jsonPath();
+        final @NotNull JsonPath toBefore = given(Api.asAdmin()).get(reports + to).then().statusCode(200).extract().jsonPath();
+        moveTable(project, from, table, to, "Villa 1").then().statusCode(200);
+        final @NotNull JsonPath fromAfter = given(Api.asAdmin()).get(reports + from).then().statusCode(200).extract().jsonPath();
+        final @NotNull JsonPath toAfter = given(Api.asAdmin()).get(reports + to).then().statusCode(200).extract().jsonPath();
+        final double moved = fromBefore.getDouble("total") - fromAfter.getDouble("total");
+        assertTrue(moved > 0, "nothing left the old item");
+        assertEquals(toAfter.getDouble("total") - toBefore.getDouble("total"), moved);
+        assertTrue(toAfter.getList("tables.id").contains(table));
+        assertFalse(fromAfter.getList("tables.id").contains(table));
+    }
+
+    @Test(description = "Deleting a contracts table asks to edit contracts beside deleting tables", testName = "2039a1ea-bb6f-4c33-9b03-b77dde00c58d", priority = 62)
+    public void deletingAContractsTableAsksToEditContractsBesideDeletingTables() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String item = Structure.itemId(project, Structure.ITEM);
+        final @NotNull String contract = Contracts.add(project, item, "Contractor " + System.nanoTime());
+        given(People.in(project, "deleteTables").asked()).delete(tables(project, item) + "/" + contract).then().statusCode(403);
+        given(People.in(project, "deleteTables", "editContracts").asked()).delete(tables(project, item) + "/" + contract).then().statusCode(200);
     }
 }

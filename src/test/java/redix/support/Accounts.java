@@ -57,8 +57,13 @@ public final class Accounts {
 
     /** What counting each account's actual balance, by its id, answers the admin. */
     public static @NotNull Response count(final @NotNull String projectId, final @NotNull Map<String, Object> actualBalances) {
+        return count(Api.asAdmin(), projectId, actualBalances);
+    }
+
+    /** Records actualBalances, each account's id and what it really holds, in projectId's actual balances, as as. */
+    public static @NotNull Response count(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull Map<String, Object> actualBalances) {
         final @NotNull List<Map<String, Object>> balances = actualBalances.entrySet().stream().map(each -> Map.of("accountId", each.getKey(), "actualBalance", each.getValue())).toList();
-        return given(Api.asAdmin()).body(Map.of("balances", balances)).post("/projects/" + projectId + "/reconciliations");
+        return given(as).body(Map.of("balances", balances)).post("/projects/" + projectId + "/reconciliations");
     }
 
     /** The lines of the account history of projectId as reads it, asked with query, newest first. */

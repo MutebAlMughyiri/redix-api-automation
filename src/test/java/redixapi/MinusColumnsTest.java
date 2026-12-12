@@ -320,4 +320,46 @@ public class MinusColumnsTest {
         final @NotNull List<Float> amounts = given(Api.asAdmin()).get("/projects/" + to + "/entries").then().statusCode(200).extract().jsonPath().getList("amount", Float.class);
         assertEquals(amounts.stream().sorted().toList(), List.of(-100f, 100f), "the row with «نعم» counts × −1, the row without it as typed");
     }
+
+    @Test(description = "A new table, a new item's table and a new contract each take one column that turns the amount below zero",
+            testName = "6d639f2a-0d44-4633-a697-96c055f01642", priority = 18)
+    public void aNewTableANewItemsTableAndANewContractEachTakeOneColumnThatTurnsTheAmountBelowZero() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String itemId = Structure.itemId(project, Structure.ITEM);
+        final @NotNull List<Map<String, Object>> withBoth = new ArrayList<>(Structure.ticks(project, Structure.PURCHASE_COLUMNS));
+        withBoth.add(Map.of("columnId", Structure.newColumn(project, RETURN, "toggle"), "isRequired", false));
+        final int tables = Structure.tablesOf(project, itemId).getList("id").size();
+        refusedAs(given(Api.asAdmin()).body(Map.of("name", "جدول " + People.tag(), "columns", withBoth)).post("/projects/" + project + "/items/" + itemId + "/tables"), 400,
+                "oneMinus");
+        refusedAs(given(Api.asAdmin()).body(Map.of("name", "شركة النخيل " + People.tag(), "columns", withBoth, "isContract", true, "value", 10000))
+                .post("/projects/" + project + "/items/" + itemId + "/tables"), 400, "oneMinus");
+        assertEquals(Structure.tablesOf(project, itemId).getList("id").size(), tables);
+        refusedAs(Structure.addItem(Api.asAdmin(), project, "", "بند " + People.tag(), "expenses", List.of(Map.of("name", "", "columns", withBoth))), 400, "oneMinus");
+    }
+
+    @Test(description = "A table saved again with its column that turns the amount below zero changes no entry", testName = "dc2e2026-9cf2-47b8-8bec-01a5a6ccd05a",
+            priority = 19)
+    public void aTableSavedAgainWithItsColumnThatTurnsTheAmountBelowZeroChangesNoEntry() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String key = returns(project);
+        final @NotNull String id = approved(project, returned(project, key, true));
+        final int lines = History.of(Api.asAdmin(), project, "?area=entries").size();
+        swap(project, RETURN, Structure.columnId(project, RETURN)).then().statusCode(200);
+        assertEquals(kept(project, id, key), List.of(-1000.0, "none", "true"));
+        assertEquals(itemTotal(project), -1000.0);
+        assertEquals(History.of(Api.asAdmin(), project, "?area=entries").size(), lines, "no History line, as nothing was handed over");
+    }
+
+    @Test(description = "An entry taken out by the movement type, reopened and saved again, keeps its amount and its movement type",
+            testName = "93c4df92-c417-40dc-a977-8c41c98aa2b6", priority = 20)
+    public void anEntryTakenOutByTheMovementTypeReopenedAndSavedAgainKeepsItsAmountAndItsMovementType() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> typed = moved(project, "minus");
+        final @NotNull String id = recorded(project, typed);
+        final @NotNull JsonPath read = Entries.read(project, id);
+        assertEquals(List.of(read.getDouble("entry.amount"), read.getString("entry.movement")), List.of(-1000.0, "minus"));
+        given(Api.asAdmin()).body(typed).put("/projects/" + project + "/entries/" + id).then().statusCode(200);
+        final @NotNull JsonPath again = Entries.read(project, id);
+        assertEquals(List.of(again.getDouble("entry.amount"), again.getString("entry.movement")), List.of(-1000.0, "minus"));
+    }
 }

@@ -484,4 +484,17 @@ public class ManageColumnsTest {
         given(Api.asAdmin()).body(Map.of("itemId", item, "name", "Contractor Co", "value", 10000)).post("/projects/" + project + "/contracts").then().statusCode(200);
         assertTrue(Structure.tablesOf(project, item).getList("find { it.kind == 'contract' }.columns.columnId").contains(stage));
     }
+
+    @Test(description = "An items report shows its columns in the projects one order once it is changed", testName = "94805b19-f8a9-4f03-8224-09effbefd920", priority = 33)
+    public void anItemsReportShowsItsColumnsInTheProjectsOneOrderOnceItIsChanged() {
+        final @NotNull String project = Projects.approved();
+        Entries.approved(project, Map.of());
+        final @NotNull List<String> ids = new ArrayList<>(Structure.columns(project).getList("id"));
+        Collections.reverse(ids);
+        send("POST", columns(project) + "/reorder", Map.of("ids", ids)).then().statusCode(200);
+        final @NotNull List<String> order = Structure.columns(project).getList("name");
+        final @NotNull List<String> shown = given(Api.asAdmin()).get("/projects/" + project + "/reports/items/" + Structure.itemId(project, Structure.ITEM)).then().statusCode(200)
+                .extract().jsonPath().getList("tables[0].columns.name");
+        assertEquals(shown, order.stream().filter(shown::contains).toList());
+    }
 }

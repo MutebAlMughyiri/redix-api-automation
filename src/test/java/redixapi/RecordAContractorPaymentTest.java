@@ -29,6 +29,7 @@ import java.util.UUID;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNull;
 import static org.testng.Assert.assertTrue;
 import static redix.support.Api.refusedAs;
@@ -405,5 +406,17 @@ public class RecordAContractorPaymentTest {
         refusedAs(record(project, withSupplier), 400, "unknownColumn");
         final @NotNull String payment = record(project, body).then().statusCode(201).extract().path("id");
         assertNull(given(Api.asAdmin()).get("/projects/" + project + "/entries/" + payment).then().statusCode(200).extract().path("entry.supplierId"));
+    }
+
+    @Test(description = "A contract of no value prints its total and nothing remaining", testName = "b9993683-8a99-406a-9f35-59aa76675ea2", priority = 30)
+    public void aContractOfNoValuePrintsItsTotalAndNothingRemaining() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String contract = contract(project, item(project), 0);
+        approved(project, Entries.paymentOf(project, item(project), contract, 3000));
+        final @NotNull String route = "/projects/" + project + "/reports/contracts/" + contract;
+        final @NotNull List<String> lines = Workbook.at(Api.asAdmin(), route + "/xlsx").column(Structure.EMPTY_ITEM, "A");
+        assertTrue(lines.contains("الاجمالي"), lines.toString());
+        assertFalse(lines.contains("المبلغ المتبقي"), lines.toString());
+        assertTrue(given(Api.asAdmin()).get(route + "/pdf").then().statusCode(200).extract().asString().startsWith("%PDF"));
     }
 }

@@ -104,4 +104,17 @@ public class ItemReportTest {
         assertEquals(given(Api.asAdmin()).get(reports + Structure.itemId(project, "تكلفة الأرض")).then().statusCode(200).extract().jsonPath().getBoolean("categoryHoldsOthers"), false);
         assertEquals(given(Api.asAdmin()).get(reports + Structure.itemId(project, Structure.ITEM)).then().statusCode(200).extract().jsonPath().getBoolean("categoryHoldsOthers"), true);
     }
+
+    @Test(description = "A table without the unit price and the quantity prints neither", testName = "4826ab88-1e06-4068-88d2-7c06f0428108", priority = 7)
+    public void aTableWithoutTheUnitPriceAndTheQuantityPrintsNeither() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String item = Structure.itemId(project, Structure.ITEM);
+        final @NotNull String table = Structure.firstTableId(project, item);
+        final @NotNull List<String> ticked = Structure.PURCHASE_COLUMNS.stream().filter(name -> !List.of("سعر الحبة", "العدد").contains(name)).toList();
+        Structure.editTable(Api.asAdmin(), project, item, table, Map.of("name", Structure.tableName(project, item, table), "columns", Structure.ticks(project, ticked))).then().statusCode(200);
+        Entries.approved(project, Map.of("amount", 100));
+        final @NotNull List<String> header = Workbook.at(Api.asAdmin(), "/projects/" + project + "/reports/items/" + item + "/xlsx").row(Structure.ITEM, 2);
+        assertTrue(header.contains("المورد"), header.toString());
+        assertTrue(!header.contains("سعر الحبة") && !header.contains("العدد"), header.toString());
+    }
 }

@@ -296,6 +296,7 @@ public class LoadAProjectFileTest {
         final @NotNull String from = project();
         loaded(from, Files.kept("full"));
         final @NotNull String exported = given(Api.asAdmin()).get("/projects/" + from + "/project-file/json").then().statusCode(200).extract().asString();
+        assertEquals(new JsonPath(exported).getInt("version"), 5);
         for (final @NotNull String left : List.of("\"contract\"", "2026-11-02", "345.25", "\"rows\"")) {
             assertFalse(exported.contains(left), "the export holds " + left);
         }
@@ -332,5 +333,44 @@ public class LoadAProjectFileTest {
         final @NotNull JsonPath rows = refused(other, lacking);
         assertTrue(codes(rows).contains("file unknownColumn"), rows.prettify());
         nothingSaved(other);
+    }
+
+    @Test(description = "A column of the file that holds something else in the project is refused and nothing is saved", testName = "4592115d-c22f-4e1c-ac39-adc942abc585", priority = 25)
+    public void aColumnOfTheFileThatHoldsSomethingElseInTheProjectIsRefusedAndNothingIsSaved() {
+        final @NotNull String project = project();
+        given(Api.asAdmin()).body(Map.of("name", "Grade", "holds", "text", "showInReports", false)).post("/projects/" + project + "/columns").then().statusCode(201);
+        final @NotNull String file = "{\"format\": \"redix.project\", \"version\": 5, \"columns\": [{\"name\": \"Grade\", \"holds\": \"list\", \"showInReports\": false, \"choices\": "
+                + "[{\"name\": \"A\"}]}], \"categories\": []}";
+        final @NotNull JsonPath rows = refused(project, file);
+        assertEquals(codes(rows), List.of("file columnHoldsOther"));
+        assertEquals(rows.getString("rows[0].value"), "Grade");
+        assertEquals(Structure.columns(project).getString("find { it.name == 'Grade' }.holds"), "text");
+        nothingSaved(project);
+    }
+
+    @Test(description = "An import adds what the project lacks and renames and removes nothing", testName = "722a5458-2b1a-4863-90a5-007a4b657672", priority = 26)
+    public void anImportAddsWhatTheProjectLacksAndRenamesAndRemovesNothing() {
+        final @NotNull String project = project();
+        final @NotNull String guarding = Structure.addItem(Api.asAdmin(), project, "", "Guarding", "expenses", List.of(Map.of("name", "", "columns",
+                Structure.ticks(project, Structure.FIXED_COLUMNS)))).then().statusCode(201).extract().path("id");
+        Structure.newColumn(project, "Grade", "text");
+        final @NotNull List<String> columns = Structure.columns(project).getList("name");
+        loaded(project, Files.kept("full"));
+        assertTrue(Structure.columns(project).getList("name").containsAll(columns));
+        assertEquals(Structure.columns(project).getString("find { it.name == 'Grade' }.holds"), "text");
+        assertEquals(Structure.itemId(project, "Guarding"), guarding);
+    }
+
+    @Test(description = "The export carries the bank accounts the payment methods with their accounts and the suppliers but no cash custody", testName = "9253609d-2bec-4674-87bf-72b917b30327", priority = 27)
+    public void theExportCarriesTheBankAccountsThePaymentMethodsWithTheirAccountsAndTheSuppliersButNoCashCustody() {
+        final @NotNull String project = project();
+        final @NotNull String path = "/projects/" + project;
+        final @NotNull String bank = given(Api.asAdmin()).get(path + "/accounts").then().statusCode(200).extract().path("find { it.name == '" + BANK + "' }.id");
+        given(Api.asAdmin()).body(Map.of("type", "cashCustody", "name", "Site cash", "custodianId", People.in(project).id())).post(path + "/accounts").then().statusCode(200);
+        given(Api.asAdmin()).body(Map.of("name", "Transfer", "accountIds", List.of(bank))).post(path + "/payment-methods").then().statusCode(200);
+        final @NotNull JsonPath exported = given(Api.asAdmin()).get(path + "/project-file/json").then().statusCode(200).extract().jsonPath();
+        assertEquals(exported.getList("accounts.name"), List.of(BANK));
+        assertEquals(exported.getList("paymentMethods.find { it.name == 'Transfer' }.paysFrom"), List.of(BANK));
+        assertTrue(exported.getList("suppliers.name").contains("شركة النخيل"));
     }
 }

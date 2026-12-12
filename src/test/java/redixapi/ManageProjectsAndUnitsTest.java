@@ -434,7 +434,7 @@ public class ManageProjectsAndUnitsTest {
         assertEquals(listed(project).getString("location"), "");
         locate(project, "  " + MAP_LINK + "  ").then().statusCode(200).body("location", equalTo(MAP_LINK));
         given(member.asked()).get("/projects").then().statusCode(200).body("find { it.id == '" + project + "' }.location", equalTo(MAP_LINK));
-        assertEquals(History.said(Api.asAdmin(), project, "?area=project").get(0), "changed project " + started.getString("name"));
+        assertEquals(History.said(Api.asAdmin(), project, "?area=project").get(0), "changed projectLocation " + started.getString("name"));
     }
 
     @Test(description = "More_info_an empty location clears it", testName = "a0f16491-7e5b-4b35-97f1-6d478b8472bf", priority = 43)

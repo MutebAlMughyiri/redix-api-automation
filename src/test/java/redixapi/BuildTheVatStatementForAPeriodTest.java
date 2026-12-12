@@ -6,6 +6,7 @@ package redixapi;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
+import redix.support.Contracts;
 import redix.support.Entries;
 import redix.support.People;
 import redix.support.Projects;
@@ -53,5 +54,28 @@ public class BuildTheVatStatementForAPeriodTest {
         Entries.approved(project, Map.of("amount", 115, "description", ""));
         final @NotNull Workbook book = Workbook.at(Api.asAdmin(), "/projects/" + project + "/vat-statement/xlsx" + Projects.quarter());
         assertEquals(book.row(book.sheets().get(0), 3).subList(0, 5), List.of(String.valueOf(Workbook.day(Projects.today())), "", Structure.ITEM, "", "115"));
+    }
+
+    @Test(description = "A payment into a contract is not on the VAT statement", testName = "9dfab535-43bd-4970-ab4c-b3b1753bdad9", priority = 3)
+    public void aPaymentIntoAContractIsNotOnTheVatStatement() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String item = Structure.itemId(project, Structure.EMPTY_ITEM);
+        final @NotNull String payment = Entries.record(Api.asAdmin(), project, Entries.paymentOf(project, item, Contracts.add(project, item, "Contractor Z"), 1000)).then().statusCode(201)
+                .extract().path("id");
+        Entries.submit(project, payment);
+        Entries.approve(project, payment);
+        Entries.approved(project, Map.of("amount", 115, "description", ""));
+        final @NotNull Workbook book = Workbook.at(Api.asAdmin(), "/projects/" + project + "/vat-statement/xlsx" + Projects.quarter());
+        final @NotNull String sheet = book.sheets().get(0);
+        assertEquals(book.row(sheet, 3).subList(0, 5), List.of(String.valueOf(Workbook.day(Projects.today())), "", Structure.ITEM, "", "115"));
+        assertEquals(book.row(sheet, 4).get(0), "الإجمالي");
+    }
+
+    @Test(description = "The VAT statements file asks seeVat beside downloadVatStatement", testName = "edb7252c-30dd-4674-a533-71a5c0dc5851", priority = 4)
+    public void theVatStatementsFileAsksSeeVatBesideDownloadVatStatement() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String file = "/projects/" + project + "/vat-statement/xlsx" + Projects.quarter();
+        given(People.in(project, "downloadVatStatement").asked()).get(file).then().statusCode(403);
+        given(People.in(project, "downloadVatStatement", "seeVat").asked()).get(file).then().statusCode(200);
     }
 }

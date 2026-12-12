@@ -260,4 +260,10 @@ public class SetTheDefaultProjectTest {
         given(person.asked()).get("/projects").then().statusCode(200);
         given(Api.as(other)).get("/projects").then().statusCode(401);
     }
+
+    @Test(description = "A confirmation asked in a language REDIX does not speak is in Arabic", testName = "1ce4cbc5-7cc2-44c0-9b97-2ce3b9425e8c", priority = 22)
+    public void aConfirmationAskedInALanguageRedixDoesNotSpeakIsInArabic() {
+        final @NotNull Person person = People.in(Projects.approved());
+        assertEquals(Emails.templateOf(confirmationTo(person, "new." + person.email(), "fr")), "confirm-ar");
+    }
 }

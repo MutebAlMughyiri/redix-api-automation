@@ -402,4 +402,13 @@ public class ManageUsersTest {
         assertTrue(Duration.between(Instant.parse(seen), Instant.now()).abs().toMinutes() < 2, "last seen at " + seen);
         given(Api.asAdmin()).body(Map.of("roleName", "مراقب")).put("/projects/" + project + "/users/" + id + "/role-name").then().statusCode(200).body("lastSeenAt", equalTo(seen));
     }
+
+    @Test(description = "A holder of edit users alone changes a persons name and a member without it cannot", testName = "2a30a3ad-5354-4418-bc93-6e30f8bf8a08", priority = 36)
+    public void aHolderOfEditUsersAloneChangesAPersonsNameAndAMemberWithoutItCannot() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person person = People.in(project);
+        final @NotNull Map<String, String> renamed = Map.of("displayName", "Renamed Person", "mobile", "05" + People.tag(), "email", person.email());
+        given(People.in(project).asked()).body(renamed).put("/users/" + person.id()).then().statusCode(403);
+        given(People.in(project, "editUsers").asked()).body(renamed).put("/users/" + person.id()).then().statusCode(200).body("displayName", equalTo("Renamed Person"));
+    }
 }
