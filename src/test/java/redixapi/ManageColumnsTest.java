@@ -30,12 +30,14 @@ import static redix.support.Api.refusedAs;
 
 /** UC-013, redix-api #196: a project keeps one list of columns of its own, in one order, and each table ticks the ones it asks. */
 public class ManageColumnsTest {
+    private static final @NotNull String ACCOUNT = "الحساب";
+
     private static @NotNull Response send(final @NotNull String method, final @NotNull String path, final @NotNull Object body) {
         return given(Api.asAdmin()).body(body).request(method, path);
     }
 
     private static @NotNull Map<String, Object> column(final @NotNull String name, final @NotNull String holds) {
-        return new HashMap<>(Map.of("name", name, "holds", holds, "showInReports", false, "action", "none"));
+        return new HashMap<>(Map.of("name", name, "holds", holds, "showInReports", false));
     }
 
     private static @NotNull String columns(final @NotNull String projectId) {
@@ -82,7 +84,7 @@ public class ManageColumnsTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String weight = send("POST", columns(project), column("Weight", "number")).then().statusCode(201).extract().path("id");
         assertEquals(Structure.columns(project).getString("[-1].id"), weight);
-        send("PUT", columns(project) + "/" + weight, Map.of("name", "Mass", "showInReports", true, "action", "none")).then().statusCode(200);
+        send("PUT", columns(project) + "/" + weight, Map.of("name", "Mass", "showInReports", true)).then().statusCode(200);
         assertEquals(columnNamed(project, "Mass").getString("id"), weight);
         assertTrue(columnNamed(project, "Mass").getBoolean("showInReports"));
         given(Api.asAdmin()).delete(columns(project) + "/" + weight).then().statusCode(200);
@@ -120,7 +122,7 @@ public class ManageColumnsTest {
         refusedAs(send("POST", columns(project), column("n".repeat(101), "text")), 400, "invalidName");
         refusedAs(send("POST", columns(project), column("  ", "text")), 400, "invalidName");
         refusedAs(send("POST", columns(project), column("العدد", "text")), 409, "columnNameTaken");
-        refusedAs(send("PUT", columnOf(project, "العدد"), Map.of("name", "سعر الحبة", "showInReports", true, "action", "none")), 409, "columnNameTaken");
+        refusedAs(send("PUT", columnOf(project, "العدد"), Map.of("name", "سعر الحبة", "showInReports", true)), 409, "columnNameTaken");
         send("POST", columns(project), column("n".repeat(100), "text")).then().statusCode(201);
     }
 
@@ -214,14 +216,14 @@ public class ManageColumnsTest {
         assertEquals(Structure.columns(project).getList("name"), Structure.FIXED_COLUMNS);
     }
 
-    @Test(description = "The fixed columns are renamed and moved and stay in the reports", testName = "13d74bf6-3fc1-4c5a-9513-65757b0d25ec", priority = 12)
-    public void theFixedColumnsAreRenamedAndMovedAndStayInTheReports() {
+    @Test(description = "The fixed columns are renamed and moved, and stay in the reports but the account", testName = "13d74bf6-3fc1-4c5a-9513-65757b0d25ec", priority = 12)
+    public void theFixedColumnsAreRenamedAndMovedAndStayInTheReportsButTheAccount() {
         final @NotNull String project = Projects.approved();
-        for (final @NotNull String name : Structure.FIXED_COLUMNS) {
+        for (final @NotNull String name : Structure.FIXED_COLUMNS.stream().filter(name -> !name.equals(ACCOUNT)).toList()) {
             final @NotNull String id = Structure.columnId(project, name);
             final @NotNull String holds = columnNamed(project, name).getString("holds");
-            send("PUT", columns(project) + "/" + id, Map.of("name", "Renamed " + holds, "showInReports", true, "action", "none")).then().statusCode(200);
-            refusedAs(send("PUT", columns(project) + "/" + id, Map.of("name", "Renamed " + holds, "showInReports", false, "action", "none")), 409, "fixedColumn");
+            send("PUT", columns(project) + "/" + id, Map.of("name", "Renamed " + holds, "showInReports", true)).then().statusCode(200);
+            refusedAs(send("PUT", columns(project) + "/" + id, Map.of("name", "Renamed " + holds, "showInReports", false)), 409, "fixedColumn");
             assertEquals(columnNamed(project, "Renamed " + holds).getString("holds"), holds);
             assertTrue(columnNamed(project, "Renamed " + holds).getBoolean("showInReports"));
         }
@@ -231,11 +233,24 @@ public class ManageColumnsTest {
         assertEquals(Structure.columns(project).getList("id"), ids);
     }
 
+    @Test(description = "The account leaves the reports when unticked, and comes back when ticked", testName = "841610ba-3e01-44c5-9558-0f785f52e707", priority = 12)
+    public void theAccountLeavesTheReportsWhenUntickedAndComesBackWhenTicked() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String id = Structure.columnId(project, ACCOUNT);
+        Entries.approved(project, Map.of());
+        final @NotNull String report = "/projects/" + project + "/reports/items/" + Structure.itemId(project, Structure.ITEM);
+        send("PUT", columns(project) + "/" + id, Map.of("name", ACCOUNT, "showInReports", false)).then().statusCode(200);
+        assertFalse(columnNamed(project, ACCOUNT).getBoolean("showInReports"));
+        assertFalse(given(Api.asAdmin()).get(report).then().statusCode(200).extract().jsonPath().getList("tables[0].columns.name").contains(ACCOUNT));
+        send("PUT", columns(project) + "/" + id, Map.of("name", ACCOUNT, "showInReports", true)).then().statusCode(200);
+        assertTrue(given(Api.asAdmin()).get(report).then().statusCode(200).extract().jsonPath().getList("tables[0].columns.name").contains(ACCOUNT));
+    }
+
     @Test(description = "A column that is not a fixed one is renamed taken out of the reports and required by its table", testName = "3adc1c73-a051-468d-a33f-cb972109d299", priority = 13)
     public void aColumnThatIsNotAFixedOneIsRenamedTakenOutOfTheReportsAndRequiredByItsTable() {
         final @NotNull String project = Projects.approved();
         final @NotNull String supplier = Structure.columnId(project, "المورد");
-        send("PUT", columns(project) + "/" + supplier, Map.of("name", "الشركة", "showInReports", false, "action", "none")).then().statusCode(200);
+        send("PUT", columns(project) + "/" + supplier, Map.of("name", "الشركة", "showInReports", false)).then().statusCode(200);
         assertEquals(columnNamed(project, "الشركة").getString("id"), supplier);
         assertFalse(columnNamed(project, "الشركة").getBoolean("showInReports"));
         tick(project, Structure.ITEM, supplier, true);
@@ -290,7 +305,7 @@ public class ManageColumnsTest {
         given(Api.asAdmin()).delete(columns(project) + "/" + weight).then().statusCode(200);
         given(Api.asAdmin()).delete(columns(project) + "/" + weight).then().statusCode(404);
         given(Api.asAdmin()).get(columns(project) + "/" + weight + "/use").then().statusCode(404);
-        send("PUT", columns(project) + "/" + weight, Map.of("name", "Weight", "showInReports", false, "action", "none")).then().statusCode(404);
+        send("PUT", columns(project) + "/" + weight, Map.of("name", "Weight", "showInReports", false)).then().statusCode(404);
         send("POST", columns(project), column("Weight", "text")).then().statusCode(201);
     }
 
@@ -332,7 +347,7 @@ public class ManageColumnsTest {
         final @NotNull String theirs = columns(project) + "/" + Structure.columnId(other, "العدد");
         given(Api.asAdmin()).get(theirs + "/use").then().statusCode(404);
         given(Api.asAdmin()).delete(theirs).then().statusCode(404);
-        send("PUT", theirs, Map.of("name", "Taken", "showInReports", false, "action", "none")).then().statusCode(404);
+        send("PUT", theirs, Map.of("name", "Taken", "showInReports", false)).then().statusCode(404);
         send("POST", columns(project) + "/" + Structure.columnId(other, Structure.ENTRY_TYPE) + "/choices", Map.of("name", "Taken")).then().statusCode(404);
         assertTrue(Structure.columns(other).getList("name").contains("العدد"));
         assertFalse(columnNamed(other, Structure.ENTRY_TYPE).getList("choices.name").contains("Taken"));
@@ -345,7 +360,7 @@ public class ManageColumnsTest {
         Projects.close(project);
         refusedAs(send("POST", columns(project), column("Weight", "number")), 409, "projectFinished");
         refusedAs(send("POST", columns(project) + "/reorder", Map.of("ids", ids)), 409, "projectFinished");
-        refusedAs(send("PUT", columnOf(project, "العدد"), Map.of("name", "Count", "showInReports", true, "action", "none")), 409, "projectFinished");
+        refusedAs(send("PUT", columnOf(project, "العدد"), Map.of("name", "Count", "showInReports", true)), 409, "projectFinished");
         refusedAs(given(Api.asAdmin()).delete(columnOf(project, "العدد")), 409, "projectFinished");
         assertEquals(Structure.columns(project).getList("id"), ids);
     }

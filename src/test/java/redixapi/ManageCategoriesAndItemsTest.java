@@ -114,7 +114,6 @@ public class ManageCategoriesAndItemsTest {
         final @NotNull JsonPath columns = Structure.columns(project);
         assertEquals(columns.getList("name"), List.of("التاريخ", "الوصف", Structure.MOVEMENT_TYPE, "الحساب", "المبلغ"));
         assertEquals(columns.getList("holds"), List.of("entryDate", "description", "movement", "account", "entryAmount"));
-        assertEquals(columns.getList("action"), List.of("none", "none", "negate", "none", "none"));
         assertEquals(columns.getList("showInReports"), List.of(true, true, true, true, true));
     }
 
