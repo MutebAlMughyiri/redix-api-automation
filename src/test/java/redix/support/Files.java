@@ -3,8 +3,11 @@
 
 package redix.support;
 
+import io.restassured.config.HttpClientConfig;
+import io.restassured.config.RestAssuredConfig;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
+import org.apache.http.entity.mime.HttpMultipartMode;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.IOException;
@@ -50,8 +53,9 @@ public final class Files {
         return ("%PDF-1.4\n%" + ThreadLocalRandom.current().nextLong() + " " + new String(padding, StandardCharsets.US_ASCII) + "\n%%EOF\n").getBytes(StandardCharsets.US_ASCII);
     }
 
-    /** Sends a file as the multipart file of an upload to path, named name and said to be of type. */
+    /** Sends a file as the multipart file of an upload to path, named name in UTF-8 as a phone or a browser names it, and said to be of type. */
     public static @NotNull Response upload(final @NotNull RequestSpecification as, final @NotNull String path, final @NotNull String name, final byte @NotNull [] file, final @NotNull String type) {
-        return given(as).contentType("multipart/form-data").multiPart("file", name, file, type).post(path);
+        return given(as).config(RestAssuredConfig.config().httpClient(HttpClientConfig.httpClientConfig().httpMultipartMode(HttpMultipartMode.RFC6532))).contentType("multipart/form-data")
+                .multiPart("file", name, file, type).post(path);
     }
 }

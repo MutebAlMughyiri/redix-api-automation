@@ -205,4 +205,12 @@ public class StoreAnInvoiceOrReceiptAttachmentTest {
                 .body("code", equalTo("unknownAttachment"));
         assertEquals(contracts(project).getList("$"), List.of());
     }
+
+    @Test(description = "A name past 255 letters is kept as its last 255", testName = "cc385a4d-2faf-491c-b543-101b1914c67c", priority = 19)
+    public void aNamePast255LettersIsKeptAsItsLast255() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String whole = "ف".repeat(251) + ".png";
+        upload(Api.asAdmin(), project, whole, Files.png(1024), "image/png").then().statusCode(201).body("fileName", equalTo(whole));
+        upload(Api.asAdmin(), project, "ق".repeat(45) + whole, Files.png(1024), "image/png").then().statusCode(201).body("fileName", equalTo(whole));
+    }
 }
