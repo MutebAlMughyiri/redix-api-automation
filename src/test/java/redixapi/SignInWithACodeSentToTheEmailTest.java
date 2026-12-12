@@ -9,6 +9,7 @@ import org.testng.annotations.Test;
 import redix.model.auth.AskRequest;
 import redix.model.auth.RefreshRequest;
 import redix.model.auth.Session;
+import redix.model.auth.SignInRequest;
 import redix.model.users.NewPerson;
 import redix.support.Api;
 import redix.support.Emails;
@@ -59,6 +60,11 @@ public class SignInWithACodeSentToTheEmailTest {
         final @NotNull String last = Emails.last();
         askForCode(login, language).then().statusCode(202);
         return Emails.next(address, last);
+    }
+
+    /** Signs login in with code on install, whatever the API answers. */
+    private static @NotNull Response finishOn(final @NotNull String login, final @NotNull String code, final @NotNull String install) {
+        return given(Api.anonymous()).body(SignInRequest.builder().login(login).install(install).code(code).build()).post("/auth/email-code/finish");
     }
 
     private static @NotNull String wrongCode(final @NotNull String code) {
@@ -444,5 +450,13 @@ public class SignInWithACodeSentToTheEmailTest {
         final @NotNull NewPerson typed = People.request().email(email).build();
         given(Api.asAdmin()).body(typed).post("/projects/" + Projects.approved() + "/users").then().statusCode(201).body("displayName", equalTo(typed.getDisplayName()))
                 .body("mobile", equalTo(typed.getMobile()));
+    }
+
+    @Test(description = "An install named past 64 characters is refused and one of 64 signs in", testName = "ead8d226-80dd-4a89-8546-5e480c0854f0", priority = 42)
+    public void anInstallNamedPast64CharactersIsRefusedAndOneOf64SignsIn() {
+        final @NotNull Person person = person();
+        final @NotNull String code = People.codeFor(person.email());
+        refusedAs(finishOn(person.email(), code, "i".repeat(65)), 400, "badRequest");
+        finishOn(person.email(), code, "i".repeat(64)).then().statusCode(200).body("userId", equalTo(person.id()));
     }
 }
