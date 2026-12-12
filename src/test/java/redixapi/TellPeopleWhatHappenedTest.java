@@ -89,10 +89,13 @@ public class TellPeopleWhatHappenedTest {
     @Test(description = "Nobody is told of their own decision", testName = "1de537ac-0b10-425f-9b41-37c91092f94c", priority = 6)
     public void nobodyIsToldOfTheirOwnDecision() {
         final @NotNull String project = Projects.approved();
-        final @NotNull Person decider = People.in(project, "approveEntries", "recordEntries", "sendEntries", "chargeAnyAccount");
+        final @NotNull Person decider = People.in(project, "approveEntries", "rejectEntries", "recordEntries", "sendEntries", "chargeAnyAccount");
         final @NotNull String entry = sentBy(decider, project);
         given(decider.asked()).body(Map.of("entryIds", List.of(entry))).post("/projects/" + project + "/entries/approve").then().statusCode(200);
         assertEquals(kindsAbout(decider.asked(), entry), List.of());
+        final @NotNull String rejected = sentBy(decider, project);
+        given(decider.asked()).body(Map.of("reason", "Wrong supplier")).post("/projects/" + project + "/entries/" + rejected + "/reject").then().statusCode(200);
+        assertEquals(kindsAbout(decider.asked(), rejected), List.of());
     }
 
     @Test(description = "The admins decision tells the manager of the project", testName = "77cd614d-e7f5-42f7-8379-15e3b8b543cb", priority = 7)
