@@ -17,6 +17,8 @@ import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotEquals;
+import static org.testng.Assert.assertTrue;
 import static redix.support.Api.refusedAs;
 
 public class ReconcileAccountBalancesTest {
@@ -65,5 +67,15 @@ public class ReconcileAccountBalancesTest {
         final @NotNull JsonPath checked = latest(project);
         assertEquals(checked.getList("balances.findAll { it.wasChecked }.accountId"), List.of(counted));
         assertEquals(checked.getList("balances.findAll { !it.wasChecked }.accountId"), List.of(spare));
+    }
+
+    @Test(description = "A project never reconciled reads its latest reconciliation at the zero moment, in UTC", testName = "fa3918ab-7523-4016-8b21-9b080623edb3", priority = 4)
+    public void aProjectNeverReconciledReadsItsLatestReconciliationAtTheZeroMomentInUtc() {
+        final @NotNull String project = Projects.approved();
+        assertEquals(latest(project).getString("at"), "0001-01-01T00:00:00Z");
+        Accounts.count(project, Map.of(Accounts.bank(project), 25)).then().statusCode(200);
+        final @NotNull String counted = latest(project).getString("at");
+        assertNotEquals(counted, "0001-01-01T00:00:00Z");
+        assertTrue(counted.endsWith("Z"), counted);
     }
 }
