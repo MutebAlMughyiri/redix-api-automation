@@ -151,10 +151,10 @@ public class PermissionsTest {
     public void everyRouteRefusesWhoeverLacksItsPermissionAndOpensOnceItIsTicked() {
         // Loading a project file needs approving entries, recording revenue, checking the balances and generating reports beside its own permission
         // (findings row 342), which LoadAProjectFileTest proves, and a document's file either of two (redix-api #208 D5), which KeepAProjectsDocumentsTest
-        // proves; and a report's file its own see permission beside the download one (findings row 527), which IssueANumberedPeriodicReportTest and
-        // BuildTheVatStatementForAPeriodTest prove; one tick cannot open them.
+        // proves; and a report's file its own see permission beside the download one, which the API document names as its rule also checking it
+        // (findings row 527), and IssueANumberedPeriodicReportTest and BuildTheVatStatementForAPeriodTest prove; one tick cannot open them.
         final @NotNull List<Route> gated = Routes.every().stream().filter(route -> route.path().contains("{projectId}") && !route.permission().isEmpty()
-                && !Set.of("approveProjects", "downloadReports", "downloadVatStatement").contains(route.permission())
+                && !route.permission().equals("approveProjects") && !route.description().contains("also checks Download")
                 && !route.toString().equals("POST /projects/{projectId}/project-file")
                 && !route.toString().equals("POST /projects/{projectId}/attachments/document")).toList();
         assertTrue(gated.size() > 100, gated.size() + " routes need a permission of a project");
