@@ -93,7 +93,8 @@ public final class Report implements ISuiteListener, ITestListener {
 
     /**
      * Writes each request and the API's answer into the running test's page. A route under /auth/ shows only its method, path and status:
-     * its bodies hold codes and tokens, and the report is shared.
+     * its bodies hold codes and tokens, and the report is shared. An answer that is not JSON - a workbook, a PDF - shows as its type and size, so
+     * the report stays small enough to open (findings row 530).
      */
     static final class Exchange implements Filter {
         @Override
@@ -109,7 +110,11 @@ public final class Report implements ISuiteListener, ITestListener {
                 if (body != null) {
                     test.info(MarkupHelper.createCodeBlock(String.valueOf(body), CodeLanguage.JSON));
                 }
-                test.info(MarkupHelper.createCodeBlock(answer.asPrettyString(), CodeLanguage.JSON));
+                if (answer.getContentType().contains("json")) {
+                    test.info(MarkupHelper.createCodeBlock(answer.asPrettyString(), CodeLanguage.JSON));
+                } else {
+                    test.info("Answer: " + answer.getContentType() + ", " + answer.asByteArray().length + " bytes");
+                }
             }
             return answer;
         }
