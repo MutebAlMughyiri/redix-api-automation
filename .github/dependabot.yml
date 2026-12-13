@@ -1,0 +1,11 @@
+# Dependabot, as redix-api's and redix-app's (the owner, 13 Nov 2026): once a week, one pull request raising the workflows' actions,
+# so the actions here run at the versions the other repos' CI runs (redix-api findings row 546).
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      actions:
+        patterns: ["*"]
