@@ -87,7 +87,7 @@ public class RegisterAProjectAndApproveItTest {
         assertEquals(waiting.getString("name"), name);
         assertTrue(waiting.getString("managerName").startsWith("Manager "), waiting.getString("managerName"));
         assertEquals(waiting.getString("managerEmail"), newcomer.email());
-        assertTrue(waiting.getString("managerMobile").startsWith("05"), waiting.getString("managerMobile"));
+        assertTrue(waiting.getString("managerMobile").startsWith("+9665"), waiting.getString("managerMobile"));
         assertEquals(waiting.getList("units"), List.of("A1", "B2"));
         assertEquals(waiting.getString("description"), "Four villas");
         given(People.in(Projects.approved(), "editProject").asked()).get("/projects/registered").then().statusCode(403);

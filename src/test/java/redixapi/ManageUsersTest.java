@@ -81,7 +81,7 @@ public class ManageUsersTest {
         final @NotNull Person person = People.in(Projects.approved());
         final @NotNull String mobile = "05" + People.tag();
         edit(person.id(), "Renamed Person", mobile, person.email()).then().statusCode(200).body("displayName", equalTo("Renamed Person"))
-                .body("mobile", equalTo(mobile)).body("email", equalTo(person.email()));
+                .body("mobile", equalTo(People.kept(mobile))).body("email", equalTo(person.email()));
         given(person.asked()).get("/projects").then().statusCode(200);
     }
 

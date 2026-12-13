@@ -19,6 +19,9 @@ public final class Api {
     /** The API's address: REDIX_API_URL, or the Dev server on this machine, never qa. */
     public static final @NotNull String URL = System.getenv().getOrDefault("REDIX_API_URL", "http://127.0.0.1:5010");
 
+    /** The web door's address: REDIX_WEB_URL, or the Dev server's on this machine, where Meta posts what people write to WhatsApp (redix-api #215 D6). */
+    public static final @NotNull String WEB = System.getenv().getOrDefault("REDIX_WEB_URL", "http://127.0.0.1:5020");
+
     private Api() {
     }
 

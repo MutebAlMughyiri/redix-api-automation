@@ -45,7 +45,7 @@ public class ConfigurableValuesAndHowLongTheAppWaitsTest {
         limits.forEach((key, limit) -> assertEquals(values.get(key), limit, key));
         final @NotNull Set<String> keys = new HashSet<>(limits.keySet());
         keys.addAll(List.of("appMinimumBuild", "appUpdateLink", "fileLimitBytes", "fileTimeoutSeconds", "googleSignIn", "pageMost", "pageSize", "pictureLimitBytes", "requestSizeMegabytes", "requestTimeoutSeconds",
-                "vatRatePercent"));
+                "telegramSignIn", "vatRatePercent", "whatsAppSignIn"));
         assertEquals(values.keySet(), keys);
     }
 }

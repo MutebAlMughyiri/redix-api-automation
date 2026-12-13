@@ -93,7 +93,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         final @NotNull Person person = People.in(Projects.approved(), typed);
         final @NotNull String other = Projects.approved();
         create(other, People.bareRequest("recordEntries").email(person.email().toUpperCase()).build()).then().statusCode(201).body("id", equalTo(person.id()))
-                .body("displayName", equalTo(typed.getDisplayName())).body("mobile", equalTo(typed.getMobile()))
+                .body("displayName", equalTo(typed.getDisplayName())).body("mobile", equalTo(People.kept(typed.getMobile())))
                 .body("projects.find { it.projectId == '" + other + "' }.permissions", equalTo(List.of("readProject", "recordEntries")));
     }
 

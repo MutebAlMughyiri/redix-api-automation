@@ -40,6 +40,11 @@ public final class People {
         return String.valueOf(ThreadLocalRandom.current().nextInt(10_000_000, 99_999_999));
     }
 
+    /** A mobile as REDIX keeps it: a local 05XXXXXXXX in its international form, +9665XXXXXXXX (redix-api #215 R15, D12). */
+    public static @NotNull String kept(final @NotNull String mobile) {
+        return mobile.startsWith("05") ? "+966" + mobile.substring(1) : mobile;
+    }
+
     /** The seven features every member holds, which the form adding a person ticks (redix-api #208 R5, Q3). */
     public static final @NotNull List<String> EVERY_MEMBER = List.of("seeSummary", "seeOthersEntries", "seeAccounts", "seeAccountHistory", "seeSuppliers",
             "seeContracts", "seeDocuments");

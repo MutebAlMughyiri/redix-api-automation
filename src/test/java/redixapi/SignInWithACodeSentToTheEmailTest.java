@@ -417,7 +417,7 @@ public class SignInWithACodeSentToTheEmailTest {
         final @NotNull String mobile = "05" + People.tag();
         given(person.asked()).body(Map.of("displayName", "Person", "mobile", mobile)).put("/me").then().statusCode(204);
         final @NotNull String code = Emails.codeIn(emailAfterAsking(person.email(), mobile, "en"));
-        People.finish(mobile, code).then().statusCode(200).body("userId", equalTo(person.id())).body("mobile", equalTo(mobile));
+        People.finish(mobile, code).then().statusCode(200).body("userId", equalTo(person.id())).body("mobile", equalTo(People.kept(mobile)));
     }
 
     @Test(description = "A mobile no account holds gets no code and makes no account", testName = "6f77e33c-a7be-4a69-afb2-c3838b7a274f", priority = 38)
@@ -449,7 +449,7 @@ public class SignInWithACodeSentToTheEmailTest {
         askForCode(email, "ar").then().statusCode(202);
         final @NotNull NewPerson typed = People.request().email(email).build();
         given(Api.asAdmin()).body(typed).post("/projects/" + Projects.approved() + "/users").then().statusCode(201).body("displayName", equalTo(typed.getDisplayName()))
-                .body("mobile", equalTo(typed.getMobile()));
+                .body("mobile", equalTo(People.kept(typed.getMobile())));
     }
 
     @Test(description = "An install named past 64 characters is refused and one of 64 signs in", testName = "ead8d226-80dd-4a89-8546-5e480c0854f0", priority = 42)
