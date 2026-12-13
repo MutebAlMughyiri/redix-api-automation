@@ -358,11 +358,11 @@ public class SignInWithACodeSentToTheEmailTest {
                 }));
             }
             ready.countDown();
-            int opened = 0;
+            final @NotNull List<Integer> statuses = new ArrayList<>();
             for (final @NotNull Future<Integer> answer : answers) {
-                opened += answer.get() == 200 ? 1 : 0;
+                statuses.add(answer.get());
             }
-            assertEquals(opened, 1, "sessions from one code");
+            assertEquals(statuses.stream().sorted().toList(), List.of(200, 400, 400, 400, 400), "one session, and four answered as a wrong code");
         }
     }
 

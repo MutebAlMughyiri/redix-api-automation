@@ -97,7 +97,6 @@ public final class Entries {
         return record(Api.asAdmin(), projectId, body).then().statusCode(201).extract().path("id");
     }
 
-    /** Sends the admin's draft for approval. */
     /** The entry entryId of the project as as reads it. */
     public static @NotNull JsonPath read(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String entryId) {
         return given(as).get("/projects/" + projectId + "/entries/" + entryId).then().statusCode(200).extract().jsonPath();
@@ -108,6 +107,7 @@ public final class Entries {
         return read(Api.asAdmin(), projectId, entryId);
     }
 
+    /** Sends the admin's draft for approval. */
     public static void submit(final @NotNull String projectId, final @NotNull String entryId) {
         given(Api.asAdmin()).post("/projects/" + projectId + "/entries/" + entryId + "/submit").then().statusCode(200);
     }
