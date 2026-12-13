@@ -254,6 +254,7 @@ public class StoreAnInvoiceOrReceiptAttachmentTest {
         final @NotNull String entry = Entries.draft(project, Api.asAdmin());
         final @NotNull String attachment = kept(project, picture);
         given(Api.asAdmin()).body(Map.of("attachmentId", attachment)).post("/projects/" + project + "/entries/" + entry + "/invoice").then().statusCode(200);
+        Entries.submit(project, entry);
         Entries.approve(project, entry);
         final @NotNull Workbook book = Workbook.at(Api.asAdmin(), "/projects/" + project + "/periodic-reports/" + issued(project) + "/xlsx");
         final @NotNull String sheet = sheetShowingTheAttachmentWord(book);
