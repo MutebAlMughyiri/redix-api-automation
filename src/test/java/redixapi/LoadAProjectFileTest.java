@@ -14,9 +14,11 @@ import redix.support.Entries;
 import redix.support.Files;
 import redix.support.People;
 import redix.support.People.Person;
+import redix.support.ProjectWorkbook;
 import redix.support.Projects;
 import redix.support.Structure;
 import redix.support.Suppliers;
+import redix.support.Workbook;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -387,5 +389,107 @@ public class LoadAProjectFileTest {
         load(Api.asAdmin(), project, Files.kept("full")).then().statusCode(200);
         assertFalse(entries(project).getList("$").isEmpty(), "the load kept no entry");
         assertEquals(deciderNotifications(decider), List.of(), "a decider was told of entries the load recorded");
+    }
+
+    private static @NotNull Response loadWorkbook(final @NotNull String projectId, final byte @NotNull [] workbook) {
+        return Files.upload(Api.asAdmin(), "/projects/" + projectId + "/project-file", "project.xlsx", workbook, ProjectWorkbook.TYPE);
+    }
+
+    private static @NotNull JsonPath summary(final @NotNull String projectId) {
+        return given(Api.asAdmin()).get("/projects/" + projectId + "/summary").then().statusCode(200).extract().jsonPath();
+    }
+
+    private static @NotNull List<Object> exportedCategories(final @NotNull String projectId) {
+        return given(Api.asAdmin()).get("/projects/" + projectId + "/project-file/json").then().statusCode(200).extract().jsonPath().getList("categories");
+    }
+
+    /** The address of the first cell under the header at address, on the first row: F2 under F1. */
+    private static @NotNull String underHeader(final @NotNull String address) {
+        return address.replace("1", "2");
+    }
+
+    /** Each refused row of a workbook with its place: category, item, table, «#», owner, code, value and column. */
+    private static @NotNull List<String> places(final @NotNull JsonPath rows) {
+        return rows.getList("rows.collect { [it.category, it.item, it.table, it.row, it.owner, it.code, it.value, it.column].join(' / ') }");
+    }
+
+    @Test(description = "A workbook brings its rows its balances and its report as the project file does", testName = "84fcbedf-70b3-423d-be44-e892f35c640f", priority = 29)
+    public void aWorkbookBringsItsRowsItsBalancesAndItsReportAsTheProjectFileDoes() {
+        final @NotNull String text = Files.kept("full");
+        final @NotNull String byFile = project();
+        final @NotNull String byWorkbook = project();
+        final @NotNull JsonPath fromFile = loaded(byFile, text);
+        final @NotNull JsonPath fromWorkbook = loadWorkbook(byWorkbook, ProjectWorkbook.from(text).withNotes("ملاحظات", "يتجاهلها الاستيراد").bytes()).then().statusCode(200).extract().jsonPath();
+        assertEquals(fromWorkbook.getMap("$"), fromFile.getMap("$"), "the workbook brings what the file brings");
+        for (final @NotNull String figure : List.of("revenue", "expenses", "surplus")) {
+            assertEquals(summary(byWorkbook).getDouble(figure), summary(byFile).getDouble(figure), figure);
+        }
+        assertEquals(summary(byWorkbook).getDouble("surplus"), 345.25);
+        assertEquals(reports(byWorkbook).getList("number"), List.of(7));
+        assertEquals(exportedCategories(byWorkbook), exportedCategories(byFile), "the workbook built the structure the file built");
+    }
+
+    @Test(description = "A projects tables exported as a workbook imported elsewhere are the same and add nothing the second time", testName = "c18542d6-1f7b-4f8b-a0d4-a65e926bc5af", priority = 30)
+    public void aProjectsTablesExportedAsAWorkbookImportedElsewhereAreTheSameAndAddNothingTheSecondTime() {
+        final @NotNull String from = project();
+        loaded(from, Files.kept("full"));
+        final @NotNull String path = "/projects/" + from + "/project-file/xlsx";
+        given(Api.asAdmin()).get(path).then().statusCode(200).contentType(ProjectWorkbook.TYPE);
+        final @NotNull Workbook shown = Workbook.at(Api.asAdmin(), path);
+        assertEquals(shown.sheets().subList(0, 6), List.of("البنود", "الأعمدة", "الحسابات", "طرق الدفع", "الموردون", "التقرير"));
+        assertTrue(shown.sheets().contains("بلاط"), "a sheet per table");
+        assertFalse(shown.sheets().contains("دفعات مقاول الاختبار"), "the export holds a contract");
+        assertTrue(shown.isHidden("القوائم"), "the lists the drop-downs read are hidden");
+        assertTrue(shown.shows("بلاط", "نوع القيد"), "a table's sheet is headed by the columns it ticks");
+        assertTrue(shown.choice("بلاط", underHeader(shown.find("بلاط", "نوع القيد"))).source().contains("القوائم"), "a list column chooses from its choices");
+        final byte @NotNull [] exported = given(Api.asAdmin()).get(path).then().statusCode(200).extract().asByteArray();
+        final @NotNull String to = Projects.started();
+        loadWorkbook(to, exported).then().statusCode(200);
+        assertEquals(exportedCategories(to), exportedCategories(from), "the tables are the same there");
+        assertEquals(loadWorkbook(to, exported).then().statusCode(200).extract().jsonPath().getList("adds"), List.of(), "the second import adds nothing");
+    }
+
+    @Test(description = "A workbook not laid out as a project workbook is refused and nothing is read", testName = "2bc5a3c1-0ee8-4462-9c49-76ee54f26be1", priority = 31)
+    public void aWorkbookNotLaidOutAsAProjectWorkbookIsRefusedAndNothingIsRead() {
+        final @NotNull String project = project();
+        final @NotNull String text = Files.kept("full");
+        for (final byte @NotNull [] workbook : List.of(ProjectWorkbook.from(text).renameSheet("البنود", "Sheet1").bytes(),
+                ProjectWorkbook.from(text).renameHeader("الحسابات", "الرصيد الفعلي", "الرصيد").bytes(), ProjectWorkbook.from(text).set("البنود", 1, "الجانب", "جانب آخر").bytes(),
+                "PK\u0003\u0004 not a zip".getBytes(StandardCharsets.UTF_8))) {
+            loadWorkbook(project, workbook).then().statusCode(400).body("code", equalTo("notAProjectFile"));
+        }
+        nothingSaved(project);
+        loadWorkbook(project, ProjectWorkbook.from(text).bytes()).then().statusCode(200);
+    }
+
+    @Test(description = "A refused row of a workbook names its table its row and its column", testName = "6f2c88de-1ee3-46ea-926b-61302b344aa4", priority = 32)
+    public void aRefusedRowOfAWorkbookNamesItsTableItsRowAndItsColumn() {
+        final @NotNull String project = project();
+        final @NotNull JsonPath rows = loadWorkbook(project, ProjectWorkbook.from(Files.kept("full")).set("بلاط", 1, "العدد", "كثير").set("بلاط", 2, "التاريخ", "2/11/2026").bytes()).then().statusCode(400)
+                .body("code", equalTo("rowsRefused")).extract().jsonPath();
+        assertEquals(places(rows), List.of("التشطيب / بلاط / بلاط / 1 / entry / invalidColumnValue /  / العدد", "التشطيب / بلاط / بلاط / 2 / entry / invalidDate /  / "));
+        nothingSaved(project);
+    }
+
+    @Test(description = "A missing sheet or a column headed twice is listed and nothing is saved", testName = "f8d23ffc-6596-49e0-881a-221f262f45ff", priority = 33)
+    public void aMissingSheetOrAColumnHeadedTwiceIsListedAndNothingIsSaved() {
+        final @NotNull String project = project();
+        final @NotNull String text = Files.kept("full");
+        final @NotNull JsonPath missing = loadWorkbook(project, ProjectWorkbook.from(text).renameSheet("مواد الاختبار", "مواد").bytes()).then().statusCode(400)
+                .body("code", equalTo("rowsRefused")).extract().jsonPath();
+        assertEquals(places(missing), List.of("التشطيب / بلاط / مواد الاختبار / 0 / file / sheetMissing / مواد الاختبار / "));
+        final @NotNull JsonPath twice = loadWorkbook(project, ProjectWorkbook.from(text).renameHeader("بلاط", "العدد", "المورد").bytes()).then().statusCode(400)
+                .body("code", equalTo("rowsRefused")).extract().jsonPath();
+        assertEquals(places(twice), List.of("التشطيب / بلاط / بلاط / 0 / file / columnTwice /  / المورد"));
+        nothingSaved(project);
+    }
+
+    @Test(description = "A workbook past the unzipped limit is refused before any sheet is read", testName = "aa528788-b034-4c5c-9b8d-74fba43f30e0", priority = 34)
+    public void aWorkbookPastTheUnzippedLimitIsRefusedBeforeAnySheetIsRead() {
+        final @NotNull String project = project();
+        final @NotNull ProjectWorkbook workbook = ProjectWorkbook.from(Files.kept("full"));
+        loadWorkbook(project, workbook.paddedTo(65 << 20)).then().statusCode(400).body("code", equalTo("notAProjectFile"));
+        nothingSaved(project);
+        loadWorkbook(project, workbook.paddedTo(1 << 20)).then().statusCode(200);
     }
 }
