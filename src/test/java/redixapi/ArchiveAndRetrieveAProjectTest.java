@@ -21,8 +21,10 @@ import redix.support.Suppliers;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
@@ -58,6 +60,13 @@ public class ArchiveAndRetrieveAProjectTest {
 
     private static @NotNull List<String> suppliers(final @NotNull String projectId) {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/suppliers").then().statusCode(200).extract().jsonPath().getList("name");
+    }
+
+    /** What each History line archived keeps about a permission given to or taken from userId names it by, as the archive holds the line. */
+    private static @NotNull List<Object> permissionsInHistory(final @NotNull String archived, final @NotNull String userId) {
+        final @NotNull List<Map<String, Object>> lines = JsonPath.from(archived).getList("tables.history.findAll { it.table_name == 'ProjectPermissions' }");
+        return lines.stream().flatMap(line -> Stream.of(line.get("before"), line.get("after"))).map(kept -> JsonPath.from((String) kept))
+                .filter(kept -> userId.equals(kept.get("UserId"))).map(kept -> kept.get("Permission")).toList();
     }
 
     private static @NotNull String newSupplier(final @NotNull String projectId) {
@@ -176,5 +185,18 @@ public class ArchiveAndRetrieveAProjectTest {
 
         given(reader.asked()).get("/projects/" + project + "/archive/json").then().statusCode(403);
         retrieve(reader.asked(), project, archived, true).then().statusCode(403);
+    }
+
+    @Test(description = "History keeps a permission given or taken by its name", testName = "8c09a6cf-8d4a-40e1-b00d-0cc61dbea6c7", priority = 10)
+    public void historyKeepsAPermissionGivenOrTakenByItsName() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person person = People.bare(project);
+        given(Api.asAdmin()).post("/projects/" + project + "/users/" + person.id() + "/permissions/approveEntries").then().statusCode(200);
+        given(Api.asAdmin()).delete("/projects/" + project + "/users/" + person.id() + "/permissions/approveEntries").then().statusCode(200);
+
+        final @NotNull List<Object> named = permissionsInHistory(archive(Api.asAdmin(), project), person.id());
+
+        assertEquals(named.stream().filter("ApproveEntries"::equals).count(), 2L, "the giving and the taking do not both keep the name: " + named);
+        assertTrue(named.stream().allMatch(String.class::isInstance), "a History line keeps a permission by a number: " + named);
     }
 }
