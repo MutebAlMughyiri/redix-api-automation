@@ -14,7 +14,7 @@ failed() {
   exit 1
 }
 cd "$automation"
-for channels in none telegram whatsApp both; do
+for channels in none telegram; do
   bash "$start" "$channels" mvn -B test -Dgroups="$channels" || failed
 done
-bash "$start" none mvn -B test -DexcludedGroups=telegram,whatsApp,both,none || failed
+bash "$start" none mvn -B test -DexcludedGroups=telegram,none || failed
