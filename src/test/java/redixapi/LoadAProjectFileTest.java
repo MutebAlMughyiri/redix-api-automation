@@ -1,6 +1,7 @@
 // Copyright 2026 Tech Details. All rights reserved.
 // Use of this file is governed by the LICENSE file at the root of this repository.
 
+// written by pi agent (redix-api code review follow-up).
 package redixapi;
 
 import io.restassured.path.json.JsonPath;
@@ -372,5 +373,19 @@ public class LoadAProjectFileTest {
         assertEquals(exported.getList("accounts.name"), List.of(BANK));
         assertEquals(exported.getList("paymentMethods.find { it.name == 'Transfer' }.paysFrom"), List.of(BANK));
         assertTrue(exported.getList("suppliers.name").contains("شركة النخيل"));
+    }
+
+    /** The entrySubmitted notifications of the notifications as holds them. */
+    private static @NotNull List<String> deciderNotifications(final @NotNull Person decider) {
+        return given(decider.asked()).get("/notifications").then().statusCode(200).extract().jsonPath().getList("findAll { it.kind == 'entrySubmitted' }.kind");
+    }
+
+    @Test(description = "Recording an entry from a project-file load tells no deciders", testName = "0233457e-0476-46d4-9098-fb9a9eaa5640", priority = 28)
+    public void recordingAnEntryFromAProjectFileLoadTellsNoDeciders() {
+        final @NotNull String project = project();
+        final @NotNull Person decider = People.in(project, "approveEntries");
+        load(Api.asAdmin(), project, Files.kept("full")).then().statusCode(200);
+        assertFalse(entries(project).getList("$").isEmpty(), "the load kept no entry");
+        assertEquals(deciderNotifications(decider), List.of(), "a decider was told of entries the load recorded");
     }
 }

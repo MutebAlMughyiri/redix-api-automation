@@ -1,6 +1,7 @@
 // Copyright 2026 Tech Details. All rights reserved.
 // Use of this file is governed by the LICENSE file at the root of this repository.
 
+// written by pi agent (redix-api code review follow-up).
 package redixapi;
 
 import io.restassured.path.json.JsonPath;
@@ -176,5 +177,19 @@ public class TellPeopleWhatHappenedTest {
     @Test(description = "Notification project key_every notification keeps its project which the database now names", testName = "14b5911f-8eb5-4a4c-9725-95063c7119be", priority = 16, enabled = false)
     public void notificationProjectKeyEveryNotificationKeepsItsProjectWhichTheDatabaseNowNames() {
         throw new AssertionError("about the migration that gave every notification its project's key, inside the server; no test proves it since redix-api's Go tests were removed");
+    }
+
+    @Test(description = "A user who cannot see the entry table is not notified about the entry", testName = "b17b2162-f346-4fa8-97f1-08b00b90bc16", priority = 17)
+    public void aUserWhoCannotSeeTheEntryTableIsNotNotifiedAboutTheEntry() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String table = given(Api.asAdmin()).get("/projects/" + project + "/entry-tables").then().statusCode(200).extract().jsonPath().getString("[0].items[0].tables[0].id");
+        final @NotNull Person author = author(project);
+        final @NotNull Person hidden = People.in(project, "approveEntries");
+        final @NotNull Person seen = People.in(project, "approveEntries");
+        People.seeTables(project, hidden.id(), false, table).then().statusCode(200);
+        final @NotNull String entry = Entries.draft(project, author.asked());
+        given(author.asked()).post("/projects/" + project + "/entries/" + entry + "/submit").then().statusCode(200);
+        assertEquals(kindsAbout(hidden.asked(), entry), List.of(), "a decider who cannot see the table was told");
+        assertEquals(kindsAbout(seen.asked(), entry), List.of("entrySubmitted"), "a decider who can see the table was not told");
     }
 }

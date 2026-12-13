@@ -1,6 +1,7 @@
 // Copyright 2026 Tech Details. All rights reserved.
 // Use of this file is governed by the LICENSE file at the root of this repository.
 
+// written by pi agent (redix-api code review follow-up).
 package redixapi;
 
 import io.restassured.response.Response;
@@ -256,5 +257,10 @@ public class PermissionsTest {
     @Test(description = "A route value that does not fit is not found before anyone is asked", testName = "7eccadf1-c407-4b25-a99a-541a551310aa", priority = 24)
     public void aRouteValueThatDoesNotFitIsNotFoundBeforeAnyoneIsAsked() {
         given(Api.anonymous()).get("/projects/12/entries").then().statusCode(404);
+    }
+
+    @Test(description = "A database fault behind the gate answers 500, never 401", testName = "b0f0139d-610d-49dc-b9bd-9b5d89b5414b", priority = 25, enabled = false)
+    public void aDatabaseFaultBehindTheGateAnswers500Never401() {
+        throw new AssertionError("needs a failing Querier in a Go test; the 500-versus-401 distinction cannot be made black-box (access gate ErrDatabase)");
     }
 }

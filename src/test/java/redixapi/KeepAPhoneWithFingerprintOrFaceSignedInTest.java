@@ -1,6 +1,7 @@
 // Copyright 2026 Tech Details. All rights reserved.
 // Use of this file is governed by the LICENSE file at the root of this repository.
 
+// written by pi agent (redix-api code review follow-up).
 package redixapi;
 
 import io.restassured.path.json.JsonPath;
@@ -85,5 +86,10 @@ public class KeepAPhoneWithFingerprintOrFaceSignedInTest {
         biometrics(person.token(), true);
         biometrics(person.token(), false);
         assertEquals(History.kindsOf(person.asked()).subList(0, 2), List.of("biometricsOff", "biometricsOn"));
+    }
+
+    @Test(description = "A biometric device renewed past its idle window is in the history", testName = "93b86666-35e9-43d9-8400-04c0b0786f11", priority = 8, enabled = false)
+    public void aBiometricDeviceRenewedPastItsIdleWindowIsInTheHistory() {
+        throw new AssertionError("needs the server's clock moved past the 12-hour idle window; the renewal on refresh and its signInByFingerprint history line are unproven since redix-api's Go tests were removed");
     }
 }

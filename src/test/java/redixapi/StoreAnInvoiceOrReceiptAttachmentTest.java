@@ -1,6 +1,7 @@
 // Copyright 2026 Tech Details. All rights reserved.
 // Use of this file is governed by the LICENSE file at the root of this repository.
 
+// written by pi agent (redix-api code review follow-up).
 package redixapi;
 
 import io.restassured.path.json.JsonPath;
@@ -9,11 +10,14 @@ import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
+import redix.support.Entries;
 import redix.support.Files;
 import redix.support.History;
 import redix.support.People;
+import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
+import redix.support.Workbook;
 
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
@@ -23,6 +27,7 @@ import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
@@ -225,5 +230,54 @@ public class StoreAnInvoiceOrReceiptAttachmentTest {
         refusedAs(given(Api.asAdmin()).contentType("multipart/form-data; boundary=cut").body(cutShort).post(attachments(project)), 400, "badRequest");
         refusedAs(given(Api.asAdmin()).body(Map.of("file", "invoice.png")).post(attachments(project)), 400, "badRequest");
         upload(Api.asAdmin(), project, "invoice.png", picture, "image/png").then().statusCode(201);
+    }
+
+    /** Issues the next periodic report as the admin; its number. */
+    private static int issued(final @NotNull String projectId) {
+        return given(Api.asAdmin()).post("/projects/" + projectId + "/periodic-reports").then().statusCode(200).extract().path("number");
+    }
+
+    /** The one sheet whose rows show the attachment word. */
+    private static @NotNull String sheetShowingTheAttachmentWord(final @NotNull Workbook book) {
+        for (final @NotNull String sheet : book.sheets()) {
+            if (book.shows(sheet, "فتح المرفق")) {
+                return sheet;
+            }
+        }
+        throw new AssertionError("no sheet shows «فتح المرفق»");
+    }
+
+    @Test(description = "A signed file link opens its file, and a changed or never-made link is not found", testName = "43e06d8b-6954-43ff-9597-4b4729dd863a", priority = 21)
+    public void aSignedFileLinkOpensItsFileAndAChangedOrNeverMadeLinkIsNotFound() {
+        final @NotNull String project = Projects.approved();
+        final byte[] picture = Files.png(1024);
+        final @NotNull String entry = Entries.draft(project, Api.asAdmin());
+        final @NotNull String attachment = kept(project, picture);
+        given(Api.asAdmin()).body(Map.of("attachmentId", attachment)).post("/projects/" + project + "/entries/" + entry + "/invoice").then().statusCode(200);
+        Entries.approve(project, entry);
+        final @NotNull Workbook book = Workbook.at(Api.asAdmin(), "/projects/" + project + "/periodic-reports/" + issued(project) + "/xlsx");
+        final @NotNull String sheet = sheetShowingTheAttachmentWord(book);
+        final @NotNull String link = book.link(sheet, book.find(sheet, "فتح المرفق"));
+        assertEquals(sha256(given(Api.anonymous()).get(link).then().statusCode(200).extract().asByteArray()), sha256(picture), "the link opened another file");
+        given(Api.anonymous()).get(link.substring(0, link.length() - 1) + (link.charAt(link.length() - 1) == 'a' ? "b" : "a")).then().statusCode(404);
+        given(Api.anonymous()).get("/files/" + UUID.randomUUID() + ".AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA").then().statusCode(404);
+    }
+
+    @Test(description = "A file of an entry whose table the reader cannot see is not found", testName = "42ba3b66-0447-4fb8-97b4-0d495a962361", priority = 22)
+    public void aFileOfAnEntryWhoseTableTheReaderCannotSeeIsNotFound() {
+        final @NotNull String project = Projects.approved();
+        final byte[] picture = Files.png(1024);
+        final @NotNull String entry = Entries.draft(project, Api.asAdmin());
+        final @NotNull String attachment = kept(project, picture);
+        given(Api.asAdmin()).body(Map.of("attachmentId", attachment)).post("/projects/" + project + "/entries/" + entry + "/invoice").then().statusCode(200);
+        final @NotNull Person reader = People.in(project, "editProject");
+        People.seeTables(project, reader.id(), false, given(Api.asAdmin()).get("/projects/" + project + "/entry-tables").then().statusCode(200).extract().jsonPath().getString("[0].items[0].tables[0].id")).then().statusCode(200);
+        given(reader.asked()).get(attachments(project) + "/" + attachment).then().statusCode(404);
+        assertEquals(sha256(served(Api.asAdmin(), project, attachment)), sha256(picture), "the admin's own read changed");
+    }
+
+    @Test(description = "An attachment whose file is not kept on disk is not found", testName = "269fa347-f8d4-4e9c-898f-c9900f62a6da", priority = 23, enabled = false)
+    public void anAttachmentWhoseFileIsNotKeptOnDiskIsNotFound() {
+        throw new AssertionError("needs the server's storage folder touched to remove the file under a kept attachment row; no live test proves it (attachments fileOf)");
     }
 }
