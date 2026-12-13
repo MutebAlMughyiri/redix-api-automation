@@ -150,10 +150,10 @@ public class SignInByTelegramTest {
     @Test(description = "A mobile not linked yet is sent nothing, not even an email", testName = "b1ac9973-43aa-4fce-885f-b57f63a5ce90", priority = 9, groups = Channels.TELEGRAM)
     public void aMobileNotLinkedYetIsSentNothingNotEvenAnEmail() {
         final @NotNull Member member = member();
-        final int before = Emails.total();
+        final int before = Emails.codes();
         askForCode(member.mobile(), "en").then().statusCode(202);
         Emails.settle();
-        assertEquals(Emails.total(), before, "with Telegram on, a mobile's code went to an email");
+        assertEquals(Emails.codes(), before, "with Telegram on, a mobile's code went to an email");
     }
 
     @Test(description = "An email login still gets its code by email", testName = "16937f25-2907-40f8-82d1-f4c42f217769", priority = 10, groups = Channels.TELEGRAM)

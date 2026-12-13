@@ -1,0 +1,188 @@
+// Copyright 2026 Tech Details. All rights reserved.
+// Use of this file is governed by the LICENSE file at the root of this repository.
+
+package redixapi;
+
+import io.restassured.path.json.JsonPath;
+import io.restassured.specification.RequestSpecification;
+import org.jetbrains.annotations.NotNull;
+import org.testng.annotations.BeforeClass;
+import org.testng.annotations.Test;
+import redix.model.auth.SignInRequest;
+import redix.model.users.NewPerson;
+import redix.support.Api;
+import redix.support.Emails;
+import redix.support.Entries;
+import redix.support.People;
+import redix.support.People.Person;
+import redix.support.Projects;
+import redix.support.Words;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+import java.util.Map;
+
+import static io.restassured.RestAssured.given;
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
+
+/**
+ * UC-077, redix-api #124: each notification the bell tells is mailed to its person after the change that told it commits, when they keep its
+ * kind on: the welcome and the day's withdrawals until turned off, every other kind once turned on; to an address no code or Google ever reached,
+ * the welcome alone. The Dev server keeps each mail in its folder (Emails).
+ */
+public class EmailTheNoticesTest {
+    private static final @NotNull List<String> KINDS = List.of("entrySubmitted", "entryApproved", "entryRejected", "projectApproved", "projectRejected",
+            "permissionRequested", "permissionRequestApproved", "permissionRequestRejected", "joinRequested", "joinRequestApproved", "joinRequestRejected",
+            "dayWithdrawals", "addedToProject");
+
+    private static String project, second;
+
+    /** The bell's rows of kind for as, newest first. */
+    private static @NotNull List<Map<String, Object>> toldOf(final @NotNull RequestSpecification as, final @NotNull String kind) {
+        return given(as).get("/notifications").then().statusCode(200).extract().jsonPath().getList("findAll { it.kind == '" + kind + "' }");
+    }
+
+    /** Keeps person's email choice for each kind named, true or false. */
+    private static void choose(final @NotNull Person person, final @NotNull Map<String, Boolean> byEmail) {
+        final @NotNull List<Map<String, Object>> kinds = byEmail.entrySet().stream().map(chosen -> Map.<String, Object>of("kind", chosen.getKey(), "byEmail", chosen.getValue())).toList();
+        given(person.asked()).body(Map.of("kinds", kinds)).put("/me/emails").then().statusCode(204);
+    }
+
+    /** Signs email in again, asking in language: the person's emails' language from then on (D6). */
+    private static @NotNull Person signedInIn(final @NotNull Person person, final @NotNull String language) {
+        final @NotNull String code = People.codeFor(person.email());
+        final @NotNull String token = given(Api.anonymous()).header("Accept-Language", language)
+                .body(SignInRequest.builder().login(person.email()).install(People.INSTALL).code(code).build()).post("/auth/email-code/finish")
+                .then().statusCode(200).extract().path("accessToken");
+        return new Person(person.id(), person.email(), token);
+    }
+
+    @BeforeClass(alwaysRun = true)
+    public void arrange() {
+        project = Projects.approved();
+        second = Projects.approved();
+    }
+
+    @Test(description = "UC-077 R3, R5: a person added to a project is mailed the bell's welcome, naming the project and linking the notification, even before their first sign-in", testName = "7d34cc8b-3063-4d54-82af-b228797aee34", priority = 1)
+    public void aPersonAddedToAProjectIsEmailedEvenBeforeTheyFirstSignIn() {
+        final @NotNull NewPerson typed = People.request().build();
+        final @NotNull String last = Emails.last();
+        given(Api.asAdmin()).body(typed).post("/projects/" + project + "/users").then().statusCode(201);
+        final @NotNull String welcome = Emails.nextNotice(typed.getEmail(), last);
+
+        final @NotNull Map<String, Object> told = toldOf(Api.as(People.signIn(typed.getEmail()).accessToken()), "addedToProject").getFirst();
+        assertEquals(Emails.templateOf(welcome), "notice-ar");
+        assertEquals(Emails.variable(welcome, "TITLE"), told.get("projectName"));
+        assertEquals(Emails.variable(welcome, "TEXT"), Words.of("ar", "notifications.addedToProject"));
+        assertTrue(Emails.variable(welcome, "LINK").endsWith("/notification/" + told.get("id") + "/open"), Emails.variable(welcome, "LINK"));
+    }
+
+    @Test(description = "UC-077 R6: the day's withdrawals are mailed at the person's time to whoever keeps them on, and not to someone who turned them off", testName = "e39d4878-760c-4269-a895-bb3afb008884", priority = 2)
+    public void theDaysWithdrawalsAreEmailedToWhoeverKeepsThemOn() throws InterruptedException {
+        final @NotNull String day = Projects.approved();
+        final @NotNull Person keeps = People.in(day, "recordEntries", "chargeAnyAccount"), turnedOff = People.in(day, "recordEntries", "chargeAnyAccount");
+        choose(turnedOff, Map.of("dayWithdrawals", false));
+        Entries.draft(day, keeps.asked());
+        Entries.draft(day, turnedOff.asked());
+        final @NotNull String at = DateTimeFormatter.ofPattern("HH:mm").format(Instant.now().plusSeconds(70).truncatedTo(ChronoUnit.MINUTES).atZone(ZoneId.of("Asia/Riyadh")));
+        for (final @NotNull Person person : List.of(keeps, turnedOff)) {
+            given(person.asked()).body(Map.of("isOn", true, "at", at)).put("/me/daily-notice").then().statusCode(204);
+        }
+        final @NotNull String last = Emails.last();
+        final @NotNull Instant deadline = Instant.now().plusSeconds(100);
+        while (Instant.now().isBefore(deadline) && toldOf(turnedOff.asked(), "dayWithdrawals").isEmpty()) {
+            Thread.sleep(1000);
+        }
+
+        assertEquals(Emails.variable(Emails.nextNotice(keeps.email(), last), "TEXT"), Words.of("ar", "notifications.dayWithdrawals"));
+        Emails.settle();
+        assertEquals(Emails.noticesTo(turnedOff.email(), last), List.of(), "the bell told them, the email did not");
+    }
+
+    @Test(description = "UC-077 R1, R2: every kind the bell tells can be mailed, the welcome and the day's withdrawals on until turned off, every other kind once turned on", testName = "4056970f-fefc-435d-a377-4008287946bb", priority = 3)
+    public void everyKindTheBellTellsCanBeEmailedAndIsOnlyWhenChosen() {
+        final @NotNull Person decider = People.in(project, "approveEntries");
+        final @NotNull JsonPath choices = given(decider.asked()).get("/me/emails").then().statusCode(200).extract().jsonPath();
+        assertEquals(choices.getList("kinds.kind"), KINDS);
+        assertEquals(choices.getList("kinds.findAll { it.byEmail }.kind"), List.of("dayWithdrawals", "addedToProject"));
+        assertTrue(choices.getBoolean("isProven"), "a code to the email signed them in");
+
+        final @NotNull String last = Emails.last();
+        Entries.waiting(project);
+        Emails.settle();
+        assertEquals(Emails.noticesTo(decider.email(), last), List.of(), "an entry waiting is off until turned on");
+
+        choose(decider, Map.of("entrySubmitted", true));
+        final @NotNull String turnedOn = Emails.last();
+        Entries.waiting(project);
+        assertEquals(Emails.variable(Emails.nextNotice(decider.email(), turnedOn), "TEXT"), Words.of("ar", "notifications.entrySubmitted"));
+    }
+
+    @Test(description = "UC-077 R2: each person's choices are kept, a kind turned off mails nothing, and a kind that is not one is refused unknownKind", testName = "7d75993b-ea0e-4601-b2c6-0aa376b62678", priority = 4)
+    public void eachPersonsEmailChoicesAreKeptAndAKindTurnedOffSendsNothing() {
+        final @NotNull Person person = People.in(project);
+        choose(person, Map.of("addedToProject", false, "entryApproved", true));
+        final @NotNull JsonPath choices = given(person.asked()).get("/me/emails").then().statusCode(200).extract().jsonPath();
+        assertEquals(choices.getList("kinds.findAll { it.byEmail }.kind"), List.of("entryApproved", "dayWithdrawals"));
+
+        final @NotNull String last = Emails.last();
+        People.addExisting(second, person.email()).then().statusCode(201);
+        Emails.settle();
+        assertEquals(toldOf(person.asked(), "addedToProject").size(), 2, "the bell welcomes them to the second project too");
+        assertEquals(Emails.noticesTo(person.email(), last), List.of(), "the welcome turned off mails nothing");
+
+        refusedAs(given(person.asked()).body(Map.of("kinds", List.of(Map.of("kind", "notAKind", "byEmail", true)))).put("/me/emails"), 400, "unknownKind");
+    }
+
+    @Test(description = "UC-077 R4: an address no code ever reached is mailed the welcome alone, and every kind chosen once a code signs it in", testName = "535fd35b-2c18-4228-8043-172353e5bf5e", priority = 5)
+    public void anAddressNeverSignedInWithGetsTheWelcomeAlone() {
+        final @NotNull NewPerson typed = People.request("approveEntries").build();
+        final @NotNull Person person = People.in(project, typed);
+        choose(person, Map.of("entrySubmitted", true));
+        final @NotNull String typedAgain = "again." + typed.getEmail();
+        given(Api.asAdmin()).body(Map.of("displayName", typed.getDisplayName(), "mobile", typed.getMobile(), "email", typedAgain)).put("/users/" + person.id())
+                .then().statusCode(200);
+
+        final @NotNull String last = Emails.last();
+        Entries.waiting(project);
+        People.addExisting(second, typedAgain).then().statusCode(201);
+        final @NotNull String welcome = Emails.nextNotice(typedAgain, last);
+        Emails.settle();
+        assertEquals(Emails.noticesTo(typedAgain, last), List.of(welcome), "the address another person typed is mailed the welcome alone");
+        assertEquals(Emails.variable(welcome, "TEXT"), Words.of("ar", "notifications.addedToProject"));
+
+        People.signIn(typedAgain);
+        final @NotNull String proven = Emails.last();
+        Entries.waiting(project);
+        assertEquals(Emails.variable(Emails.nextNotice(typedAgain, proven), "TEXT"), Words.of("ar", "notifications.entrySubmitted"));
+    }
+
+    @Test(description = "UC-077 R1: a change refused tells nobody and mails nothing", testName = "47778002-9be9-4ec9-af10-cdf6816fa109", priority = 6)
+    public void aRefusedChangeEmailsNothing() {
+        final @NotNull Person person = People.in(project);
+        final @NotNull String last = Emails.last();
+        refusedAs(People.addExisting(project, person.email()), 409, "alreadyInProject");
+        Emails.settle();
+        assertEquals(Emails.noticesTo(person.email(), last), List.of());
+    }
+
+    @Test(description = "UC-077 R5: a notice is mailed in the language its person last signed in with", testName = "1b2335df-755a-46c6-9a80-a64d593c77b0", priority = 7)
+    public void theEmailIsInTheLanguageThePersonLastSignedInWith() {
+        final @NotNull Person person = signedInIn(People.in(project), "en");
+        final @NotNull String english = Emails.last();
+        People.addExisting(second, person.email()).then().statusCode(201);
+        final @NotNull String welcome = Emails.nextNotice(person.email(), english);
+        assertEquals(Emails.templateOf(welcome), "notice-en");
+        assertEquals(Emails.variable(welcome, "TEXT"), Words.of("en", "notifications.addedToProject"));
+
+        signedInIn(person, "ar");
+        final @NotNull String arabic = Emails.last();
+        People.addExisting(Projects.approved(), person.email()).then().statusCode(201);
+        assertEquals(Emails.templateOf(Emails.nextNotice(person.email(), arabic)), "notice-ar");
+    }
+}

@@ -202,8 +202,8 @@ public class SetTheDefaultProjectTest {
         refusedAs(given(person.asked()).body(Map.of("email", other.email().toUpperCase())).post("/me/email"), 409, "emailTaken");
         refusedAs(given(person.asked()).body(Map.of("email", "not-an-email")).post("/me/email"), 400, "emailInvalid");
         Emails.settle();
-        assertEquals(Emails.to(other.email(), last).size(), 0);
-        assertEquals(Emails.to("not-an-email").size(), 0);
+        assertEquals(Emails.codesTo(other.email(), last).size(), 0);
+        assertEquals(Emails.codesTo("not-an-email", "").size(), 0);
     }
 
     @Test(description = "An address another account took before its code was entered is refused", testName = "06b2739c-5547-4294-a137-96efddea494a", priority = 17)

@@ -138,9 +138,9 @@ public class LoadAProjectFileTest {
         final @NotNull String project = project();
         final @NotNull Person decider = People.in(project, "approveEntries");
         loaded(project, Files.kept("full"));
-        assertEquals(given(decider.asked()).get("/notifications").then().statusCode(200).extract().jsonPath().getList("$"), List.of());
+        assertEquals(given(decider.asked()).get("/notifications").then().statusCode(200).extract().jsonPath().getList("findAll { it.kind != 'addedToProject' }"), List.of());
         Entries.waiting(project);
-        assertEquals(given(decider.asked()).get("/notifications").then().statusCode(200).extract().jsonPath().getList("kind"), List.of("entrySubmitted"));
+        assertEquals(given(decider.asked()).get("/notifications").then().statusCode(200).extract().jsonPath().getList("findAll { it.kind != 'addedToProject' }.kind"), List.of("entrySubmitted"));
     }
 
     @Test(description = "A report is issued with the number and the time it is given and the next one follows it", testName = "adb2fc1e-eca9-4470-b314-a6a993ecbf51", priority = 7)
@@ -168,7 +168,7 @@ public class LoadAProjectFileTest {
         final @NotNull JsonPath listed = entries(project);
         assertEquals(listed.getList("status").stream().distinct().toList(), List.of("approved"));
         assertEquals(listed.getList("authorName").stream().distinct().toList(), List.of(People.admin().displayName()));
-        assertEquals(given(decider.asked()).get("/notifications").then().extract().jsonPath().getList("$"), List.of());
+        assertEquals(given(decider.asked()).get("/notifications").then().extract().jsonPath().getList("findAll { it.kind != 'addedToProject' }"), List.of());
     }
 
     @Test(description = "After the load the summary its revenue its expenses and its surplus equal the files", testName = "0a97bdbd-3630-43ba-85ff-bb691c036288", priority = 9)

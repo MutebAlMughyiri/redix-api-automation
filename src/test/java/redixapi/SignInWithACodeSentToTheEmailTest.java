@@ -276,7 +276,7 @@ public class SignInWithACodeSentToTheEmailTest {
     public void anEmailNamesItsResendTemplateAndCarriesTheCodeAlone() {
         final @NotNull Person person = person();
         final @NotNull String email = emailAfterAsking(person.email(), person.email(), "ar");
-        assertEquals(email, "To: " + person.email() + "\nTemplate: sign-in-ar\n\n" + Emails.codeIn(email) + "\n");
+        assertEquals(email, "To: " + person.email() + "\nTemplate: sign-in-ar\n\nCODE: " + Emails.codeIn(email) + "\n");
     }
 
     @Test(description = "Development keeps each email as a file in its folder and sends nothing", testName = "1916d3c7-fb37-4b1c-8c0a-f48554d7039e", priority = 23)
@@ -423,10 +423,10 @@ public class SignInWithACodeSentToTheEmailTest {
     @Test(description = "A mobile no account holds gets no code and makes no account", testName = "6f77e33c-a7be-4a69-afb2-c3838b7a274f", priority = 38)
     public void aMobileNoAccountHoldsGetsNoCodeAndMakesNoAccount() {
         final @NotNull String mobile = "05" + People.tag();
-        final int before = Emails.total();
+        final int before = Emails.codes();
         askForCode(mobile, "en").then().statusCode(202);
         Emails.settle();
-        assertEquals(Emails.total(), before, "a mobile no account holds is sent nothing");
+        assertEquals(Emails.codes(), before, "a mobile no account holds is sent nothing");
         refusedAs(People.finish(mobile, "0000"), 400, "codeWrong");
     }
 

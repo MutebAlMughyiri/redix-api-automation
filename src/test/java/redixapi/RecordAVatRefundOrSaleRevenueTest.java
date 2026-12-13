@@ -120,7 +120,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         final @NotNull RequestSpecification approver = People.in(revenue.project(), "approveEntries").asked();
         record(Api.asAdmin(), revenue.project(), money(revenue.project(), revenue.capital(), revenue.partner(), 500, false)).then().statusCode(201).body("status", equalTo("draft"));
         record(Api.asAdmin(), revenue.project(), money(revenue.project(), revenue.sale(), revenue.saleTable(), 70, false)).then().statusCode(201).body("status", equalTo("draft"));
-        assertEquals(given(approver).get("/notifications").then().statusCode(200).extract().jsonPath().getList("$"), List.of());
+        assertEquals(given(approver).get("/notifications").then().statusCode(200).extract().jsonPath().getList("findAll { it.kind != 'addedToProject' }"), List.of());
     }
 
     @Test(description = "A draft moved to another kind of table becomes that kind and keeps nothing of the old", testName = "21a0848f-c488-45f6-ac26-213715196867", priority = 6)
