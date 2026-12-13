@@ -11,6 +11,7 @@ import redix.model.auth.Session;
 import redix.support.Accounts;
 import redix.support.Api;
 import redix.support.Entries;
+import redix.support.Files;
 import redix.support.History;
 import redix.support.People;
 import redix.support.People.Person;
@@ -221,5 +222,27 @@ public class ReadTheHistoryTest {
         assertEquals(History.said(Api.asAdmin(), project, "?area=project").getFirst(), "changed projectLocation " + name);
         given(Api.asAdmin()).body(Map.of("description", "Phase two")).put("/projects/" + project + "/description").then().statusCode(200);
         assertEquals(History.said(Api.asAdmin(), project, "?area=project").getFirst(), "changed project " + name);
+    }
+
+    @Test(description = "An entry saved again through Edit as it is writes no line", testName = "b2398b1d-861b-4fcb-91a3-ee20ab199389", priority = 14)
+    public void anEntrySavedAgainThroughEditAsItIsWritesNoLine() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = new HashMap<>(Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM)));
+        body.put("attachmentId", Files.upload(Api.asAdmin(), "/projects/" + project + "/attachments", "invoice.png", Files.png(2048), "image/png").then().statusCode(201).extract().path("id"));
+        final @NotNull String edited = "/projects/" + project + "/entries/" + Entries.record(Api.asAdmin(), project, body).then().statusCode(201).extract().path("id");
+        final @NotNull Object before = newestLine(project);
+        given(Api.asAdmin()).body(body).put(edited).then().statusCode(200);
+        assertEquals(newestLine(project), before);
+    }
+
+    @Test(description = "An entry whose account alone is changed through Edit writes its line", testName = "903576e7-4d44-462a-beb1-79589e0ecc9d", priority = 15)
+    public void anEntryWhoseAccountAloneIsChangedThroughEditWritesItsLine() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = new HashMap<>(Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM)));
+        final @NotNull String edited = "/projects/" + project + "/entries/" + Entries.record(Api.asAdmin(), project, body).then().statusCode(201).extract().path("id");
+        body.put("accountId", Accounts.named(project, "Second bank"));
+        final @NotNull Object before = newestLine(project);
+        given(Api.asAdmin()).body(body).put(edited).then().statusCode(200);
+        assertNotEquals(newestLine(project), before);
     }
 }
