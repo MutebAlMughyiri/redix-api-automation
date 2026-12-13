@@ -5,6 +5,7 @@ package redixapi;
 
 import io.restassured.common.mapper.TypeRef;
 import io.restassured.http.ContentType;
+import io.restassured.response.Response;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
@@ -20,6 +21,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.emptyString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertNotEquals;
@@ -102,5 +104,14 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         given(Api.asAdmin()).get("/nothing-here").then().statusCode(404).contentType("application/problem+json").body("status", equalTo(404));
         given(Api.asAdmin()).delete("/projects/" + project + "/accounts").then().statusCode(405).contentType("application/problem+json").body("title", equalTo("Method Not Allowed"))
                 .header("Allow", containsString("GET"));
+    }
+
+    @Test(description = "Every answer takes its type as said and tells no other site where it came from", testName = "23abaf05-7b2b-4164-a7ad-a677f3eec15e", priority = 9)
+    public void everyAnswerTakesItsTypeAsSaidAndTellsNoOtherSiteWhereItCameFrom() {
+        final @NotNull String project = Projects.approved();
+        for (final @NotNull Response answer : List.of(given(Api.asAdmin()).get("/projects/" + project + "/accounts"), given(Api.asAdmin()).get("/nothing-here"),
+                given(Api.asAdmin()).delete("/projects/" + project + "/accounts"), given(Api.anonymous()).get("/privacy"))) {
+            answer.then().header("X-Content-Type-Options", "nosniff").header("Referrer-Policy", "same-origin").header("Strict-Transport-Security", nullValue());
+        }
     }
 }
