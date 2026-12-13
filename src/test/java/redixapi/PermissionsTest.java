@@ -60,9 +60,10 @@ public class PermissionsTest {
         return answer.statusCode() == 403 && "forbidden".equals(answer.jsonPath().getString("code")) ? "forbidden" : "through";
     }
 
-    @Test(description = "The admin holds approving projects from the first start", testName = "bedcedf5-d112-4304-95ae-2ea3225d4e38", priority = 1)
-    public void theAdminHoldsApprovingProjectsFromTheFirstStart() {
-        assertTrue(People.admin().permissions().contains("approveProjects"));
+    @Test(description = "The admin holds approving projects and changing the VAT rate from the first start", testName = "bedcedf5-d112-4304-95ae-2ea3225d4e38",
+            priority = 1)
+    public void theAdminHoldsApprovingProjectsAndChangingTheVatRateFromTheFirstStart() {
+        assertTrue(People.admin().permissions().containsAll(List.of("approveProjects", "changeVatRate")), "the admin holds " + People.admin().permissions());
         given(Api.asAdmin()).get("/projects/registered").then().statusCode(200);
     }
 
@@ -101,6 +102,7 @@ public class PermissionsTest {
         final @NotNull Person person = People.bare(project);
         refusedAs(tick(project, person.id(), "flyToTheMoon"), 400, "invalidPermission");
         refusedAs(tick(project, person.id(), "approveProjects"), 400, "invalidPermission");
+        refusedAs(tick(project, person.id(), "changeVatRate"), 400, "invalidPermission");
         assertEquals(permissionsOf(person.token(), project), List.of("readProject"));
     }
 

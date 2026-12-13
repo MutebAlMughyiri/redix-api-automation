@@ -67,4 +67,25 @@ public class ExportTheVatStatementToExcelAndPdfTest {
         final @NotNull String sheet = book.sheets().getFirst();
         assertEquals(List.of(book.value(sheet, "E3"), book.value(sheet, "E4"), book.value(sheet, "E5")), List.of("115", "230", "345"));
     }
+
+    @Test(description = "Every sheet of the VAT workbook works at the rate in force and names it in its title, an older quarter's too", testName = "b8e09899-a7d0-45b7-909a-c65ae5bc2d3c",
+            priority = 4)
+    public void everySheetOfTheVatWorkbookWorksAtTheRateInForceAndNamesItInItsTitleAnOlderQuartersToo() {
+        final @NotNull LocalDate thisQuarter = Projects.today().withDayOfMonth(1).withMonth((Projects.today().getMonthValue() - 1) / 3 * 3 + 1);
+        final @NotNull LocalDate olderQuarter = thisQuarter.minusMonths(3);
+        final @NotNull String project = Projects.approvedFrom(olderQuarter);
+        Entries.approved(project, Map.of("amount", 115, "date", olderQuarter.toString()));
+        Entries.approved(project, Map.of("amount", 230));
+        final @NotNull String rate = given(Api.anonymous()).get("/config").then().statusCode(200).extract().path("vatRatePercent");
+        final @NotNull Workbook book = Workbook.at(Api.asAdmin(), "/projects/" + project + "/vat-statement/xlsx?from=" + olderQuarter + "&to=" + thisQuarter.plusMonths(3).minusDays(1));
+        final @NotNull List<String> ordinals = List.of("الأول", "الثاني", "الثالث", "الرابع");
+        final @NotNull List<LocalDate> quarters = List.of(olderQuarter, thisQuarter);
+        assertEquals(book.sheets().size(), quarters.size());
+        for (int index = 0; index < quarters.size(); index++) {
+            final @NotNull LocalDate quarter = quarters.get(index);
+            final @NotNull String sheet = book.sheets().get(index);
+            assertEquals(book.value(sheet, "A1"), "ضريبة المشتريات عن الربع " + ordinals.get((quarter.getMonthValue() - 1) / 3) + " سنة " + quarter.getYear() + " بنسبة " + rate + "%");
+            assertEquals(book.formula(sheet, "F3"), "E3*" + rate + "/(100+" + rate + ")");
+        }
+    }
 }
