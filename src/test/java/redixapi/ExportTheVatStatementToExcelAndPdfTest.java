@@ -12,6 +12,7 @@ import redix.support.Structure;
 import redix.support.Suppliers;
 import redix.support.Workbook;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -48,5 +49,22 @@ public class ExportTheVatStatementToExcelAndPdfTest {
         final @NotNull String sheet = book.sheets().getFirst();
         assertEquals(book.font(sheet, "A1"), "Calibri 11");
         assertFalse(book.fitsToPage(sheet), "the VAT workbook is fitted to a page");
+    }
+
+    @Test(description = "The VAT workbook lists only the approved purchases dated inside the period, in their order", testName = "55f029fc-496d-430a-b5f6-ca25c7f7ce53",
+            priority = 3)
+    public void theVatWorkbookListsOnlyTheApprovedPurchasesDatedInsideThePeriodInTheirOrder() {
+        final @NotNull LocalDate today = Projects.today();
+        final @NotNull String project = Projects.approvedFrom(today.minusDays(1));
+        Entries.approved(project, Map.of("amount", 115));
+        Entries.approved(project, Map.of("amount", 230));
+        Entries.approved(project, Map.of("amount", 40, "date", today.minusDays(1).toString()));
+        Entries.purchase(project, Map.of("amount", 50));
+        Entries.waiting(project, Map.of("amount", 60));
+        Entries.rejected(project);
+        Entries.sold(project, 90);
+        final @NotNull Workbook book = Workbook.at(Api.asAdmin(), "/projects/" + project + "/vat-statement/xlsx?from=" + today + "&to=" + today);
+        final @NotNull String sheet = book.sheets().getFirst();
+        assertEquals(List.of(book.value(sheet, "E3"), book.value(sheet, "E4"), book.value(sheet, "E5")), List.of("115", "230", "345"));
     }
 }
