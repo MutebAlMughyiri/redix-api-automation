@@ -38,6 +38,12 @@ import static redix.support.Api.refusedAs;
 public class StoreAnInvoiceOrReceiptAttachmentTest {
     private static final int MEGABYTE = 1_000_000;
 
+    /**
+     * The letters of a signed link, base64url's in their order. A link's last letter holds two spare bits, always zero, so the letter after it changes
+     * only those: a link changed so must still be refused (findings row 555).
+     */
+    private static final @NotNull String LINK_LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+
     private static @NotNull String attachments(final @NotNull String projectId) {
         return "/projects/" + projectId + "/attachments";
     }
@@ -260,7 +266,8 @@ public class StoreAnInvoiceOrReceiptAttachmentTest {
         final @NotNull String sheet = sheetShowingTheAttachmentWord(book);
         final @NotNull String link = book.link(sheet, book.find(sheet, "فتح المرفق"));
         assertEquals(sha256(given(Api.anonymous()).get(link).then().statusCode(200).extract().asByteArray()), sha256(picture), "the link opened another file");
-        given(Api.anonymous()).get(link.substring(0, link.length() - 1) + (link.charAt(link.length() - 1) == 'a' ? "b" : "a")).then().statusCode(404);
+        given(Api.anonymous()).get(link.substring(0, link.length() - 1) + LINK_LETTERS.charAt(LINK_LETTERS.indexOf(link.charAt(link.length() - 1)) + 1)).then()
+                .statusCode(404);
         given(Api.anonymous()).get("/files/" + UUID.randomUUID() + ".AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA").then().statusCode(404);
     }
 
