@@ -24,6 +24,8 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Telegram's Bot API as the PC's dev reaches it with -Channels telegram or both: a stand-in on the JDK's own HttpServer at Telegram__Url (redix-api #215
@@ -38,6 +40,8 @@ public final class Telegram {
     private static final @NotNull Map<Long, BlockingQueue<Sent>> SENT = new ConcurrentHashMap<>();
 
     private static final @NotNull AtomicLong NEXT_UPDATE = new AtomicLong(1);
+
+    private static final @NotNull Pattern CODE = Pattern.compile("\\b(\\d{4})\\b");
 
     static {
         try {
@@ -56,6 +60,15 @@ public final class Telegram {
 
     /** A message REDIX's bot sent a chat: its text, and the buttons under it. */
     public record Sent(@NotNull String text, @NotNull Map<String, Object> buttons) {
+        /** The sign-in code the message carries, its four digits. */
+        public @NotNull String code() {
+            final @NotNull Matcher code = CODE.matcher(text);
+            if (!code.find()) {
+                throw new AssertionError("no code in " + text);
+            }
+            return code.group(1);
+        }
+
         /** Whether the buttons are Telegram's own button that shares the user's number. */
         public boolean asksForTheNumber() {
             return String.valueOf(buttons.get("keyboard")).contains("request_contact=true");

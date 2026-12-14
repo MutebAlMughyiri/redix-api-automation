@@ -54,7 +54,7 @@ public class SignInByTelegramTest {
     /** The code the bot sent user once login's code was asked for. */
     private static @NotNull String codeSent(final Telegram.@NotNull User user, final @NotNull String login) {
         askForCode(login, user.language()).then().statusCode(202);
-        return Emails.codeIn(user.next().text());
+        return user.next().code();
     }
 
     @Test(description = "A linked mobile gets its code in Telegram in the language it was asked in", testName = "3e72f09d-ef91-4749-9ed3-62b5a1f078bd", priority = 1,
@@ -64,10 +64,9 @@ public class SignInByTelegramTest {
         final Telegram.@NotNull User user = Telegram.user("en");
         link(member, user);
         askForCode(member.mobile(), "en").then().statusCode(202);
-        final @NotNull String sent = user.next().text();
-        final @NotNull String code = Emails.codeIn(sent);
-        assertEquals(sent, Words.of("en", "signIn.codeMessage").replace("{0}", code));
-        People.finish(member.mobile(), code).then().statusCode(200).body("userId", equalTo(member.person().id()));
+        final Telegram.@NotNull Sent sent = user.next();
+        assertEquals(sent.text(), Words.of("en", "signIn.codeMessage").replace("{0}", sent.code()));
+        People.finish(member.mobile(), sent.code()).then().statusCode(200).body("userId", equalTo(member.person().id()));
     }
 
     @Test(description = "The bot asks for the number with Telegram's own button in the sender's language", testName = "6d6a332b-ba3f-45f6-af9d-9080b77f4b67", priority = 2,
