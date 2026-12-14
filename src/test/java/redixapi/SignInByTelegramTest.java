@@ -22,6 +22,7 @@ import java.util.Map;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 import static redix.support.Api.refusedAs;
 
@@ -40,10 +41,13 @@ public class SignInByTelegramTest {
         return new Member(People.in(Projects.approved(), typed), typed.getMobile());
     }
 
-    /** Links user's Telegram to member's account: user shares member's number as their own, and the bot says it is linked. */
-    private static void link(final @NotNull Member member, final Telegram.@NotNull User user) {
+    /** Links user's Telegram to member's account: user shares member's number as their own, and the bot answers with a sign-in code, which is
+     * the code (findings row 565). */
+    private static @NotNull String link(final @NotNull Member member, final Telegram.@NotNull User user) {
         user.share(member.asTelegramGivesIt());
-        assertEquals(user.next().text(), Words.of(user.language(), "telegram.linked"));
+        final Telegram.@NotNull Sent sent = user.next();
+        assertEquals(sent.text(), Words.of(user.language(), "signIn.codeMessage").replace("{0}", sent.code()));
+        return sent.code();
     }
 
     /** Asks for the code of login in language. */
@@ -153,6 +157,34 @@ public class SignInByTelegramTest {
         askForCode(member.mobile(), "en").then().statusCode(202);
         Emails.settle();
         assertEquals(Emails.codes(), before, "with Telegram on, a mobile's code went to an email");
+    }
+
+    @Test(description = "A number shared with the bot is answered with a sign-in code at once, which signs its account in", testName = "7c4cbc7b-403c-4156-9313-f39a42eccb04", priority = 12,
+            groups = Channels.TELEGRAM)
+    public void aNumberSharedIsAnsweredWithACodeThatSignsIn() {
+        final @NotNull Member member = member();
+        final Telegram.@NotNull User user = Telegram.user("ar");
+        user.share(member.asTelegramGivesIt());
+        final Telegram.@NotNull Sent sent = user.next();
+
+        assertEquals(sent.text(), Words.of("ar", "signIn.codeMessage").replace("{0}", sent.code()));
+        assertFalse(sent.asksForTheNumber(), "a linked chat is no longer asked for its number");
+        People.finish(member.mobile(), sent.code()).then().statusCode(200).body("userId", equalTo(member.person().id()));
+    }
+
+    @Test(description = "A chat that sends /stop is unlinked: told so, asked for the number again, and sent no more codes", testName = "49f8bd4a-6b9d-4ab6-af06-f931c9aa4f2b", priority = 13,
+            groups = Channels.TELEGRAM)
+    public void aChatThatSendsStopIsUnlinkedAndGetsNoMoreCodes() {
+        final @NotNull Member member = member();
+        final Telegram.@NotNull User user = Telegram.user("en");
+        link(member, user);
+        user.write("/stop");
+        final Telegram.@NotNull Sent stopped = user.next();
+
+        assertEquals(stopped.text(), Words.of("en", "telegram.stopped"));
+        assertTrue(stopped.asksForTheNumber(), "an unlinked chat is asked for its number again");
+        askForCode(member.mobile(), "en").then().statusCode(202);
+        assertTrue(user.sentNothing(), "an unlinked chat got a code");
     }
 
     @Test(description = "An email login still gets its code by email", testName = "16937f25-2907-40f8-82d1-f4c42f217769", priority = 10, groups = Channels.TELEGRAM)
