@@ -34,7 +34,7 @@ public class SearchSuppliersTest {
         return search(Api.asAdmin(), projectId, text).then().statusCode(200).extract().path("name");
     }
 
-    @Test(description = "Three letters of the name find the supplier", testName = "1362b15d-a318-4657-b846-2a3907f73e50", priority = 1)
+    @Test(description = "Three letters of the name find the supplier", testName = "1362b15d-a318-4657-b846-2a3907f73e50", priority = 1, groups = "UC-018")
     public void threeLettersOfTheNameFindTheSupplier() {
         final @NotNull String project = Projects.approved();
         add(project, "Cement Trading", "");
@@ -43,7 +43,7 @@ public class SearchSuppliersTest {
         assertEquals(found(project, "CEM"), List.of("Cement Trading"));
     }
 
-    @Test(description = "A search treats arabic spelling variants alike and ignores tashkeel", testName = "feb771ed-8bf3-4757-ac07-9d6a598eafec", priority = 2)
+    @Test(description = "A search treats arabic spelling variants alike and ignores tashkeel", testName = "feb771ed-8bf3-4757-ac07-9d6a598eafec", priority = 2, groups = "UC-018")
     public void aSearchTreatsArabicSpellingVariantsAlikeAndIgnoresTashkeel() {
         final @NotNull String project = Projects.approved();
         add(project, "مؤسسة الإنشاءات", "");
@@ -54,7 +54,7 @@ public class SearchSuppliersTest {
         assertEquals(found(project, "مُحمّد"), List.of("مُحَمَّد للمقاولات"));
     }
 
-    @Test(description = "Arabic spelling keeps one form of each letter and no tashkeel", testName = "43321856-7ddf-410a-b7d0-36ef15423f48", priority = 3)
+    @Test(description = "Arabic spelling keeps one form of each letter and no tashkeel", testName = "43321856-7ddf-410a-b7d0-36ef15423f48", priority = 3, groups = "UC-018")
     public void arabicSpellingKeepsOneFormOfEachLetterAndNoTashkeel() {
         final @NotNull String project = Projects.approved();
         add(project, "آل مصطفى", "");
@@ -63,14 +63,14 @@ public class SearchSuppliersTest {
         assertEquals(found(project, "ايتمان امين"), List.of("إئتمان أمين"));
     }
 
-    @Test(description = "An answer shows the name as it was typed", testName = "5a98fcc3-cc1c-4727-ac63-26119d21f9b7", priority = 4)
+    @Test(description = "An answer shows the name as it was typed", testName = "5a98fcc3-cc1c-4727-ac63-26119d21f9b7", priority = 4, groups = "UC-018")
     public void anAnswerShowsTheNameAsItWasTyped() {
         final @NotNull String project = Projects.approved();
         add(project, "مُؤَسَّسَة البِناء", "");
         assertEquals(found(project, "موسسه"), List.of("مُؤَسَّسَة البِناء"));
     }
 
-    @Test(description = "A renamed supplier is found by its new name and no longer by its old one", testName = "5575b94b-dfd6-4b24-a620-a88c1f317eb1", priority = 5)
+    @Test(description = "A renamed supplier is found by its new name and no longer by its old one", testName = "5575b94b-dfd6-4b24-a620-a88c1f317eb1", priority = 5, groups = "UC-018")
     public void aRenamedSupplierIsFoundByItsNewNameAndNoLongerByItsOldOne() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = add(project, "Cement Trading", "");
@@ -79,7 +79,7 @@ public class SearchSuppliersTest {
         assertEquals(found(project, "Cement"), List.of());
     }
 
-    @Test(description = "Tashkeel counts for nothing toward the three letters a search needs", testName = "0c5ba263-6189-4c5f-ad4a-08c2e29b14d0", priority = 6)
+    @Test(description = "Tashkeel counts for nothing toward the three letters a search needs", testName = "0c5ba263-6189-4c5f-ad4a-08c2e29b14d0", priority = 6, groups = "UC-018")
     public void tashkeelCountsForNothingTowardTheThreeLettersASearchNeeds() {
         final @NotNull String project = Projects.approved();
         add(project, "محمد للمقاولات", "");
@@ -88,12 +88,12 @@ public class SearchSuppliersTest {
         assertEquals(found(project, "مُحَمَ"), List.of("محمد للمقاولات"));
     }
 
-    @Test(description = "The migration fills the normalized name of suppliers saved before it", testName = "94ca8f76-4743-4a8e-bab1-1c6b6a60f99d", priority = 7, enabled = false)
+    @Test(description = "The migration fills the normalized name of suppliers saved before it", testName = "94ca8f76-4743-4a8e-bab1-1c6b6a60f99d", priority = 7, enabled = false, groups = "UC-018")
     public void theMigrationFillsTheNormalizedNameOfSuppliersSavedBeforeIt() {
         throw new AssertionError("about the migration that filled the searched name of rows saved before it, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
-    @Test(description = "Part of the VAT number finds the supplier", testName = "82465864-e274-4b4f-808e-3b02066b9e29", priority = 8)
+    @Test(description = "Part of the VAT number finds the supplier", testName = "82465864-e274-4b4f-808e-3b02066b9e29", priority = 8, groups = "UC-018")
     public void partOfTheVatNumberFindsTheSupplier() {
         final @NotNull String project = Projects.approved();
         add(project, "Cement Trading", "300123456700003");
@@ -101,7 +101,7 @@ public class SearchSuppliersTest {
         assertEquals(found(project, "1234567"), List.of("Cement Trading"));
     }
 
-    @Test(description = "Fewer than three letters narrow nothing down", testName = "6d9701c1-44cf-4f50-9452-a465ab71e1e2", priority = 9)
+    @Test(description = "Fewer than three letters narrow nothing down", testName = "6d9701c1-44cf-4f50-9452-a465ab71e1e2", priority = 9, groups = "UC-018")
     public void fewerThanThreeLettersNarrowNothingDown() {
         final @NotNull String project = Projects.approved();
         add(project, "Cement Trading", "");
@@ -110,7 +110,7 @@ public class SearchSuppliersTest {
         assertEquals(found(project, "Ce").size(), 3);
     }
 
-    @Test(description = "No text offers the suppliers by name", testName = "1ff3f2ce-2d61-479a-9314-6aa79e16e799", priority = 10)
+    @Test(description = "No text offers the suppliers by name", testName = "1ff3f2ce-2d61-479a-9314-6aa79e16e799", priority = 10, groups = "UC-018")
     public void noTextOffersTheSuppliersByName() {
         final @NotNull String project = Projects.approved();
         add(project, "Zinc Co", "");
@@ -122,7 +122,7 @@ public class SearchSuppliersTest {
         assertTrue(names.containsAll(List.of("Alpha Co", "Zinc Co")));
     }
 
-    @Test(description = "An exact VAT number finds its supplier alone", testName = "1b68b826-d399-4c7d-a0e9-c0203c137fed", priority = 11)
+    @Test(description = "An exact VAT number finds its supplier alone", testName = "1b68b826-d399-4c7d-a0e9-c0203c137fed", priority = 11, groups = "UC-018")
     public void anExactVatNumberFindsItsSupplierAlone() {
         final @NotNull String project = Projects.approved();
         add(project, "Cement Trading", "300123456700003");
@@ -131,14 +131,14 @@ public class SearchSuppliersTest {
         assertEquals(found(project, "300123456700003"), List.of("Cement Trading"));
     }
 
-    @Test(description = "A VAT number no supplier holds finds nothing", testName = "ca469cb4-e1f1-4aa2-9644-0658970fe392", priority = 12)
+    @Test(description = "A VAT number no supplier holds finds nothing", testName = "ca469cb4-e1f1-4aa2-9644-0658970fe392", priority = 12, groups = "UC-018")
     public void aVatNumberNoSupplierHoldsFindsNothing() {
         final @NotNull String project = Projects.approved();
         add(project, "Cement Trading", "300123456700003");
         assertEquals(found(project, "399999999999999"), List.of());
     }
 
-    @Test(description = "A disabled supplier is not offered", testName = "f5f11eae-8ba9-4634-a3ca-026206133fdb", priority = 13)
+    @Test(description = "A disabled supplier is not offered", testName = "f5f11eae-8ba9-4634-a3ca-026206133fdb", priority = 13, groups = "UC-018")
     public void aDisabledSupplierIsNotOffered() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = add(project, "Cement Trading", "");
@@ -147,7 +147,7 @@ public class SearchSuppliersTest {
         assertFalse(found(project, "").contains("Cement Trading"));
     }
 
-    @Test(description = "A search answers at most20 suppliers within a second", testName = "e904d47e-863d-405e-a8a7-46a6a734aa5d", priority = 14)
+    @Test(description = "A search answers at most20 suppliers within a second", testName = "e904d47e-863d-405e-a8a7-46a6a734aa5d", priority = 14, groups = "UC-018")
     public void aSearchAnswersAtMost20SuppliersWithinASecond() {
         final @NotNull String project = Projects.approved();
         for (int i = 10; i < 35; i++) {
@@ -158,7 +158,7 @@ public class SearchSuppliersTest {
         assertTrue(answer.time() < 1000, "answered in " + answer.time() + " ms");
     }
 
-    @Test(description = "Everyone with access searches", testName = "89fb3724-f4d1-461e-ac35-ace8d58d9d7c", priority = 15)
+    @Test(description = "Everyone with access searches", testName = "89fb3724-f4d1-461e-ac35-ace8d58d9d7c", priority = 15, groups = "UC-018")
     public void everyoneWithAccessSearches() {
         final @NotNull String project = Projects.approved();
         add(project, "Cement Trading", "");
@@ -166,7 +166,7 @@ public class SearchSuppliersTest {
         search(People.in(Projects.approved()).asked(), project, "Cement").then().statusCode(403);
     }
 
-    @Test(description = "A search never reaches another project", testName = "1a32d629-3cb8-4cfe-a6cb-918dab62c28d", priority = 16)
+    @Test(description = "A search never reaches another project", testName = "1a32d629-3cb8-4cfe-a6cb-918dab62c28d", priority = 16, groups = "UC-018")
     public void aSearchNeverReachesAnotherProject() {
         final @NotNull String project = Projects.approved();
         add(Projects.approved(), "Cement Trading", "300123456700003");

@@ -37,7 +37,7 @@ public class ExportThePeriodicReportToExcelTest {
         return Workbook.at(Api.asAdmin(), reports(projectId) + "/" + issued(projectId) + "/xlsx");
     }
 
-    @Test(description = "The issued report holds every figure as worked out by hand", testName = "0f38513c-f8cc-4fca-b98c-858c53d83a4f", priority = 1)
+    @Test(description = "The issued report holds every figure as worked out by hand", testName = "0f38513c-f8cc-4fca-b98c-858c53d83a4f", priority = 1, groups = "UC-055")
     public void theIssuedReportHoldsEveryFigureAsWorkedOutByHand() {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of("amount", 1250.5));
@@ -63,7 +63,7 @@ public class ExportThePeriodicReportToExcelTest {
         Map.of("L3", "1250.5", "L4", "749.5", "L5", "-200", "L6", "1800").forEach((cell, shown) -> assertEquals(book.value(Structure.ITEM, cell), shown, cell));
     }
 
-    @Test(description = "The workbook is laid out as the statement and every total is live", testName = "ffe5a087-645f-452e-83ac-6b27c7a64626", priority = 2)
+    @Test(description = "The workbook is laid out as the statement and every total is live", testName = "ffe5a087-645f-452e-83ac-6b27c7a64626", priority = 2, groups = "UC-055")
     public void theWorkbookIsLaidOutAsTheStatementAndEveryTotalIsLive() {
         final @NotNull String project = Projects.approved();
         Structure.addCapital(project, "شريك");
@@ -82,7 +82,7 @@ public class ExportThePeriodicReportToExcelTest {
         assertEquals(book.formula(Structure.ITEM, "L4"), "SUM(L3:L3)");
     }
 
-    @Test(description = "A credit note prints as its own minus row in the statements format", testName = "9f9dc60c-e97f-43ab-aea5-ce3a139a8281", priority = 3)
+    @Test(description = "A credit note prints as its own minus row in the statements format", testName = "9f9dc60c-e97f-43ab-aea5-ce3a139a8281", priority = 3, groups = "UC-055")
     public void aCreditNotePrintsAsItsOwnMinusRowInTheStatementsFormat() {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of("amount", 1150));
@@ -93,7 +93,7 @@ public class ExportThePeriodicReportToExcelTest {
         assertEquals(book.value(Structure.ITEM, "L5"), "830");
     }
 
-    @Test(description = "The workbook shows waiting expenses beside their difference and waiting revenue under the surplus", testName = "930a0615-5acc-4192-a436-42f8094ce939", priority = 4)
+    @Test(description = "The workbook shows waiting expenses beside their difference and waiting revenue under the surplus", testName = "930a0615-5acc-4192-a436-42f8094ce939", priority = 4, groups = "UC-055")
     public void theWorkbookShowsWaitingExpensesBesideTheirDifferenceAndWaitingRevenueUnderTheSurplus() {
         final @NotNull String project = Projects.approved();
         Entries.waitingOnBothSides(project);
@@ -103,7 +103,7 @@ public class ExportThePeriodicReportToExcelTest {
         assertEquals(book.value("الخلاصة", "B17"), "270");
     }
 
-    @Test(description = "Every list cell reads its block on the hidden lists sheet the supplier left empty if none", testName = "9c1eb18c-ed21-4931-b73f-65685336307f", priority = 5)
+    @Test(description = "Every list cell reads its block on the hidden lists sheet the supplier left empty if none", testName = "9c1eb18c-ed21-4931-b73f-65685336307f", priority = 5, groups = "UC-055")
     public void everyListCellReadsItsBlockOnTheHiddenListsSheetTheSupplierLeftEmptyIfNone() {
         final @NotNull String project = Projects.approved();
         Structure.addCapital(project, "شريك");
@@ -127,7 +127,7 @@ public class ExportThePeriodicReportToExcelTest {
         }
     }
 
-    @Test(description = "The sheets follow the summarys reading order and the hidden lists sheet is last", testName = "64968090-afa8-4a44-8f2b-96c30379936a", priority = 6)
+    @Test(description = "The sheets follow the summarys reading order and the hidden lists sheet is last", testName = "64968090-afa8-4a44-8f2b-96c30379936a", priority = 6, groups = "UC-055")
     public void theSheetsFollowTheSummarysReadingOrderAndTheHiddenListsSheetIsLast() {
         final @NotNull String project = Projects.approved();
         Structure.addCapital(project, "شريك");
@@ -138,7 +138,7 @@ public class ExportThePeriodicReportToExcelTest {
         assertEquals(book.sheets().stream().map(book::isHidden).toList(), List.of(false, false, false, true));
     }
 
-    @Test(description = "Each summary lines name opens its sheet and each sheet links back outside what prints", testName = "3859fd59-9785-48ff-90d4-2d5f11f4dc51", priority = 7)
+    @Test(description = "Each summary lines name opens its sheet and each sheet links back outside what prints", testName = "3859fd59-9785-48ff-90d4-2d5f11f4dc51", priority = 7, groups = "UC-055")
     public void eachSummaryLinesNameOpensItsSheetAndEachSheetLinksBackOutsideWhatPrints() {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of("amount", 320));
@@ -151,7 +151,7 @@ public class ExportThePeriodicReportToExcelTest {
         assertTrue(lastPrinted.compareTo(back.replaceAll("[0-9]", "")) < 0, back + " lies inside what prints: " + printed);
     }
 
-    @Test(description = "Every sheet prints on A4 one wide with the project and report number at its foot and across the page from eight columns", testName = "1ddda7ee-0cdb-495f-95d5-256a21d8eebb", priority = 8)
+    @Test(description = "Every sheet prints on A4 one wide with the project and report number at its foot and across the page from eight columns", testName = "1ddda7ee-0cdb-495f-95d5-256a21d8eebb", priority = 8, groups = "UC-055")
     public void everySheetPrintsOnA4OneWideWithTheProjectAndReportNumberAtItsFootAndAcrossThePageFromEightColumns() {
         final @NotNull String project = Projects.approved();
         Structure.addCapital(project, "شريك");
@@ -165,7 +165,7 @@ public class ExportThePeriodicReportToExcelTest {
         assertEquals(book.printed("الخلاصة").substring(0, "A4 1 wide 0 tall".length()), "A4 1 wide 0 tall");
     }
 
-    @Test(description = "An item that chooses percentages shows each tables share under its total and the whole under the grand total", testName = "7403dedb-45cc-464f-b06c-18a2f505d911", priority = 9)
+    @Test(description = "An item that chooses percentages shows each tables share under its total and the whole under the grand total", testName = "7403dedb-45cc-464f-b06c-18a2f505d911", priority = 9, groups = "UC-055")
     public void anItemThatChoosesPercentagesShowsEachTablesShareUnderItsTotalAndTheWholeUnderTheGrandTotal() {
         final @NotNull String project = Projects.approved();
         Structure.addCapital(project, "سالم", "خالد");
@@ -181,7 +181,7 @@ public class ExportThePeriodicReportToExcelTest {
         }
     }
 
-    @Test(description = "Every column fits its content and text past forty five characters wraps", testName = "79461e13-92e8-4fd1-b27a-de1ab769dd5f", priority = 10)
+    @Test(description = "Every column fits its content and text past forty five characters wraps", testName = "79461e13-92e8-4fd1-b27a-de1ab769dd5f", priority = 10, groups = "UC-055")
     public void everyColumnFitsItsContentAndTextPastFortyFiveCharactersWraps() {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of("amount", 500000, "description", "دفعات المكتب الهندسي ".repeat(6).strip()));
@@ -195,7 +195,7 @@ public class ExportThePeriodicReportToExcelTest {
         assertFalse(book.holdsARowHeight(Structure.ITEM), "a row keeps a height of its own");
     }
 
-    @Test(description = "The summary shows a main category as one line without its sheets and no figure without the sale", testName = "7781a012-ba55-4477-8dca-b8e28512b47c", priority = 11)
+    @Test(description = "The summary shows a main category as one line without its sheets and no figure without the sale", testName = "7781a012-ba55-4477-8dca-b8e28512b47c", priority = 11, groups = "UC-055")
     public void theSummaryShowsAMainCategoryAsOneLineWithoutItsSheetsAndNoFigureWithoutTheSale() {
         final @NotNull String project = Projects.approved();
         Structure.addCapital(project, "شريك");
@@ -209,7 +209,7 @@ public class ExportThePeriodicReportToExcelTest {
         }
     }
 
-    @Test(description = "Items of one name in two categories each name their category on their sheet", testName = "7b7fa67d-1f0f-42f1-adae-671f20009489", priority = 12)
+    @Test(description = "Items of one name in two categories each name their category on their sheet", testName = "7b7fa67d-1f0f-42f1-adae-671f20009489", priority = 12, groups = "UC-055")
     public void itemsOfOneNameInTwoCategoriesEachNameTheirCategoryOnTheirSheet() {
         final @NotNull String project = Projects.approved();
         final @NotNull String twin = Structure.addItem(Api.asAdmin(), project, Structure.categoryId(project, "التشطيب"), Structure.ITEM, "expenses").then().statusCode(201)

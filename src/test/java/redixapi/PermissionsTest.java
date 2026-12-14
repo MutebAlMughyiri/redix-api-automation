@@ -61,13 +61,13 @@ public class PermissionsTest {
     }
 
     @Test(description = "The admin holds approving projects and changing the VAT rate from the first start", testName = "bedcedf5-d112-4304-95ae-2ea3225d4e38",
-            priority = 1)
+            priority = 1, groups = "UC-009")
     public void theAdminHoldsApprovingProjectsAndChangingTheVatRateFromTheFirstStart() {
         assertTrue(People.admin().permissions().containsAll(List.of("approveProjects", "changeVatRate")), "the admin holds " + People.admin().permissions());
         given(Api.asAdmin()).get("/projects/registered").then().statusCode(200);
     }
 
-    @Test(description = "A new row gives a permission at the next request", testName = "a9020768-ebb1-45b4-836b-f70ef2823dbd", priority = 2)
+    @Test(description = "A new row gives a permission at the next request", testName = "a9020768-ebb1-45b4-836b-f70ef2823dbd", priority = 2, groups = "UC-009")
     public void aNewRowGivesAPermissionAtTheNextRequest() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
@@ -77,7 +77,7 @@ public class PermissionsTest {
         assertEquals(gateOf(given(person.asked()).get(report)), "through");
     }
 
-    @Test(description = "Every route of a project he is inactive in refuses him as for a project he is not in", testName = "72235917-baf4-4638-a96c-478c693f8977", priority = 3)
+    @Test(description = "Every route of a project he is inactive in refuses him as for a project he is not in", testName = "72235917-baf4-4638-a96c-478c693f8977", priority = 3, groups = "UC-009")
     public void everyRouteOfAProjectHeIsInactiveInRefusesHimAsForAProjectHeIsNotIn() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person inactive = People.in(project, IN_A_PROJECT.stream().filter(name -> !name.equals("readProject")).toArray(String[]::new));
@@ -88,7 +88,7 @@ public class PermissionsTest {
         assertEquals(through, List.of(), "routes letting through someone inactive in the project");
     }
 
-    @Test(description = "A permission held everywhere reaches every project and an unknown one is not found", testName = "2769b8ae-de76-4d8b-95bc-5421ede728a9", priority = 4)
+    @Test(description = "A permission held everywhere reaches every project and an unknown one is not found", testName = "2769b8ae-de76-4d8b-95bc-5421ede728a9", priority = 4, groups = "UC-009")
     public void aPermissionHeldEverywhereReachesEveryProjectAndAnUnknownOneIsNotFound() {
         Projects.approve(Projects.pending());
         final @NotNull Registered registered = Projects.registered();
@@ -96,7 +96,7 @@ public class PermissionsTest {
         given(Api.asAdmin()).post("/projects/" + UUID.randomUUID() + "/approve").then().statusCode(404);
     }
 
-    @Test(description = "The database refuses a permission the code does not know and the admins in a project", testName = "d5136ff9-ee42-4846-88ee-c7c5769d8261", priority = 5)
+    @Test(description = "The database refuses a permission the code does not know and the admins in a project", testName = "d5136ff9-ee42-4846-88ee-c7c5769d8261", priority = 5, groups = "UC-009")
     public void theDatabaseRefusesAPermissionTheCodeDoesNotKnowAndTheAdminsInAProject() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.bare(project);
@@ -106,7 +106,7 @@ public class PermissionsTest {
         assertEquals(permissionsOf(person.token(), project), List.of("readProject"));
     }
 
-    @Test(description = "Every changing route names a policy", testName = "1b44f032-8f23-424b-a0f4-7912edb7662a", priority = 11)
+    @Test(description = "Every changing route names a policy", testName = "1b44f032-8f23-424b-a0f4-7912edb7662a", priority = 11, groups = "UC-009")
     public void everyChangingRouteNamesAPolicy() {
         final @NotNull List<String> unguarded = new ArrayList<>();
         for (final Route route : Routes.every()) {
@@ -117,7 +117,7 @@ public class PermissionsTest {
         assertEquals(unguarded, List.of(), "a route changes something with no gate: " + unguarded);
     }
 
-    @Test(description = "Every route of a project names a permission", testName = "bcfb5143-3ed2-48fa-b3ce-785e2691b75a", priority = 12)
+    @Test(description = "Every route of a project names a permission", testName = "bcfb5143-3ed2-48fa-b3ce-785e2691b75a", priority = 12, groups = "UC-009")
     public void everyRouteOfAProjectNamesAPermission() {
         final @NotNull List<String> unnamed = Routes.every().stream().filter(route -> route.path().startsWith("/projects/{projectId}") && route.permission().isEmpty())
                 .map(Route::toString).toList();
@@ -150,7 +150,7 @@ public class PermissionsTest {
         return wrong;
     }
 
-    @Test(description = "Every route refuses whoever lacks its permission and opens once it is ticked", testName = "046a14c5-ade5-412b-931a-ddeb8106664a", priority = 13)
+    @Test(description = "Every route refuses whoever lacks its permission and opens once it is ticked", testName = "046a14c5-ade5-412b-931a-ddeb8106664a", priority = 13, groups = "UC-009")
     public void everyRouteRefusesWhoeverLacksItsPermissionAndOpensOnceItIsTicked() {
         // Loading a project file needs approving entries, recording revenue, checking the balances and generating reports beside its own permission
         // (findings row 342), which LoadAProjectFileTest proves, and a document's file either of two (redix-api #208 D5), which KeepAProjectsDocumentsTest
@@ -166,7 +166,7 @@ public class PermissionsTest {
         assertEquals(wrong, List.of(), "routes answering against their permission: " + wrong);
     }
 
-    @Test(description = "Every route approving projects refuses whoever lacks it and opens for the admin", testName = "c7e80747-8d5f-4ae7-b73b-e898b0aee7af", priority = 14)
+    @Test(description = "Every route approving projects refuses whoever lacks it and opens for the admin", testName = "c7e80747-8d5f-4ae7-b73b-e898b0aee7af", priority = 14, groups = "UC-009")
     public void everyRouteApprovingProjectsRefusesWhoeverLacksItAndOpensForTheAdmin() {
         final @NotNull List<Route> approving = Routes.every().stream().filter(route -> route.permission().equals("approveProjects")).toList();
         assertEquals(approving.size(), 3, approving.toString());
@@ -178,7 +178,7 @@ public class PermissionsTest {
         }
     }
 
-    @Test(description = "Another project is forbidden", testName = "792f125c-fddf-4dcf-b421-9890d799a9c5", priority = 15)
+    @Test(description = "Another project is forbidden", testName = "792f125c-fddf-4dcf-b421-9890d799a9c5", priority = 15, groups = "UC-009")
     public void anotherProjectIsForbidden() {
         final @NotNull Person person = People.in(Projects.approved(), "addAccounts");
         final @NotNull String other = Projects.approved();
@@ -186,7 +186,7 @@ public class PermissionsTest {
         given(person.asked()).body(Map.of("name", "Bank", "type", "bank")).post("/projects/" + other + "/accounts").then().statusCode(403);
     }
 
-    @Test(description = "Permissions follow what is ticked in each project", testName = "d4b2935a-f5fe-41eb-a3d2-69535930fc73", priority = 16)
+    @Test(description = "Permissions follow what is ticked in each project", testName = "d4b2935a-f5fe-41eb-a3d2-69535930fc73", priority = 16, groups = "UC-009")
     public void permissionsFollowWhatIsTickedInEachProject() {
         final @NotNull String project = Projects.approved();
         final @NotNull String other = Projects.approved();
@@ -196,7 +196,7 @@ public class PermissionsTest {
         given(person.asked()).body(Map.of("name", "Bank", "type", "bank")).post("/projects/" + other + "/accounts").then().statusCode(403);
     }
 
-    @Test(description = "Field and reader cannot change a project", testName = "63a38ce0-92b2-4d5d-a159-8e07e3c24e0f", priority = 17)
+    @Test(description = "Field and reader cannot change a project", testName = "63a38ce0-92b2-4d5d-a159-8e07e3c24e0f", priority = 17, groups = "UC-009")
     public void fieldAndReaderCannotChangeAProject() {
         final @NotNull String project = Projects.approved();
         for (final Person person : List.of(People.in(project, "recordEntries", "attachInvoices"), People.in(project))) {
@@ -208,7 +208,7 @@ public class PermissionsTest {
         }
     }
 
-    @Test(description = "A sessionless request is unauthorized", testName = "3836ca2a-3168-4853-aeb0-eff73826bf03", priority = 18)
+    @Test(description = "A sessionless request is unauthorized", testName = "3836ca2a-3168-4853-aeb0-eff73826bf03", priority = 18, groups = "UC-009")
     public void aSessionlessRequestIsUnauthorized() {
         final @NotNull String project = Projects.approved();
         for (final Route route : Routes.every().stream().filter(route -> !route.open()).toList()) {
@@ -216,7 +216,7 @@ public class PermissionsTest {
         }
     }
 
-    @Test(description = "Whoever starts a project manages it", testName = "f08d6974-6a3b-4921-b641-dca8df9cb43d", priority = 19)
+    @Test(description = "Whoever starts a project manages it", testName = "f08d6974-6a3b-4921-b641-dca8df9cb43d", priority = 19, groups = "UC-009")
     public void whoeverStartsAProjectManagesIt() {
         final @NotNull Registered registered = Projects.registered();
         assertTrue(permissionsOf(registered.token(), registered.id()).containsAll(List.of("editProject", "grantPermissions", "addCategories", "addAccounts")));
@@ -225,14 +225,14 @@ public class PermissionsTest {
     }
 
     @Test(description = "Whoever registers a project holds every permission of a project in it but removing and restoring approved entries",
-            testName = "0353b780-89e6-4517-9d99-bcd2a23e10c3", priority = 20)
+            testName = "0353b780-89e6-4517-9d99-bcd2a23e10c3", priority = 20, groups = "UC-009")
     public void whoeverRegistersAProjectHoldsEveryPermissionOfAProjectInItButRemovingAndRestoringApprovedEntries() {
         final @NotNull Registered registered = Projects.registered();
         assertEquals(permissionsOf(registered.token(), registered.id()),
                 IN_A_PROJECT.stream().filter(name -> !List.of("removeApprovedEntries", "restoreEntries").contains(name)).toList());
     }
 
-    @Test(description = "Deleting is its own permission", testName = "2e546995-7570-4aa6-98d9-7d99df618d50", priority = 21)
+    @Test(description = "Deleting is its own permission", testName = "2e546995-7570-4aa6-98d9-7d99df618d50", priority = 21, groups = "UC-009")
     public void deletingIsItsOwnPermission() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project, "recordEntries", "chargeAnyAccount");
@@ -243,12 +243,12 @@ public class PermissionsTest {
         given(person.asked()).get("/projects/" + project + "/entries").then().statusCode(200).body("id", not(hasItem(entry)));
     }
 
-    @Test(description = "Report permissions_whoever reads a project sees its reports and whoever moved money or saw all capital generates them", testName = "1db9de15-b1c9-4275-9842-b1b5586e2a73", priority = 22, enabled = false)
+    @Test(description = "Report permissions_whoever reads a project sees its reports and whoever moved money or saw all capital generates them", testName = "1db9de15-b1c9-4275-9842-b1b5586e2a73", priority = 22, enabled = false, groups = "UC-009")
     public void reportPermissionsWhoeverReadsAProjectSeesItsReportsAndWhoeverMovedMoneyOrSawAllCapitalGeneratesThem() {
         throw new AssertionError("about the migration that ticked them on the rows it found, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
-    @Test(description = "No token is asked to sign in and a token that is not valid is named in the challenge", testName = "94bc1d36-d3c2-4e80-a1b6-9e5363fa0cb1", priority = 23)
+    @Test(description = "No token is asked to sign in and a token that is not valid is named in the challenge", testName = "94bc1d36-d3c2-4e80-a1b6-9e5363fa0cb1", priority = 23, groups = "UC-009")
     public void noTokenIsAskedToSignInAndATokenThatIsNotValidIsNamedInTheChallenge() {
         final @NotNull String project = Projects.approved();
         given(Api.anonymous()).get("/projects/" + project + "/entries").then().statusCode(401).header("WWW-Authenticate", "Bearer").contentType("application/problem+json");
@@ -256,12 +256,12 @@ public class PermissionsTest {
                 .header("WWW-Authenticate", "Bearer error=\"invalid_token\"");
     }
 
-    @Test(description = "A route value that does not fit is not found before anyone is asked", testName = "7eccadf1-c407-4b25-a99a-541a551310aa", priority = 24)
+    @Test(description = "A route value that does not fit is not found before anyone is asked", testName = "7eccadf1-c407-4b25-a99a-541a551310aa", priority = 24, groups = "UC-009")
     public void aRouteValueThatDoesNotFitIsNotFoundBeforeAnyoneIsAsked() {
         given(Api.anonymous()).get("/projects/12/entries").then().statusCode(404);
     }
 
-    @Test(description = "A database fault behind the gate answers 500, never 401", testName = "b0f0139d-610d-49dc-b9bd-9b5d89b5414b", priority = 25, enabled = false)
+    @Test(description = "A database fault behind the gate answers 500, never 401", testName = "b0f0139d-610d-49dc-b9bd-9b5d89b5414b", priority = 25, enabled = false, groups = "UC-009")
     public void aDatabaseFaultBehindTheGateAnswers500Never401() {
         throw new AssertionError("needs a failing Querier in a Go test; the 500-versus-401 distinction cannot be made black-box (access gate ErrDatabase)");
     }

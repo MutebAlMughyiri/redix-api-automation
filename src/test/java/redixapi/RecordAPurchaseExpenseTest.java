@@ -74,7 +74,7 @@ public class RecordAPurchaseExpenseTest {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/accounts").then().statusCode(200).extract().path("find { it.name == '" + name + "' }.id");
     }
 
-    @Test(description = "An expense is sent with its item supplier date total account and method and no file", testName = "a083c2b2-146b-47ed-b322-625e76e5dede", priority = 1)
+    @Test(description = "An expense is sent with its item supplier date total account and method and no file", testName = "a083c2b2-146b-47ed-b322-625e76e5dede", priority = 1, groups = "UC-022")
     public void anExpenseIsSentWithItsItemSupplierDateTotalAccountAndMethodAndNoFile() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -90,7 +90,7 @@ public class RecordAPurchaseExpenseTest {
         assertEquals(entry.getList("attachments"), List.of());
     }
 
-    @Test(description = "An expense is its total on its one date", testName = "99e6fb57-a4e9-47b5-afb5-2d8412501c3d", priority = 2)
+    @Test(description = "An expense is its total on its one date", testName = "99e6fb57-a4e9-47b5-afb5-2d8412501c3d", priority = 2, groups = "UC-022")
     public void anExpenseIsItsTotalOnItsOneDate() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -99,7 +99,7 @@ public class RecordAPurchaseExpenseTest {
         assertEquals(entry.getString("entry.entryDate"), body.get("date"));
     }
 
-    @Test(description = "A draft with no file is sent later with no file", testName = "0fba9a3b-180a-4bcd-988b-125303852a79", priority = 3)
+    @Test(description = "A draft with no file is sent later with no file", testName = "0fba9a3b-180a-4bcd-988b-125303852a79", priority = 3, groups = "UC-022")
     public void aDraftWithNoFileIsSentLaterWithNoFile() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = record(project, purchase(project)).then().statusCode(201).body("status", equalTo("draft")).extract().path("id");
@@ -108,7 +108,7 @@ public class RecordAPurchaseExpenseTest {
         assertEquals(Entries.read(project, id).getList("attachments"), List.of());
     }
 
-    @Test(description = "A contracts table is refused a column of its items purchases", testName = "ef836b23-a9df-45fd-b88c-83661ccfb3cc", priority = 5)
+    @Test(description = "A contracts table is refused a column of its items purchases", testName = "ef836b23-a9df-45fd-b88c-83661ccfb3cc", priority = 5, groups = "UC-022")
     public void aContractsTableIsRefusedAColumnOfItsItemsPurchases() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
@@ -120,7 +120,7 @@ public class RecordAPurchaseExpenseTest {
         record(project, body).then().statusCode(201).body("amount", equalTo(3000f));
     }
 
-    @Test(description = "What was typed is refused when it cannot be kept", testName = "ea4d45c7-6d13-4331-8222-c0d7dce1bd9c", priority = 6)
+    @Test(description = "What was typed is refused when it cannot be kept", testName = "ea4d45c7-6d13-4331-8222-c0d7dce1bd9c", priority = 6, groups = "UC-022")
     public void whatWasTypedIsRefusedWhenItCannotBeKept() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -132,17 +132,17 @@ public class RecordAPurchaseExpenseTest {
         refusedAs(record(project, body), 400, "invalidDescription");
     }
 
-    @Test(description = "Description for every entry_a product and its notes become one description and the columns take the workbooks words", testName = "12308480-a6d3-4dc4-8497-aa701fd63ad2", priority = 7, enabled = false)
+    @Test(description = "Description for every entry_a product and its notes become one description and the columns take the workbooks words", testName = "12308480-a6d3-4dc4-8497-aa701fd63ad2", priority = 7, enabled = false, groups = "UC-022")
     public void descriptionForEveryEntryAProductAndItsNotesBecomeOneDescriptionAndTheColumnsTakeTheWorkbooksWords() {
         throw new AssertionError("about the migration that joined a purchase's product and notes into its description, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
-    @Test(description = "Column values on the entry_every value the product the price and the quantity move to the entry unchanged and the supplier is optional", testName = "fa9cc27b-adf9-4e0d-9337-6a351f4522a8", priority = 8, enabled = false)
+    @Test(description = "Column values on the entry_every value the product the price and the quantity move to the entry unchanged and the supplier is optional", testName = "fa9cc27b-adf9-4e0d-9337-6a351f4522a8", priority = 8, enabled = false, groups = "UC-022")
     public void columnValuesOnTheEntryEveryValueTheProductThePriceAndTheQuantityMoveToTheEntryUnchangedAndTheSupplierIsOptional() {
         throw new AssertionError("about the migration that moved every value onto the entry, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
-    @Test(description = "The purchases supplier is optional so one with none is sent and holds no supplier row", testName = "f8095045-8df8-407c-8cf9-3f35348f7b48", priority = 9)
+    @Test(description = "The purchases supplier is optional so one with none is sent and holds no supplier row", testName = "f8095045-8df8-407c-8cf9-3f35348f7b48", priority = 9, groups = "UC-022")
     public void thePurchasesSupplierIsOptionalSoOneWithNoneIsSentAndHoldsNoSupplierRow() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -151,7 +151,7 @@ public class RecordAPurchaseExpenseTest {
         assertEquals(Entries.read(project, id).getString("entry.supplierId"), null);
     }
 
-    @Test(description = "A purchase that names a supplier keeps its row", testName = "7bc6eeca-3174-40c9-bd69-72142250beeb", priority = 10)
+    @Test(description = "A purchase that names a supplier keeps its row", testName = "7bc6eeca-3174-40c9-bd69-72142250beeb", priority = 10, groups = "UC-022")
     public void aPurchaseThatNamesASupplierKeepsItsRow() {
         final @NotNull String project = Projects.approved();
         final @NotNull String supplier = Suppliers.add(project, "Cement Co");
@@ -162,7 +162,7 @@ public class RecordAPurchaseExpenseTest {
         given(Api.asAdmin()).get("/projects/" + project + "/entries").then().body("find { it.id == '" + id + "' }.supplierName", equalTo("Cement Co"));
     }
 
-    @Test(description = "A supplier not in the register is refused", testName = "1a66df66-e9a4-41be-8153-6b78c8d18317", priority = 12)
+    @Test(description = "A supplier not in the register is refused", testName = "1a66df66-e9a4-41be-8153-6b78c8d18317", priority = 12, groups = "UC-022")
     public void aSupplierNotInTheRegisterIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -172,7 +172,7 @@ public class RecordAPurchaseExpenseTest {
         refusedAs(record(project, body), 400, "unknownSupplier");
     }
 
-    @Test(description = "A disabled supplier is refused", testName = "24a55d1a-016d-4dc0-b7ab-cdf4444ad5ce", priority = 13)
+    @Test(description = "A disabled supplier is refused", testName = "24a55d1a-016d-4dc0-b7ab-cdf4444ad5ce", priority = 13, groups = "UC-022")
     public void aDisabledSupplierIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull String supplier = Suppliers.add(project, "Cement Co");
@@ -182,7 +182,7 @@ public class RecordAPurchaseExpenseTest {
         refusedAs(record(project, body), 400, "unknownSupplier");
     }
 
-    @Test(description = "Field uses their own pending supplier and not anothers", testName = "49d4aac0-c22d-4aa5-82fb-631c60ad6704", priority = 14)
+    @Test(description = "Field uses their own pending supplier and not anothers", testName = "49d4aac0-c22d-4aa5-82fb-631c60ad6704", priority = 14, groups = "UC-022")
     public void fieldUsesTheirOwnPendingSupplierAndNotAnothers() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = People.in(project, "recordEntries", "addSupplier", "chargeAnyAccount");
@@ -196,7 +196,7 @@ public class RecordAPurchaseExpenseTest {
         refusedAs(Entries.record(field.asked(), project, body), 400, "unknownSupplier");
     }
 
-    @Test(description = "Open question4_field charges an account they are a custodian of", testName = "577970b9-1a76-4995-bb0e-254e49dd6b3c", priority = 15)
+    @Test(description = "Open question4_field charges an account they are a custodian of", testName = "577970b9-1a76-4995-bb0e-254e49dd6b3c", priority = 15, groups = "UC-022")
     public void openQuestion4FieldChargesAnAccountTheyAreACustodianOf() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = custodianIn(project, "recordEntries");
@@ -205,7 +205,7 @@ public class RecordAPurchaseExpenseTest {
         Entries.record(field.asked(), project, body).then().statusCode(201);
     }
 
-    @Test(description = "Open question4_field cannot charge an account they are not a custodian of", testName = "99ca9e77-ed72-4329-8eea-262fbe409eb0", priority = 16)
+    @Test(description = "Open question4_field cannot charge an account they are not a custodian of", testName = "99ca9e77-ed72-4329-8eea-262fbe409eb0", priority = 16, groups = "UC-022")
     public void openQuestion4FieldCannotChargeAnAccountTheyAreNotACustodianOf() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -214,7 +214,7 @@ public class RecordAPurchaseExpenseTest {
         refusedAs(Entries.record(field.asked(), project, body), 400, "accountNotOffered");
     }
 
-    @Test(description = "Charge any account lets finance charge any active account and not a disabled one", testName = "24729d2d-5a9b-4c5e-8687-617ece8488ad", priority = 17)
+    @Test(description = "Charge any account lets finance charge any active account and not a disabled one", testName = "24729d2d-5a9b-4c5e-8687-617ece8488ad", priority = 17, groups = "UC-022")
     public void chargeAnyAccountLetsFinanceChargeAnyActiveAccountAndNotADisabledOne() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person finance = People.in(project, "recordEntries", "chargeAnyAccount");
@@ -227,7 +227,7 @@ public class RecordAPurchaseExpenseTest {
         refusedAs(Entries.record(finance.asked(), project, body), 400, "accountNotOffered");
     }
 
-    @Test(description = "An item that takes no purchases or is disabled or of another project is refused", testName = "90f5a584-2956-49d2-b461-260159396c3a", priority = 18)
+    @Test(description = "An item that takes no purchases or is disabled or of another project is refused", testName = "90f5a584-2956-49d2-b461-260159396c3a", priority = 18, groups = "UC-022")
     public void anItemThatTakesNoPurchasesOrIsDisabledOrOfAnotherProjectIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> payments = purchase(project);
@@ -243,7 +243,7 @@ public class RecordAPurchaseExpenseTest {
         refusedAs(record(other, body), 400, "unknownTable");
     }
 
-    @Test(description = "A disabled payment method is refused", testName = "0835866a-c43b-4397-9f71-8edddf8f7ad3", priority = 19)
+    @Test(description = "A disabled payment method is refused", testName = "0835866a-c43b-4397-9f71-8edddf8f7ad3", priority = 19, groups = "UC-022")
     public void aDisabledPaymentMethodIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -251,7 +251,7 @@ public class RecordAPurchaseExpenseTest {
         refusedAs(record(project, body), 400, "unknownPaymentMethod");
     }
 
-    @Test(description = "A required column is asked of its table alone when sending", testName = "32c25c4f-082a-4c13-a043-505dc8e21ee1", priority = 20)
+    @Test(description = "A required column is asked of its table alone when sending", testName = "32c25c4f-082a-4c13-a043-505dc8e21ee1", priority = 20, groups = "UC-022")
     public void aRequiredColumnIsAskedOfItsTableAloneWhenSending() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -267,7 +267,7 @@ public class RecordAPurchaseExpenseTest {
         record(project, payment).then().statusCode(201);
     }
 
-    @Test(description = "A draft can wait for a required column", testName = "2dbe94f0-a27a-4ee1-990c-ea352730b0ad", priority = 21)
+    @Test(description = "A draft can wait for a required column", testName = "2dbe94f0-a27a-4ee1-990c-ea352730b0ad", priority = 21, groups = "UC-022")
     public void aDraftCanWaitForARequiredColumn() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -275,7 +275,7 @@ public class RecordAPurchaseExpenseTest {
         record(project, body).then().statusCode(201).body("status", equalTo("draft"));
     }
 
-    @Test(description = "A column its table makes required is asked when sending", testName = "6394fb7e-4d0e-4043-84f4-25b154b1fea0", priority = 22)
+    @Test(description = "A column its table makes required is asked when sending", testName = "6394fb7e-4d0e-4043-84f4-25b154b1fea0", priority = 22, groups = "UC-022")
     public void aColumnItsTableMakesRequiredIsAskedWhenSending() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -285,7 +285,7 @@ public class RecordAPurchaseExpenseTest {
         refusedOver(record(project, body), "requiredColumnMissing", Structure.key(project, "العدد"));
     }
 
-    @Test(description = "Custom values are stored with the entry and an empty one is no value", testName = "b44b32c4-463d-4210-9378-90df171fff25", priority = 23)
+    @Test(description = "Custom values are stored with the entry and an empty one is no value", testName = "b44b32c4-463d-4210-9378-90df171fff25", priority = 23, groups = "UC-022")
     public void customValuesAreStoredWithTheEntryAndAnEmptyOneIsNoValue() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -297,7 +297,7 @@ public class RecordAPurchaseExpenseTest {
         assertFalse(kept.contains(driver), "an empty value is no value: " + kept);
     }
 
-    @Test(description = "A value that does not fit its column is refused naming it", testName = "1005010f-4214-4959-94e6-a4727a2a895d", priority = 24)
+    @Test(description = "A value that does not fit its column is refused naming it", testName = "1005010f-4214-4959-94e6-a4727a2a895d", priority = 24, groups = "UC-022")
     public void aValueThatDoesNotFitItsColumnIsRefusedNamingIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -306,7 +306,7 @@ public class RecordAPurchaseExpenseTest {
         refusedOver(record(project, body), "invalidColumnValue", weight);
     }
 
-    @Test(description = "A value that fits its column is kept", testName = "b6e476c4-24ca-454b-96e0-c93b0c19255b", priority = 25)
+    @Test(description = "A value that fits its column is kept", testName = "b6e476c4-24ca-454b-96e0-c93b0c19255b", priority = 25, groups = "UC-022")
     public void aValueThatFitsItsColumnIsKept() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -317,7 +317,7 @@ public class RecordAPurchaseExpenseTest {
         assertTrue(kept.contains("12.5") && kept.contains("2026-11-01"), kept);
     }
 
-    @Test(description = "A value for a column its table does not tick is refused", testName = "bdc86e8e-335c-4561-8316-067d88f756d2", priority = 26)
+    @Test(description = "A value for a column its table does not tick is refused", testName = "bdc86e8e-335c-4561-8316-067d88f756d2", priority = 26, groups = "UC-022")
     public void aValueForAColumnItsTableDoesNotTickIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -327,7 +327,7 @@ public class RecordAPurchaseExpenseTest {
         refusedOver(record(project, body), "unknownColumn", elsewhere);
     }
 
-    @Test(description = "A removed column is no longer asked", testName = "6207c5de-7285-41e4-9481-4d32646c8e26", priority = 27)
+    @Test(description = "A removed column is no longer asked", testName = "6207c5de-7285-41e4-9481-4d32646c8e26", priority = 27, groups = "UC-022")
     public void aRemovedColumnIsNoLongerAsked() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -337,7 +337,7 @@ public class RecordAPurchaseExpenseTest {
         record(project, body).then().statusCode(201);
     }
 
-    @Test(description = "The file of an invoice is linked to its entry as its invoice", testName = "c06ff89a-c9c3-4738-b9b1-8c4db39cc8ac", priority = 28)
+    @Test(description = "The file of an invoice is linked to its entry as its invoice", testName = "c06ff89a-c9c3-4738-b9b1-8c4db39cc8ac", priority = 28, groups = "UC-022")
     public void theFileOfAnInvoiceIsLinkedToItsEntryAsItsInvoice() {
         final @NotNull String project = Projects.approved();
         final @NotNull String file = upload(project, Files.png(2048));
@@ -346,7 +346,7 @@ public class RecordAPurchaseExpenseTest {
         assertEquals(Entries.read(project, record(project, body).then().statusCode(201).extract().path("id")).getList("attachments.attachmentId"), List.of(file));
     }
 
-    @Test(description = "The same file on a second expense is refused", testName = "dfd8d395-c135-4268-9f8d-9fee6e748ce9", priority = 29)
+    @Test(description = "The same file on a second expense is refused", testName = "dfd8d395-c135-4268-9f8d-9fee6e748ce9", priority = 29, groups = "UC-022")
     public void theSameFileOnASecondExpenseIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull String file = upload(project, Files.png(2048));
@@ -357,7 +357,7 @@ public class RecordAPurchaseExpenseTest {
         refusedAs(record(project, body), 409, "invoiceAlreadyAttached");
     }
 
-    @Test(description = "The same file sent again is the same file and is refused", testName = "a9378681-7750-4e29-acdf-43551dd13ecd", priority = 30)
+    @Test(description = "The same file sent again is the same file and is refused", testName = "a9378681-7750-4e29-acdf-43551dd13ecd", priority = 30, groups = "UC-022")
     public void theSameFileSentAgainIsTheSameFileAndIsRefused() {
         final @NotNull String project = Projects.approved();
         final byte[] picture = Files.png(2048);
@@ -371,7 +371,7 @@ public class RecordAPurchaseExpenseTest {
         refusedAs(record(project, body), 409, "invoiceAlreadyAttached");
     }
 
-    @Test(description = "A file kept and on no entry is free to use", testName = "33d7d1ad-7b31-4147-8c15-5a65694ef878", priority = 31)
+    @Test(description = "A file kept and on no entry is free to use", testName = "33d7d1ad-7b31-4147-8c15-5a65694ef878", priority = 31, groups = "UC-022")
     public void aFileKeptAndOnNoEntryIsFreeToUse() {
         final @NotNull String project = Projects.approved();
         final @NotNull String file = upload(project, Files.png(2048));
@@ -380,7 +380,7 @@ public class RecordAPurchaseExpenseTest {
         record(project, body).then().statusCode(201);
     }
 
-    @Test(description = "A file of another project is refused on an entry", testName = "0348401c-e8af-4053-9156-5ce6d3bea0ca", priority = 32)
+    @Test(description = "A file of another project is refused on an entry", testName = "0348401c-e8af-4053-9156-5ce6d3bea0ca", priority = 32, groups = "UC-022")
     public void aFileOfAnotherProjectIsRefusedOnAnEntry() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -388,7 +388,7 @@ public class RecordAPurchaseExpenseTest {
         refusedAs(record(project, body), 400, "unknownAttachment");
     }
 
-    @Test(description = "An account of another project is refused", testName = "83b44b56-8ff9-4db5-bb72-b464bbc24af1", priority = 33)
+    @Test(description = "An account of another project is refused", testName = "83b44b56-8ff9-4db5-bb72-b464bbc24af1", priority = 33, groups = "UC-022")
     public void anAccountOfAnotherProjectIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -396,13 +396,13 @@ public class RecordAPurchaseExpenseTest {
         refusedAs(record(project, body), 400, "accountNotOffered");
     }
 
-    @Test(description = "Someone outside the project cannot record in it", testName = "35852cb6-9231-4629-a981-e278dd476fde", priority = 34)
+    @Test(description = "Someone outside the project cannot record in it", testName = "35852cb6-9231-4629-a981-e278dd476fde", priority = 34, groups = "UC-022")
     public void someoneOutsideTheProjectCannotRecordInIt() {
         final @NotNull String project = Projects.approved();
         Entries.record(People.in(Projects.approved(), "recordEntries", "chargeAnyAccount").asked(), project, purchase(project)).then().statusCode(403);
     }
 
-    @Test(description = "An upload sent again lands once and answers the entry", testName = "321e4d90-ba1f-4012-8613-41b1a7dc9b5c", priority = 35)
+    @Test(description = "An upload sent again lands once and answers the entry", testName = "321e4d90-ba1f-4012-8613-41b1a7dc9b5c", priority = 35, groups = "UC-022")
     public void anUploadSentAgainLandsOnceAndAnswersTheEntry() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -414,7 +414,7 @@ public class RecordAPurchaseExpenseTest {
                 .body("find { it.id == '" + body.get("id") + "' }.number", equalTo(first.getInt("number")));
     }
 
-    @Test(description = "An ID someone else used is refused and tells them nothing of it", testName = "c0004e13-c416-4dfb-988c-41ccc35ce4ac", priority = 36)
+    @Test(description = "An ID someone else used is refused and tells them nothing of it", testName = "c0004e13-c416-4dfb-988c-41ccc35ce4ac", priority = 36, groups = "UC-022")
     public void anIdSomeoneElseUsedIsRefusedAndTellsThemNothingOfIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -425,7 +425,7 @@ public class RecordAPurchaseExpenseTest {
         assertFalse(refused.asString().contains("Cement") || refused.asString().contains("\"number\""), refused.asString());
     }
 
-    @Test(description = "An expense is in the history with who and its total", testName = "d58fc9f3-4604-496e-a3f9-ad1e210fd319", priority = 37)
+    @Test(description = "An expense is in the history with who and its total", testName = "d58fc9f3-4604-496e-a3f9-ad1e210fd319", priority = 37, groups = "UC-022")
     public void anExpenseIsInTheHistoryWithWhoAndItsTotal() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -437,14 +437,14 @@ public class RecordAPurchaseExpenseTest {
         assertEquals(((Number) line.get("amount")).doubleValue(), total);
     }
 
-    @Test(description = "A draft is created in the history rather than submitted", testName = "414a92f8-a22a-465d-880d-0dca8cbbfe96", priority = 38)
+    @Test(description = "A draft is created in the history rather than submitted", testName = "414a92f8-a22a-465d-880d-0dca8cbbfe96", priority = 38, groups = "UC-022")
     public void aDraftIsCreatedInTheHistoryRatherThanSubmitted() {
         final @NotNull String project = Projects.approved();
         record(project, purchase(project)).then().statusCode(201);
         assertEquals(History.of(Api.asAdmin(), project, "?area=entries").get(0).get("action"), "drafted");
     }
 
-    @Test(description = "The search puts what the caller used most first and then by name", testName = "f62a1980-9583-401d-8c1c-9180868c4371", priority = 39)
+    @Test(description = "The search puts what the caller used most first and then by name", testName = "f62a1980-9583-401d-8c1c-9180868c4371", priority = 39, groups = "UC-022")
     public void theSearchPutsWhatTheCallerUsedMostFirstAndThenByName() {
         final @NotNull String project = Projects.approved();
         final @NotNull String used = Suppliers.add(project, "Zinc Co");
@@ -459,7 +459,7 @@ public class RecordAPurchaseExpenseTest {
         assertEquals(found.getInt("[0].timesUsed"), 3);
     }
 
-    @Test(description = "Most used is the callers own not someone elses", testName = "f77f13f9-79b3-4039-98e9-ce766e7587d7", priority = 40)
+    @Test(description = "Most used is the callers own not someone elses", testName = "f77f13f9-79b3-4039-98e9-ce766e7587d7", priority = 40, groups = "UC-022")
     public void mostUsedIsTheCallersOwnNotSomeoneElses() {
         final @NotNull String project = Projects.approved();
         final @NotNull String used = Suppliers.add(project, "Zinc Co");
@@ -473,7 +473,7 @@ public class RecordAPurchaseExpenseTest {
         assertTrue(names.indexOf("Alpha Co") < names.indexOf("Zinc Co"), "someone else's purchases do not rank " + names);
     }
 
-    @Test(description = "A price and a quantity are values kept with the entry and reckon nothing", testName = "977b4c9e-a626-46a8-9b46-dfa8d7d34543", priority = 41)
+    @Test(description = "A price and a quantity are values kept with the entry and reckon nothing", testName = "977b4c9e-a626-46a8-9b46-dfa8d7d34543", priority = 41, groups = "UC-022")
     public void aPriceAndAQuantityAreValuesKeptWithTheEntryAndReckonNothing() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -486,7 +486,7 @@ public class RecordAPurchaseExpenseTest {
         assertTrue(kept.contains("125.5") && kept.contains("\"4\""), kept);
     }
 
-    @Test(description = "An entry with no amount is refused", testName = "3d1ed7bc-d188-49c9-b78f-abb4da41101e", priority = 42)
+    @Test(description = "An entry with no amount is refused", testName = "3d1ed7bc-d188-49c9-b78f-abb4da41101e", priority = 42, groups = "UC-022")
     public void anEntryWithNoAmountIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -495,7 +495,7 @@ public class RecordAPurchaseExpenseTest {
         refusedAs(record(project, body), 400, "invalidAmount");
     }
 
-    @Test(description = "A movement type that names neither added nor taken out is refused", testName = "4b217354-9e38-59f6-992b-f814ecebe7e7", priority = 43)
+    @Test(description = "A movement type that names neither added nor taken out is refused", testName = "4b217354-9e38-59f6-992b-f814ecebe7e7", priority = 43, groups = "UC-022")
     public void aMovementTypeThatNamesNeitherAddedNorTakenOutIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -507,7 +507,7 @@ public class RecordAPurchaseExpenseTest {
         record(project, body).then().statusCode(201).body("amount", equalTo(-200f));
     }
 
-    @Test(description = "An expense keeps the id the phone made and its description with the spaces cut off", testName = "02e49682-1483-4996-9a68-3ce88b218d16", priority = 44)
+    @Test(description = "An expense keeps the id the phone made and its description with the spaces cut off", testName = "02e49682-1483-4996-9a68-3ce88b218d16", priority = 44, groups = "UC-022")
     public void anExpenseKeepsTheIdThePhoneMadeAndItsDescriptionWithTheSpacesCutOff() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -516,7 +516,7 @@ public class RecordAPurchaseExpenseTest {
         assertEquals(Entries.read(project, (String) body.get("id")).getString("entry.description"), "Cement bags");
     }
 
-    @Test(description = "An amount that is nothing below zero too big or of more than two decimals is refused", testName = "f6d9bf90-60c3-4f32-bd76-d6c47bd8571f", priority = 46)
+    @Test(description = "An amount that is nothing below zero too big or of more than two decimals is refused", testName = "f6d9bf90-60c3-4f32-bd76-d6c47bd8571f", priority = 46, groups = "UC-022")
     public void anAmountThatIsNothingBelowZeroTooBigOrOfMoreThanTwoDecimalsIsRefused() {
         final @NotNull String project = Projects.approved();
         for (final @NotNull Object amount : List.of(0, -5, 1.234, new BigDecimal("1000000000000000.99"), "كثير")) {
@@ -529,7 +529,7 @@ public class RecordAPurchaseExpenseTest {
         refusedAs(record(project, body), 400, "invalidEntryId");
     }
 
-    @Test(description = "Every value a column cannot hold is refused naming it", testName = "c431183a-a408-466a-b4f0-04611398cae5", priority = 47)
+    @Test(description = "Every value a column cannot hold is refused naming it", testName = "c431183a-a408-466a-b4f0-04611398cae5", priority = 47, groups = "UC-022")
     public void everyValueAColumnCannotHoldIsRefusedNamingIt() {
         final @NotNull String project = Projects.approved();
         for (final @NotNull String unknown : List.of("product", "column.nothing")) {
@@ -546,7 +546,7 @@ public class RecordAPurchaseExpenseTest {
         }
     }
 
-    @Test(description = "An entry is dated from its projects first day to its today", testName = "cbc9dfc8-d91e-4fce-8e9f-2ba3c9211237", priority = 48)
+    @Test(description = "An entry is dated from its projects first day to its today", testName = "cbc9dfc8-d91e-4fce-8e9f-2ba3c9211237", priority = 48, groups = "UC-022")
     public void anEntryIsDatedFromItsProjectsFirstDayToItsToday() {
         final @NotNull LocalDate today = Projects.today();
         final @NotNull String project = Projects.approvedFrom(today.minusDays(15));
@@ -562,7 +562,7 @@ public class RecordAPurchaseExpenseTest {
         }
     }
 
-    @Test(description = "Someone who is not its custodian cannot charge a custody", testName = "2dc96404-5dcf-484a-85fd-c75ed0f68999", priority = 49)
+    @Test(description = "Someone who is not its custodian cannot charge a custody", testName = "2dc96404-5dcf-484a-85fd-c75ed0f68999", priority = 49, groups = "UC-022")
     public void someoneWhoIsNotItsCustodianCannotChargeACustody() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -574,7 +574,7 @@ public class RecordAPurchaseExpenseTest {
         record(project, body).then().statusCode(201);
     }
 
-    @Test(description = "An expense goes on any table of its item", testName = "ba8c15a4-e7cb-4e7c-891c-764de64bfba6", priority = 50)
+    @Test(description = "An expense goes on any table of its item", testName = "ba8c15a4-e7cb-4e7c-891c-764de64bfba6", priority = 50, groups = "UC-022")
     public void anExpenseGoesOnAnyTableOfItsItem() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -584,7 +584,7 @@ public class RecordAPurchaseExpenseTest {
         assertEquals(Entries.read(project, id).getString("tableId"), second);
     }
 
-    @Test(description = "Someone who does not record entries is offered no table", testName = "b1da63aa-c1d0-4dd9-8342-0797c35a7908", priority = 51)
+    @Test(description = "Someone who does not record entries is offered no table", testName = "b1da63aa-c1d0-4dd9-8342-0797c35a7908", priority = 51, groups = "UC-022")
     public void someoneWhoDoesNotRecordEntriesIsOfferedNoTable() {
         final @NotNull String project = Projects.approved();
         for (final @NotNull Person person : List.of(People.in(project), People.in(project, "approveEntries", "seeReports", "transferMoney"))) {
@@ -592,7 +592,7 @@ public class RecordAPurchaseExpenseTest {
         }
     }
 
-    @Test(description = "An item and a table of another item are refused together", testName = "32f7a6f6-d315-4045-a8e0-9c2c340333df", priority = 52)
+    @Test(description = "An item and a table of another item are refused together", testName = "32f7a6f6-d315-4045-a8e0-9c2c340333df", priority = 52, groups = "UC-022")
     public void anItemAndATableOfAnotherItemAreRefusedTogether() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> other = Entries.purchaseOf(project, Structure.itemId(project, "الخرسانة"));
@@ -604,7 +604,7 @@ public class RecordAPurchaseExpenseTest {
         refusedAs(record(project, swapped), 400, "unknownTable");
     }
 
-    @Test(description = "A finished project records no expense", testName = "78d54b36-e885-461f-87da-533bd7ffe2c7", priority = 53)
+    @Test(description = "A finished project records no expense", testName = "78d54b36-e885-461f-87da-533bd7ffe2c7", priority = 53, groups = "UC-022")
     public void aFinishedProjectRecordsNoExpense() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);
@@ -612,7 +612,7 @@ public class RecordAPurchaseExpenseTest {
         refusedAs(record(project, body), 409, "projectFinished");
     }
 
-    @Test(description = "An entrys today is its projects today in its zone", testName = "c186227a-e3f7-498e-968d-97bff1182c7e", priority = 54)
+    @Test(description = "An entrys today is its projects today in its zone", testName = "c186227a-e3f7-498e-968d-97bff1182c7e", priority = 54, groups = "UC-022")
     public void anEntrysTodayIsItsProjectsTodayInItsZone() {
         for (final @NotNull String zone : List.of("Asia/Shanghai", "America/Los_Angeles")) {
             final @NotNull String project = Projects.approvedFrom(Projects.today().minusDays(2));
@@ -627,7 +627,7 @@ public class RecordAPurchaseExpenseTest {
         }
     }
 
-    @Test(description = "An entry is not sent without an account", testName = "20d6278e-8205-4ea2-bf69-52aab7d53c4f", priority = 55)
+    @Test(description = "An entry is not sent without an account", testName = "20d6278e-8205-4ea2-bf69-52aab7d53c4f", priority = 55, groups = "UC-022")
     public void anEntryIsNotSentWithoutAnAccount() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project);

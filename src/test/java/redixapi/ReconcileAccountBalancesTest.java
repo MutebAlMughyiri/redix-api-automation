@@ -26,7 +26,7 @@ public class ReconcileAccountBalancesTest {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/reconciliations/latest").then().statusCode(200).extract().jsonPath();
     }
 
-    @Test(description = "The difference is the actual balances less the surplus", testName = "a2e53409-bbb0-480f-a851-5f013bb8d7a2", priority = 1)
+    @Test(description = "The difference is the actual balances less the surplus", testName = "a2e53409-bbb0-480f-a851-5f013bb8d7a2", priority = 1, groups = "UC-041")
     public void theDifferenceIsTheActualBalancesLessTheSurplus() {
         final @NotNull String project = Projects.approved();
         Structure.addCapital(project, "شريك");
@@ -45,7 +45,7 @@ public class ReconcileAccountBalancesTest {
         assertEquals(checked.getList("balances.findAll { !it.wasChecked }.accountId"), List.of(later));
     }
 
-    @Test(description = "A balance that is no number is refused as an amount", testName = "ee69c644-0209-4220-94f2-d15dffea0002", priority = 2)
+    @Test(description = "A balance that is no number is refused as an amount", testName = "ee69c644-0209-4220-94f2-d15dffea0002", priority = 2, groups = "UC-041")
     public void aBalanceThatIsNoNumberIsRefusedAsAnAmount() {
         final @NotNull String project = Projects.approved();
         final @NotNull String bank = Accounts.bank(project);
@@ -55,7 +55,7 @@ public class ReconcileAccountBalancesTest {
         assertEquals(latest(project).getList("balances.findAll { it.wasChecked }.accountId"), List.of(bank));
     }
 
-    @Test(description = "A count may leave accounts out but not every one and none of another project", testName = "7061e985-22ca-4eff-84ef-2af480438bba", priority = 3)
+    @Test(description = "A count may leave accounts out but not every one and none of another project", testName = "7061e985-22ca-4eff-84ef-2af480438bba", priority = 3, groups = "UC-041")
     public void aCountMayLeaveAccountsOutButNotEveryOneAndNoneOfAnotherProject() {
         final @NotNull String project = Projects.approved();
         final @NotNull String counted = Accounts.named(project, "حساب المؤسسة");
@@ -69,7 +69,7 @@ public class ReconcileAccountBalancesTest {
         assertEquals(checked.getList("balances.findAll { !it.wasChecked }.accountId"), List.of(spare));
     }
 
-    @Test(description = "A project never reconciled reads its latest reconciliation at the zero moment, in UTC", testName = "fa3918ab-7523-4016-8b21-9b080623edb3", priority = 4)
+    @Test(description = "A project never reconciled reads its latest reconciliation at the zero moment, in UTC", testName = "fa3918ab-7523-4016-8b21-9b080623edb3", priority = 4, groups = "UC-041")
     public void aProjectNeverReconciledReadsItsLatestReconciliationAtTheZeroMomentInUtc() {
         final @NotNull String project = Projects.approved();
         assertEquals(latest(project).getString("at"), "0001-01-01T00:00:00Z");

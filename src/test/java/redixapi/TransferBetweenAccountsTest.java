@@ -54,7 +54,7 @@ public class TransferBetweenAccountsTest {
                 .getDouble("find { it.id == '" + entryId + "' }.accountShortBy");
     }
 
-    @Test(description = "A transfer moves money between two accounts at once and never the surplus", testName = "373a9a1c-a408-41ef-a55d-cced593b67f2", priority = 1)
+    @Test(description = "A transfer moves money between two accounts at once and never the surplus", testName = "373a9a1c-a408-41ef-a55d-cced593b67f2", priority = 1, groups = "UC-040")
     public void aTransferMovesMoneyBetweenTwoAccountsAtOnceAndNeverTheSurplus() {
         final @NotNull Funded funded = Funded.with(5000);
         final double surplus = given(Api.asAdmin()).get("/projects/" + funded.project() + "/summary").then().statusCode(200).extract().jsonPath().getDouble("surplus");
@@ -63,7 +63,7 @@ public class TransferBetweenAccountsTest {
         assertEquals(given(Api.asAdmin()).get("/projects/" + funded.project() + "/summary").then().statusCode(200).extract().jsonPath().getDouble("surplus"), surplus);
     }
 
-    @Test(description = "A transfer is refused where it may not move and nothing moves", testName = "c1d2d51a-dacd-455f-a5fc-1807e4aa0b07", priority = 2)
+    @Test(description = "A transfer is refused where it may not move and nothing moves", testName = "c1d2d51a-dacd-455f-a5fc-1807e4aa0b07", priority = 2, groups = "UC-040")
     public void aTransferIsRefusedWhereItMayNotMoveAndNothingMoves() {
         final @NotNull Funded funded = Funded.with(5000);
         final @NotNull String idle = Accounts.named(funded.project(), "حساب موقوف");
@@ -84,7 +84,7 @@ public class TransferBetweenAccountsTest {
         funded.transfer(5000, "م".repeat(1000)).then().statusCode(200);
     }
 
-    @Test(description = "An account is deleted only when nothing names it", testName = "d09e52d6-48f5-44ab-8a9f-f7c370f57733", priority = 3)
+    @Test(description = "An account is deleted only when nothing names it", testName = "d09e52d6-48f5-44ab-8a9f-f7c370f57733", priority = 3, groups = "UC-040")
     public void anAccountIsDeletedOnlyWhenNothingNamesIt() {
         final @NotNull Funded funded = Funded.with(5000);
         funded.transfer(100, "").then().statusCode(200);
@@ -101,7 +101,7 @@ public class TransferBetweenAccountsTest {
         assertEquals(Accounts.said(Api.asAdmin(), funded.project(), "?text=" + "غير").subList(0, 2), List.of("accountDeleted حساب غير مستعمل", "accountCreated حساب غير مستعمل"));
     }
 
-    @Test(description = "Transfers and account changes are in the history", testName = "26e0e222-df55-499d-9729-81416cdf2ada", priority = 4)
+    @Test(description = "Transfers and account changes are in the history", testName = "26e0e222-df55-499d-9729-81416cdf2ada", priority = 4, groups = "UC-040")
     public void transfersAndAccountChangesAreInTheHistory() {
         final @NotNull Funded funded = Funded.with(5000);
         funded.transfer(100, "").then().statusCode(200);
@@ -117,7 +117,7 @@ public class TransferBetweenAccountsTest {
         assertEquals(lines.stream().filter(line -> "عهدة الموقع".equals(line.get("name"))).count(), 1L, lines.toString());
     }
 
-    @Test(description = "A balance moves only with approved entries and may go below zero", testName = "3bb6d1f4-db4d-4071-95e0-2418b33ca406", priority = 5)
+    @Test(description = "A balance moves only with approved entries and may go below zero", testName = "3bb6d1f4-db4d-4071-95e0-2418b33ca406", priority = 5, groups = "UC-040")
     public void aBalanceMovesOnlyWithApprovedEntriesAndMayGoBelowZero() {
         final @NotNull Funded funded = Funded.with(1000);
         Entries.waiting(funded.project(), Map.of("accountId", funded.bank(), "amount", 300));
@@ -127,7 +127,7 @@ public class TransferBetweenAccountsTest {
         assertEquals(Accounts.balanceOf(funded.project(), funded.bank()), -500.0);
     }
 
-    @Test(description = "The inbox says by how much what waits is short of its account", testName = "08794fd2-12a4-4eb0-9e92-01452e23d451", priority = 6)
+    @Test(description = "The inbox says by how much what waits is short of its account", testName = "08794fd2-12a4-4eb0-9e92-01452e23d451", priority = 6, groups = "UC-040")
     public void theInboxSaysByHowMuchWhatWaitsIsShortOfItsAccount() {
         final @NotNull Funded funded = Funded.with(1000);
         final @NotNull Map<String, Object> intoTreasury = Entries.purchaseOf(funded.project(), Structure.itemId(funded.project(), Structure.SALE));
@@ -153,7 +153,7 @@ public class TransferBetweenAccountsTest {
         assertEquals(funded.balances(), List.of(0.0, 200.0));
     }
 
-    @Test(description = "The entries list carries the shortfall a draft counts itself and approval forgets it", testName = "a2e6c65d-83fa-4fd8-b1d3-2fc378a9f88b", priority = 7)
+    @Test(description = "The entries list carries the shortfall a draft counts itself and approval forgets it", testName = "a2e6c65d-83fa-4fd8-b1d3-2fc378a9f88b", priority = 7, groups = "UC-040")
     public void theEntriesListCarriesTheShortfallADraftCountsItselfAndApprovalForgetsIt() {
         final @NotNull Funded funded = Funded.with(100);
         final @NotNull String waiting = Entries.waiting(funded.project(), Map.of("accountId", funded.bank(), "amount", 150));
@@ -167,7 +167,7 @@ public class TransferBetweenAccountsTest {
                 List.of(0.0, 70.0));
     }
 
-    @Test(description = "A transfer is dated within its project as an entry is", testName = "c1b5e9c9-6502-471e-8025-bfd7a918480b", priority = 8)
+    @Test(description = "A transfer is dated within its project as an entry is", testName = "c1b5e9c9-6502-471e-8025-bfd7a918480b", priority = 8, groups = "UC-040")
     public void aTransferIsDatedWithinItsProjectAsAnEntryIs() {
         final @NotNull LocalDate today = Projects.today();
         final @NotNull String project = Projects.approvedFrom(today.minusDays(15));

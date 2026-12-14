@@ -52,7 +52,7 @@ public class RecordACreditNoteOrADeductionTest {
         return answer.then().statusCode(201).extract().jsonPath().getDouble("amount");
     }
 
-    @Test(description = "A credit note is a negative total of its own that takes from the item", testName = "c81ad3fa-f897-4e6d-9930-f3be3b670831", priority = 1)
+    @Test(description = "A credit note is a negative total of its own that takes from the item", testName = "c81ad3fa-f897-4e6d-9930-f3be3b670831", priority = 1, groups = "UC-026")
     public void aCreditNoteIsANegativeTotalOfItsOwnThatTakesFromTheItem() {
         final @NotNull String project = Projects.approved();
         approved(project, typed(project, 1000, false));
@@ -61,7 +61,7 @@ public class RecordACreditNoteOrADeductionTest {
         assertEquals(itemTotal(project), 800.0);
     }
 
-    @Test(description = "The movement type is a column a table ticks or not with no list of its own", testName = "88b1ac1b-2ec2-4518-ab01-c7b8208a1f3e", priority = 2)
+    @Test(description = "The movement type is a column a table ticks or not with no list of its own", testName = "88b1ac1b-2ec2-4518-ab01-c7b8208a1f3e", priority = 2, groups = "UC-026")
     public void theMovementTypeIsAColumnATableTicksOrNotWithNoListOfItsOwn() {
         final @NotNull String project = Projects.approved();
         final @NotNull JsonPath columns = Structure.columns(project);
@@ -79,14 +79,14 @@ public class RecordACreditNoteOrADeductionTest {
         assertFalse(Structure.tablesOf(project, item).getList("find { it.id == '" + table + "' }.columns.columnId").contains(columns.getString(movement + ".id")));
     }
 
-    @Test(description = "The movement type decides the totals direction", testName = "d50c1bf5-06b2-4288-9ca3-3692675543af", priority = 3)
+    @Test(description = "The movement type decides the totals direction", testName = "d50c1bf5-06b2-4288-9ca3-3692675543af", priority = 3, groups = "UC-026")
     public void theMovementTypeDecidesTheTotalsDirection() {
         final @NotNull String project = Projects.approved();
         assertEquals(amountOf(record(project, typed(project, 200, false))), 200.0);
         assertEquals(amountOf(record(project, typed(project, 200, true))), -200.0);
     }
 
-    @Test(description = "A choice not of the list is refused", testName = "f3b67662-2b4d-4ba9-9222-bdda09c8243f", priority = 4)
+    @Test(description = "A choice not of the list is refused", testName = "f3b67662-2b4d-4ba9-9222-bdda09c8243f", priority = 4, groups = "UC-026")
     public void aChoiceNotOfTheListIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = typed(project, 200, false);
@@ -95,19 +95,19 @@ public class RecordACreditNoteOrADeductionTest {
         record(project, body).then().statusCode(400).body("code", equalTo("invalidColumnValue")).body("columnKey", equalTo(key));
     }
 
-    @Test(description = "Entry type and movement type lists_every entry keeps its figure and takes the choice its sign says", testName = "4305b125-739e-4a78-8c73-38dde8268c4b", priority = 5, enabled = false)
+    @Test(description = "Entry type and movement type lists_every entry keeps its figure and takes the choice its sign says", testName = "4305b125-739e-4a78-8c73-38dde8268c4b", priority = 5, enabled = false, groups = "UC-026")
     public void entryTypeAndMovementTypeListsEveryEntryKeepsItsFigureAndTakesTheChoiceItsSignSays() {
         throw new AssertionError("about the migration that gave every purchase kept before the list its choice, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
-    @Test(description = "A credit note needs no bill and is not held to what any bill counted", testName = "798efda8-f756-4e89-b019-16dbfe70846e", priority = 6)
+    @Test(description = "A credit note needs no bill and is not held to what any bill counted", testName = "798efda8-f756-4e89-b019-16dbfe70846e", priority = 6, groups = "UC-026")
     public void aCreditNoteNeedsNoBillAndIsNotHeldToWhatAnyBillCounted() {
         final @NotNull String project = Projects.approved();
         approved(project, typed(project, 5000, true));
         assertEquals(itemTotal(project), -5000.0);
     }
 
-    @Test(description = "A credit note is approved alone wherever its bill stands", testName = "f4510b08-ff2b-4134-9b41-6d7f59096337", priority = 7)
+    @Test(description = "A credit note is approved alone wherever its bill stands", testName = "f4510b08-ff2b-4134-9b41-6d7f59096337", priority = 7, groups = "UC-026")
     public void aCreditNoteIsApprovedAloneWhereverItsBillStands() {
         final @NotNull String project = Projects.approved();
         final @NotNull String bill = record(project, typed(project, 1000, false)).then().statusCode(201).extract().path("id");
@@ -116,7 +116,7 @@ public class RecordACreditNoteOrADeductionTest {
         assertEquals(itemTotal(project), -300.0);
     }
 
-    @Test(description = "What a credit note could return is no longer asked", testName = "22cb7f96-11c3-4b70-a1ac-ebc5807388fc", priority = 8)
+    @Test(description = "What a credit note could return is no longer asked", testName = "22cb7f96-11c3-4b70-a1ac-ebc5807388fc", priority = 8, groups = "UC-026")
     public void whatACreditNoteCouldReturnIsNoLongerAsked() {
         final @NotNull String project = Projects.approved();
         approved(project, typed(project, 100, false));
@@ -125,14 +125,14 @@ public class RecordACreditNoteOrADeductionTest {
         given(Api.asAdmin()).get("/projects/" + project + "/expenses/creditable").then().statusCode(404);
     }
 
-    @Test(description = "A credit note is typed as a plain amount above zero", testName = "8c510c74-17f7-41b1-ac6e-8bc6e2ccd0c4", priority = 9)
+    @Test(description = "A credit note is typed as a plain amount above zero", testName = "8c510c74-17f7-41b1-ac6e-8bc6e2ccd0c4", priority = 9, groups = "UC-026")
     public void aCreditNoteIsTypedAsAPlainAmountAboveZero() {
         final @NotNull String project = Projects.approved();
         assertEquals(amountOf(record(project, typed(project, 250, true))), -250.0);
         refusedAs(record(project, typed(project, -250, true)), 400, "invalidAmount");
     }
 
-    @Test(description = "A deduction of136 reduces the item total", testName = "1de2e5a0-fefa-48d4-8ffa-9891030647eb", priority = 10)
+    @Test(description = "A deduction of136 reduces the item total", testName = "1de2e5a0-fefa-48d4-8ffa-9891030647eb", priority = 10, groups = "UC-026")
     public void aDeductionOf136ReducesTheItemTotal() {
         final @NotNull String project = Projects.approved();
         approved(project, typed(project, 1000, false));
@@ -142,7 +142,7 @@ public class RecordACreditNoteOrADeductionTest {
         assertEquals(itemTotal(project), 864.0);
     }
 
-    @Test(description = "A finished project records no credit note", testName = "5bdbdae0-b979-4458-98d3-6bbcfdcb4cf3", priority = 11)
+    @Test(description = "A finished project records no credit note", testName = "5bdbdae0-b979-4458-98d3-6bbcfdcb4cf3", priority = 11, groups = "UC-026")
     public void aFinishedProjectRecordsNoCreditNote() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> credit = typed(project, 200, true);

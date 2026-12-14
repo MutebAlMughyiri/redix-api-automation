@@ -29,12 +29,12 @@ import static org.testng.Assert.assertTrue;
 
 public class SetUpTheEnvironmentAndBaseCodeTest {
 
-    @Test(description = "Health answers against migrated database", testName = "c20d7979-8304-46a1-a527-0f6f98879f81", priority = 1)
+    @Test(description = "Health answers against migrated database", testName = "c20d7979-8304-46a1-a527-0f6f98879f81", priority = 1, groups = "UC-001")
     public void healthAnswersAgainstMigratedDatabase() {
         given(Api.anonymous()).get("/health").then().statusCode(200).body(equalTo("Healthy"));
     }
 
-    @Test(description = "Bundle holds every word of the language", testName = "3861c06f-5c4c-435d-a7e1-876cafc0267a", priority = 2)
+    @Test(description = "Bundle holds every word of the language", testName = "3861c06f-5c4c-435d-a7e1-876cafc0267a", priority = 2, groups = "UC-001")
     public void bundleHoldsEveryWordOfTheLanguage() {
         final @NotNull Map<String, String> arabic = bundle("ar");
         final @NotNull Map<String, String> english = bundle("en");
@@ -45,19 +45,19 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         assertEquals(english.get("permissions.group.reports"), "Reports");
     }
 
-    @Test(description = "Unknown language is not found", testName = "ce439b6c-dc2c-47e0-b71b-586ca8493608", priority = 3)
+    @Test(description = "Unknown language is not found", testName = "ce439b6c-dc2c-47e0-b71b-586ca8493608", priority = 3, groups = "UC-001")
     public void unknownLanguageIsNotFound() {
         given(Api.anonymous()).get("/translations/fr").then().statusCode(404).contentType("application/problem+json");
     }
 
-    @Test(description = "Unchanged bundle answers not modified", testName = "977af17b-832e-477d-a8fe-ae1de08c613a", priority = 4)
+    @Test(description = "Unchanged bundle answers not modified", testName = "977af17b-832e-477d-a8fe-ae1de08c613a", priority = 4, groups = "UC-001")
     public void unchangedBundleAnswersNotModified() {
         final @NotNull String etag = given(Api.anonymous()).get("/translations/en").then().statusCode(200).extract().header("ETag");
         given(Api.anonymous()).header("If-None-Match", etag).get("/translations/en").then().statusCode(304).body(emptyString());
         given(Api.anonymous()).header("If-None-Match", "\"OTHER\"").get("/translations/en").then().statusCode(200);
     }
 
-    @Test(description = "Swagger is served outside production only", testName = "3fbddb79-8d93-41f7-a53b-3b970104e668", priority = 5)
+    @Test(description = "Swagger is served outside production only", testName = "3fbddb79-8d93-41f7-a53b-3b970104e668", priority = 5, groups = "UC-001")
     public void swaggerIsServedOutsideProductionOnly() {
         given(Api.anonymous()).get("/swagger").then().statusCode(200).contentType(ContentType.HTML).body(containsString("/openapi/v1.json"));
         given(Api.anonymous()).get("/openapi/v1.json").then().statusCode(200).contentType(ContentType.JSON).body("openapi", equalTo("3.1.0"))
@@ -69,7 +69,7 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
                 .header("ETag", startsWith("\"")).extract().as(new TypeRef<>() {});
     }
 
-    @Test(description = "The privacy policy and the terms are served to anyone in Arabic and English naming REDIXs contact", testName = "c373949f-d2a4-4dd7-950a-a81fc0cd5199", priority = 6)
+    @Test(description = "The privacy policy and the terms are served to anyone in Arabic and English naming REDIXs contact", testName = "c373949f-d2a4-4dd7-950a-a81fc0cd5199", priority = 6, groups = "UC-001")
     public void thePrivacyPolicyAndTheTermsAreServedToAnyoneInArabicAndEnglishNamingRedixsContact() {
         final @NotNull Pattern contact = Pattern.compile("<h2>(التواصل|Contact)</h2>\n<p>[^<]*(<span dir=\"ltr\">)?info@[a-z0-9.-]+\\.[a-z]+");
         for (final @NotNull Map.Entry<String, List<String>> page : Map.of("/privacy", List.of("سياسة الخصوصية", "privacy policy", "tech details"), "/terms",
@@ -87,7 +87,7 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         }
     }
 
-    @Test(description = "An answer keeps the trace id of the apps traceparent", testName = "a90a4d9d-0806-4595-b5dc-b57ff47afc45", priority = 7)
+    @Test(description = "An answer keeps the trace id of the apps traceparent", testName = "a90a4d9d-0806-4595-b5dc-b57ff47afc45", priority = 7, groups = "UC-001")
     public void anAnswerKeepsTheTraceIdOfTheAppsTraceparent() {
         final @NotNull String sent = "00-11111111111111111111111111111111-2222222222222222-01";
         final @NotNull String kept = given(Api.anonymous()).header("traceparent", sent).get("/health").then().statusCode(200).extract().header("X-Trace-Id");
@@ -96,7 +96,7 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         assertEquals(given(Api.anonymous()).header("traceparent", "not a trace").get("/health").then().statusCode(200).extract().header("X-Trace-Id").length(), 55);
     }
 
-    @Test(description = "A route answers at its path and under api v1 and an unknown path or method is refused as a problem", testName = "d3bc3b29-8d57-4397-a10d-8847eafda3a7", priority = 8)
+    @Test(description = "A route answers at its path and under api v1 and an unknown path or method is refused as a problem", testName = "d3bc3b29-8d57-4397-a10d-8847eafda3a7", priority = 8, groups = "UC-001")
     public void aRouteAnswersAtItsPathAndUnderApiV1AndAnUnknownPathOrMethodIsRefusedAsAProblem() {
         final @NotNull String project = Projects.approved();
         final @NotNull String read = given(Api.asAdmin()).get("/projects/" + project + "/accounts").then().statusCode(200).contentType("application/json; charset=utf-8").extract().asString();
@@ -106,7 +106,7 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
                 .header("Allow", containsString("GET"));
     }
 
-    @Test(description = "Every answer takes its type as said and tells no other site where it came from", testName = "23abaf05-7b2b-4164-a7ad-a677f3eec15e", priority = 9)
+    @Test(description = "Every answer takes its type as said and tells no other site where it came from", testName = "23abaf05-7b2b-4164-a7ad-a677f3eec15e", priority = 9, groups = "UC-001")
     public void everyAnswerTakesItsTypeAsSaidAndTellsNoOtherSiteWhereItCameFrom() {
         final @NotNull String project = Projects.approved();
         for (final @NotNull Response answer : List.of(given(Api.asAdmin()).get("/projects/" + project + "/accounts"), given(Api.asAdmin()).get("/nothing-here"),

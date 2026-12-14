@@ -62,7 +62,7 @@ public class SignInByTelegramTest {
     }
 
     @Test(description = "A linked mobile gets its code in Telegram in the language it was asked in", testName = "3e72f09d-ef91-4749-9ed3-62b5a1f078bd", priority = 1,
-            groups = Channels.TELEGRAM)
+            groups = {Channels.TELEGRAM, "UC-002"})
     public void aLinkedMobileGetsItsCodeInTelegramInTheLanguageItWasAskedIn() {
         final @NotNull Member member = member();
         final Telegram.@NotNull User user = Telegram.user("en");
@@ -74,7 +74,7 @@ public class SignInByTelegramTest {
     }
 
     @Test(description = "The bot asks for the number with Telegram's own button in the sender's language", testName = "6d6a332b-ba3f-45f6-af9d-9080b77f4b67", priority = 2,
-            groups = Channels.TELEGRAM)
+            groups = {Channels.TELEGRAM, "UC-002"})
     public void theBotAsksForTheNumberWithTelegramsOwnButtonInTheSendersLanguage() {
         final Telegram.@NotNull User user = Telegram.user("ar");
         user.write("/start");
@@ -83,7 +83,7 @@ public class SignInByTelegramTest {
         assertTrue(asked.asksForTheNumber(), asked.buttons().toString());
     }
 
-    @Test(description = "A number shared that is not the sharer's own links nothing", testName = "a45ce95a-ba94-43c8-aa9e-a4aada2850e7", priority = 3, groups = Channels.TELEGRAM)
+    @Test(description = "A number shared that is not the sharer's own links nothing", testName = "a45ce95a-ba94-43c8-aa9e-a4aada2850e7", priority = 3, groups = {Channels.TELEGRAM, "UC-002"})
     public void aNumberSharedThatIsNotTheSharersOwnLinksNothing() {
         final @NotNull Member member = member();
         final Telegram.@NotNull User user = Telegram.user("en");
@@ -95,14 +95,14 @@ public class SignInByTelegramTest {
         assertTrue(user.sentNothing(), "a contact that is not the sharer's own linked their chat");
     }
 
-    @Test(description = "A number no account holds links nothing", testName = "c520f90e-8e46-401f-bbaf-3fd7af3a513a", priority = 4, groups = Channels.TELEGRAM)
+    @Test(description = "A number no account holds links nothing", testName = "c520f90e-8e46-401f-bbaf-3fd7af3a513a", priority = 4, groups = {Channels.TELEGRAM, "UC-002"})
     public void aNumberNoAccountHoldsLinksNothing() {
         final Telegram.@NotNull User user = Telegram.user("en");
         user.share("9665" + People.tag());
         assertEquals(user.next().text(), Words.of("en", "signIn.noAccountForNumber"));
     }
 
-    @Test(description = "A local and an international number are one mobile", testName = "4a8bcd79-d483-4b40-a7f7-cf1ec60477a4", priority = 5, groups = Channels.TELEGRAM)
+    @Test(description = "A local and an international number are one mobile", testName = "4a8bcd79-d483-4b40-a7f7-cf1ec60477a4", priority = 5, groups = {Channels.TELEGRAM, "UC-002"})
     public void aLocalAndAnInternationalNumberAreOneMobile() {
         final @NotNull Member member = member();
         final Telegram.@NotNull User user = Telegram.user("en");
@@ -114,7 +114,7 @@ public class SignInByTelegramTest {
     }
 
     @Test(description = "Changing the mobile ends the Telegram link and keeping it keeps the link", testName = "cace6585-efb8-47be-9ba4-18c61001a425", priority = 6,
-            groups = Channels.TELEGRAM)
+            groups = {Channels.TELEGRAM, "UC-002"})
     public void changingTheMobileEndsTheTelegramLinkAndKeepingItKeepsTheLink() {
         final @NotNull Member member = member();
         final Telegram.@NotNull User user = Telegram.user("en");
@@ -128,7 +128,7 @@ public class SignInByTelegramTest {
     }
 
     @Test(description = "A Telegram code works once and a new one ends the one before", testName = "e792917c-247c-495e-9dc4-01404790c46a", priority = 7,
-            groups = Channels.TELEGRAM)
+            groups = {Channels.TELEGRAM, "UC-002"})
     public void aTelegramCodeWorksOnceAndANewOneEndsTheOneBefore() {
         final @NotNull Member member = member();
         final Telegram.@NotNull User user = Telegram.user("en");
@@ -142,7 +142,7 @@ public class SignInByTelegramTest {
         refusedAs(People.finish(member.mobile(), second), 400, "codeWrong");
     }
 
-    @Test(description = "An unknown mobile gets the same answer as a linked one", testName = "e6cac08b-81b0-4c38-b64e-0e7bdcc4007d", priority = 8, groups = Channels.TELEGRAM)
+    @Test(description = "An unknown mobile gets the same answer as a linked one", testName = "e6cac08b-81b0-4c38-b64e-0e7bdcc4007d", priority = 8, groups = {Channels.TELEGRAM, "UC-002"})
     public void anUnknownMobileGetsTheSameAnswerAsALinkedOne() {
         final @NotNull Member member = member();
         link(member, Telegram.user("en"));
@@ -150,7 +150,7 @@ public class SignInByTelegramTest {
         assertEquals(askForCode("05" + People.tag(), "en").then().statusCode(202).extract().asString(), linked);
     }
 
-    @Test(description = "A mobile not linked yet is sent nothing, not even an email", testName = "b1ac9973-43aa-4fce-885f-b57f63a5ce90", priority = 9, groups = Channels.TELEGRAM)
+    @Test(description = "A mobile not linked yet is sent nothing, not even an email", testName = "b1ac9973-43aa-4fce-885f-b57f63a5ce90", priority = 9, groups = {Channels.TELEGRAM, "UC-002"})
     public void aMobileNotLinkedYetIsSentNothingNotEvenAnEmail() {
         final @NotNull Member member = member();
         final int before = Emails.codes();
@@ -160,7 +160,7 @@ public class SignInByTelegramTest {
     }
 
     @Test(description = "A number shared with the bot is answered with a sign-in code at once, which signs its account in", testName = "7c4cbc7b-403c-4156-9313-f39a42eccb04", priority = 12,
-            groups = Channels.TELEGRAM)
+            groups = {Channels.TELEGRAM, "UC-002"})
     public void aNumberSharedIsAnsweredWithACodeThatSignsIn() {
         final @NotNull Member member = member();
         final Telegram.@NotNull User user = Telegram.user("ar");
@@ -173,7 +173,7 @@ public class SignInByTelegramTest {
     }
 
     @Test(description = "A chat that sends /stop is unlinked: told so, asked for the number again, and sent no more codes", testName = "49f8bd4a-6b9d-4ab6-af06-f931c9aa4f2b", priority = 13,
-            groups = Channels.TELEGRAM)
+            groups = {Channels.TELEGRAM, "UC-002"})
     public void aChatThatSendsStopIsUnlinkedAndGetsNoMoreCodes() {
         final @NotNull Member member = member();
         final Telegram.@NotNull User user = Telegram.user("en");
@@ -187,13 +187,13 @@ public class SignInByTelegramTest {
         assertTrue(user.sentNothing(), "an unlinked chat got a code");
     }
 
-    @Test(description = "An email login still gets its code by email", testName = "16937f25-2907-40f8-82d1-f4c42f217769", priority = 10, groups = Channels.TELEGRAM)
+    @Test(description = "An email login still gets its code by email", testName = "16937f25-2907-40f8-82d1-f4c42f217769", priority = 10, groups = {Channels.TELEGRAM, "UC-002"})
     public void anEmailLoginStillGetsItsCodeByEmail() {
         final @NotNull Member member = member();
         assertEquals(People.signIn(member.person().email()).userId(), member.person().id());
     }
 
-    @Test(description = "The bot's link opens REDIX's bot in Telegram", testName = "5b4ad41d-7e41-4626-a117-5f87cc911367", priority = 11, groups = Channels.TELEGRAM)
+    @Test(description = "The bot's link opens REDIX's bot in Telegram", testName = "5b4ad41d-7e41-4626-a117-5f87cc911367", priority = 11, groups = {Channels.TELEGRAM, "UC-002"})
     public void theBotsLinkOpensRedixsBotInTelegram() {
         given(Api.anonymous()).redirects().follow(false).get("/auth/telegram").then().statusCode(302)
                 .header("Location", "https://t.me/" + Channels.setting("Telegram__Bot"));

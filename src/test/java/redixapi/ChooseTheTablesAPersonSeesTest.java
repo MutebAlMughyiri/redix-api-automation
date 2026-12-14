@@ -74,7 +74,7 @@ public class ChooseTheTablesAPersonSeesTest {
         return entry;
     }
 
-    @Test(description = "An unticked tables entries are neither listed nor found", testName = "adb7d931-6807-4044-a0e5-3b0bc850e4f7", priority = 1)
+    @Test(description = "An unticked tables entries are neither listed nor found", testName = "adb7d931-6807-4044-a0e5-3b0bc850e4f7", priority = 1, groups = "UC-009")
     public void anUntickedTablesEntriesAreNeitherListedNorFound() {
         final @NotNull Sighted sighted = Sighted.made();
         assertTrue(sighted.listed().containsAll(List.of(sighted.seenEntry(), sighted.unseenEntry())), "before any unticking the person does not see both");
@@ -91,7 +91,7 @@ public class ChooseTheTablesAPersonSeesTest {
         given(Api.asAdmin()).get(unseen).then().statusCode(200);
     }
 
-    @Test(description = "The summary the balances and the item report count only the tables one sees", testName = "70aa007f-b61a-4d8c-bc45-6e267ba453e7", priority = 2)
+    @Test(description = "The summary the balances and the item report count only the tables one sees", testName = "70aa007f-b61a-4d8c-bc45-6e267ba453e7", priority = 2, groups = "UC-009")
     public void theSummaryTheBalancesAndTheItemReportCountOnlyTheTablesOneSees() {
         final @NotNull Sighted sighted = Sighted.made();
         final @NotNull String project = "/projects/" + sighted.project();
@@ -112,7 +112,7 @@ public class ChooseTheTablesAPersonSeesTest {
         assertEquals(itemTotal - report.getDouble("total"), amount, 0.001, "the item report's total");
     }
 
-    @Test(description = "The VAT statement is for whoever sees every table", testName = "22682c6a-752c-4489-993e-e171efca968f", priority = 3)
+    @Test(description = "The VAT statement is for whoever sees every table", testName = "22682c6a-752c-4489-993e-e171efca968f", priority = 3, groups = "UC-009")
     public void theVatStatementIsForWhoeverSeesEveryTable() {
         final @NotNull Sighted sighted = Sighted.made();
         final @NotNull String path = "/projects/" + sighted.project() + "/vat-statement/xlsx";
@@ -124,7 +124,7 @@ public class ChooseTheTablesAPersonSeesTest {
     }
 
     @Test(description = "The periodic report is read, issued and downloaded by whoever holds each permission whatever tables they see",
-            testName = "a5ed83f1-7ccd-4e09-838f-2f3a6d35faea", priority = 3)
+            testName = "a5ed83f1-7ccd-4e09-838f-2f3a6d35faea", priority = 3, groups = "UC-009")
     public void thePeriodicReportIsReadIssuedAndDownloadedByWhoeverHoldsEachPermissionWhateverTablesTheySee() {
         final @NotNull Sighted sighted = Sighted.made();
         sighted.untick(sighted.group());
@@ -136,7 +136,7 @@ public class ChooseTheTablesAPersonSeesTest {
         }
     }
 
-    @Test(description = "A table is offered until unticked and a tick brings it back", testName = "7499d941-7b7f-42df-b17e-2c18ce0b6927", priority = 4)
+    @Test(description = "A table is offered until unticked and a tick brings it back", testName = "7499d941-7b7f-42df-b17e-2c18ce0b6927", priority = 4, groups = "UC-009")
     public void aTableIsOfferedUntilUntickedAndATickBringsItBack() {
         final @NotNull Sighted sighted = Sighted.made();
         assertTrue(sighted.offered().contains(sighted.group()), "the group is not offered before unticking");
@@ -153,7 +153,7 @@ public class ChooseTheTablesAPersonSeesTest {
         People.seeTables(sighted.project(), sighted.person().id(), false, UUID.randomUUID().toString()).then().statusCode(404);
     }
 
-    @Test(description = "Only those who see an entrys table are told of it", testName = "35dd35a4-f8ba-4e68-a2aa-e879d8174f35", priority = 5)
+    @Test(description = "Only those who see an entrys table are told of it", testName = "35dd35a4-f8ba-4e68-a2aa-e879d8174f35", priority = 5, groups = "UC-009")
     public void onlyThoseWhoSeeAnEntrysTableAreToldOfIt() {
         final @NotNull Sighted sighted = Sighted.made();
         sighted.untick(sighted.group());
@@ -174,7 +174,7 @@ public class ChooseTheTablesAPersonSeesTest {
         return given(person.asked()).get("/notifications").then().statusCode(200).extract().jsonPath().getList("$").size();
     }
 
-    @Test(description = "A new person starts unticked from what the form left unticked", testName = "edc20de5-1966-4dfc-b285-d0e4d525ec0f", priority = 6)
+    @Test(description = "A new person starts unticked from what the form left unticked", testName = "edc20de5-1966-4dfc-b285-d0e4d525ec0f", priority = 6, groups = "UC-009")
     public void aNewPersonStartsUntickedFromWhatTheFormLeftUnticked() {
         final @NotNull Sighted sighted = Sighted.made();
         final @NotNull String users = "/projects/" + sighted.project() + "/users";
@@ -195,7 +195,7 @@ public class ChooseTheTablesAPersonSeesTest {
         return People.request("recordEntries").unseenTableIds(List.of(unseen)).build();
     }
 
-    @Test(description = "The tables list holds every table for a manager and the seen ones for anyone else", testName = "7aba3afe-56ff-4e8c-bb3a-46bb92e1c041", priority = 7)
+    @Test(description = "The tables list holds every table for a manager and the seen ones for anyone else", testName = "7aba3afe-56ff-4e8c-bb3a-46bb92e1c041", priority = 7, groups = "UC-009")
     public void theTablesListHoldsEveryTableForAManagerAndTheSeenOnesForAnyoneElse() {
         final @NotNull Sighted sighted = Sighted.made();
         final @NotNull String project = "/projects/" + sighted.project();
@@ -215,7 +215,7 @@ public class ChooseTheTablesAPersonSeesTest {
                 .path("find { it.id == '" + sighted.project() + "' }.unseenTables"), List.of(sighted.group()));
     }
 
-    @Test(description = "A contractors payment is its contracts to see", testName = "9f6f7e01-ad49-4499-a118-c3a7798e2045", priority = 8)
+    @Test(description = "A contractors payment is its contracts to see", testName = "9f6f7e01-ad49-4499-a118-c3a7798e2045", priority = 8, groups = "UC-009")
     public void aContractorsPaymentIsItsContractsToSee() {
         final @NotNull Sighted sighted = Sighted.made();
         final @NotNull String item = Structure.itemId(sighted.project(), Structure.EMPTY_ITEM);
@@ -234,7 +234,7 @@ public class ChooseTheTablesAPersonSeesTest {
         given(sighted.person().asked()).get(report).then().statusCode(200);
     }
 
-    @Test(description = "An unticked tables files are not found", testName = "db14a5c7-9192-4dfd-b77a-0135a36c4a73", priority = 9)
+    @Test(description = "An unticked tables files are not found", testName = "db14a5c7-9192-4dfd-b77a-0135a36c4a73", priority = 9, groups = "UC-009")
     public void anUntickedTablesFilesAreNotFound() {
         final @NotNull Sighted sighted = Sighted.made();
         final @NotNull String seenInvoice = invoiceOn(sighted.project(), sighted.seenEntry());
@@ -270,7 +270,7 @@ public class ChooseTheTablesAPersonSeesTest {
         return invoice;
     }
 
-    @Test(description = "The actual balances are recorded only by whoever sees every table", testName = "3f8e9502-80c1-423b-ae2c-78e68a9deb7a", priority = 10)
+    @Test(description = "The actual balances are recorded only by whoever sees every table", testName = "3f8e9502-80c1-423b-ae2c-78e68a9deb7a", priority = 10, groups = "UC-009")
     public void theActualBalancesAreRecordedOnlyByWhoeverSeesEveryTable() {
         final @NotNull Sighted sighted = Sighted.made();
         final @NotNull Person checker = People.in(sighted.project(), "reconcileAccounts");

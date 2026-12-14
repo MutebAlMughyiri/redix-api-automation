@@ -21,7 +21,7 @@ import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 
 public class ExportTheVatStatementToExcelAndPdfTest {
-    @Test(description = "The VAT workbook works VAT out of each total at the configured rate", testName = "96f05a8f-3b6f-45d4-b962-8afc55c608dd", priority = 1)
+    @Test(description = "The VAT workbook works VAT out of each total at the configured rate", testName = "96f05a8f-3b6f-45d4-b962-8afc55c608dd", priority = 1, groups = "UC-057")
     public void theVatWorkbookWorksVatOutOfEachTotalAtTheConfiguredRate() {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of("amount", 115, "supplierId", Suppliers.add(project, "شركة النخيل", "325856719869553"), "description", ""));
@@ -41,7 +41,7 @@ public class ExportTheVatStatementToExcelAndPdfTest {
         }
     }
 
-    @Test(description = "The VAT workbook is in Excels own look Calibri 11 with no page setup", testName = "c9131228-9ddb-4951-b82d-288732e694db", priority = 2)
+    @Test(description = "The VAT workbook is in Excels own look Calibri 11 with no page setup", testName = "c9131228-9ddb-4951-b82d-288732e694db", priority = 2, groups = "UC-057")
     public void theVatWorkbookIsInExcelsOwnLookCalibri11WithNoPageSetup() {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of("amount", 115, "description", ""));
@@ -52,7 +52,7 @@ public class ExportTheVatStatementToExcelAndPdfTest {
     }
 
     @Test(description = "The VAT workbook lists only the approved purchases dated inside the period, in their order", testName = "55f029fc-496d-430a-b5f6-ca25c7f7ce53",
-            priority = 3)
+            priority = 3, groups = "UC-057")
     public void theVatWorkbookListsOnlyTheApprovedPurchasesDatedInsideThePeriodInTheirOrder() {
         final @NotNull LocalDate today = Projects.today();
         final @NotNull String project = Projects.approvedFrom(today.minusDays(1));
@@ -69,7 +69,7 @@ public class ExportTheVatStatementToExcelAndPdfTest {
     }
 
     @Test(description = "Every sheet of the VAT workbook works at the rate in force and names it in its title, an older quarter's too", testName = "b8e09899-a7d0-45b7-909a-c65ae5bc2d3c",
-            priority = 4)
+            priority = 4, groups = "UC-057")
     public void everySheetOfTheVatWorkbookWorksAtTheRateInForceAndNamesItInItsTitleAnOlderQuartersToo() {
         final @NotNull LocalDate thisQuarter = Projects.today().withDayOfMonth(1).withMonth((Projects.today().getMonthValue() - 1) / 3 * 3 + 1);
         final @NotNull LocalDate olderQuarter = thisQuarter.minusMonths(3);

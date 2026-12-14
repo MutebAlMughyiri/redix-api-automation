@@ -75,7 +75,7 @@ public class ArchiveAndRetrieveAProjectTest {
         return name;
     }
 
-    @Test(description = "An archive holds every row of the project and names who took it", testName = "6862390e-c99f-49c9-bb07-268c6cab18a5", priority = 1)
+    @Test(description = "An archive holds every row of the project and names who took it", testName = "6862390e-c99f-49c9-bb07-268c6cab18a5", priority = 1, groups = "UC-073")
     public void anArchiveHoldsEveryRowOfTheProjectAndNamesWhoTookIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull String supplier = newSupplier(project);
@@ -91,7 +91,7 @@ public class ArchiveAndRetrieveAProjectTest {
         assertTrue(History.said(Api.asAdmin(), project, "").getFirst().startsWith("archived project"), "«سجل المشروع» does not say it was archived");
     }
 
-    @Test(description = "A preview counts what the project holds now and after and changes nothing", testName = "dc166e2a-5ccf-4c39-bd7f-79ae95c0793b", priority = 2)
+    @Test(description = "A preview counts what the project holds now and after and changes nothing", testName = "dc166e2a-5ccf-4c39-bd7f-79ae95c0793b", priority = 2, groups = "UC-073")
     public void aPreviewCountsWhatTheProjectHoldsNowAndAfterAndChangesNothing() {
         final @NotNull String project = Projects.approved();
         final @NotNull String archived = archive(Api.asAdmin(), project);
@@ -105,7 +105,7 @@ public class ArchiveAndRetrieveAProjectTest {
         assertTrue(suppliers(project).contains(added), "the preview changed the project");
     }
 
-    @Test(description = "A retrieve makes the project its archive again", testName = "37d1d436-a2b8-4d8c-a6a1-d76db7cf3703", priority = 3)
+    @Test(description = "A retrieve makes the project its archive again", testName = "37d1d436-a2b8-4d8c-a6a1-d76db7cf3703", priority = 3, groups = "UC-073")
     public void aRetrieveMakesTheProjectItsArchiveAgain() {
         final @NotNull String project = Projects.approved();
         final @NotNull String kept = newSupplier(project);
@@ -119,7 +119,7 @@ public class ArchiveAndRetrieveAProjectTest {
         assertTrue(History.said(Api.asAdmin(), project, "").getFirst().startsWith("retrieved project"), "«سجل المشروع» does not say it was retrieved");
     }
 
-    @Test(description = "A retrieve keeps the history the issued reports and the members", testName = "7d70019b-26f6-431b-bcf0-4a5b15c42964", priority = 4)
+    @Test(description = "A retrieve keeps the history the issued reports and the members", testName = "7d70019b-26f6-431b-bcf0-4a5b15c42964", priority = 4, groups = "UC-073")
     public void aRetrieveKeepsTheHistoryTheIssuedReportsAndTheMembers() {
         final @NotNull String project = Projects.started();
         final @NotNull String archived = archive(Api.asAdmin(), project);
@@ -133,7 +133,7 @@ public class ArchiveAndRetrieveAProjectTest {
         assertEquals(History.of(Api.asAdmin(), project, "").size(), lines + 1, "the retrieve took History lines away, or wrote more than its own");
     }
 
-    @Test(description = "A file that is no archive or of a newer release is refused and nothing is saved", testName = "9051daac-8b57-4b10-848b-1aba33dd14af", priority = 5)
+    @Test(description = "A file that is no archive or of a newer release is refused and nothing is saved", testName = "9051daac-8b57-4b10-848b-1aba33dd14af", priority = 5, groups = "UC-073")
     public void aFileThatIsNoArchiveOrOfANewerReleaseIsRefusedAndNothingIsSaved() {
         final @NotNull String project = Projects.approved();
         final @NotNull String archived = archive(Api.asAdmin(), project);
@@ -145,7 +145,7 @@ public class ArchiveAndRetrieveAProjectTest {
         assertTrue(suppliers(project).contains(added), "a refused file changed the project");
     }
 
-    @Test(description = "Another projects archive is refused naming that project", testName = "fac0ba76-c70b-43e7-b6f1-5e00f83bb2ea", priority = 6)
+    @Test(description = "Another projects archive is refused naming that project", testName = "fac0ba76-c70b-43e7-b6f1-5e00f83bb2ea", priority = 6, groups = "UC-073")
     public void anotherProjectsArchiveIsRefusedNamingThatProject() {
         final @NotNull String other = Projects.approved();
         final @NotNull String archived = archive(Api.asAdmin(), other);
@@ -155,7 +155,7 @@ public class ArchiveAndRetrieveAProjectTest {
                 .body("project", equalTo(JsonPath.from(archived).getString("project.name")));
     }
 
-    @Test(description = "A finished project is archived but never retrieved", testName = "0367907e-5c87-4711-b49c-5b580ea78d40", priority = 7)
+    @Test(description = "A finished project is archived but never retrieved", testName = "0367907e-5c87-4711-b49c-5b580ea78d40", priority = 7, groups = "UC-073")
     public void aFinishedProjectIsArchivedButNeverRetrieved() {
         final @NotNull String project = Projects.approved();
         Projects.close(project);
@@ -166,7 +166,7 @@ public class ArchiveAndRetrieveAProjectTest {
     }
 
 
-    @Test(description = "An archive of a release before the projects own columns does not fit and nothing is saved", testName = "c82e419d-4a45-4e3e-9546-6ea060a67fc5", priority = 8)
+    @Test(description = "An archive of a release before the projects own columns does not fit and nothing is saved", testName = "c82e419d-4a45-4e3e-9546-6ea060a67fc5", priority = 8, groups = "UC-073")
     public void anArchiveOfAReleaseBeforeTheProjectsOwnColumnsDoesNotFitAndNothingIsSaved() {
         final @NotNull String project = Projects.approved();
         final @NotNull String earlier = edited(archive(Api.asAdmin(), project), file -> file.put("release", 40));
@@ -177,7 +177,7 @@ public class ArchiveAndRetrieveAProjectTest {
         assertTrue(suppliers(project).contains(added), "a refused file changed the project");
     }
 
-    @Test(description = "Without their permissions neither the archive nor the retrieve answers", testName = "9cacd05f-6366-43ab-95d0-388a2d1fd22c", priority = 9)
+    @Test(description = "Without their permissions neither the archive nor the retrieve answers", testName = "9cacd05f-6366-43ab-95d0-388a2d1fd22c", priority = 9, groups = "UC-073")
     public void withoutTheirPermissionsNeitherTheArchiveNorTheRetrieveAnswers() {
         final @NotNull String project = Projects.approved();
         final @NotNull String archived = archive(Api.asAdmin(), project);
@@ -187,7 +187,7 @@ public class ArchiveAndRetrieveAProjectTest {
         retrieve(reader.asked(), project, archived, true).then().statusCode(403);
     }
 
-    @Test(description = "History keeps a permission given or taken by its name", testName = "8c09a6cf-8d4a-40e1-b00d-0cc61dbea6c7", priority = 10)
+    @Test(description = "History keeps a permission given or taken by its name", testName = "8c09a6cf-8d4a-40e1-b00d-0cc61dbea6c7", priority = 10, groups = "UC-073")
     public void historyKeepsAPermissionGivenOrTakenByItsName() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.bare(project);

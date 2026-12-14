@@ -81,7 +81,7 @@ public class LoadAProjectFileTest {
         return rows.getList("rows.collect { it.owner + ' ' + it.code }");
     }
 
-    @Test(description = "A loaded files rows are numbered by their date then the files order not the order of its tables", testName = "836f72ca-a01c-401b-97c9-83de1334878b", priority = 1)
+    @Test(description = "A loaded files rows are numbered by their date then the files order not the order of its tables", testName = "836f72ca-a01c-401b-97c9-83de1334878b", priority = 1, groups = "UC-071")
     public void aLoadedFilesRowsAreNumberedByTheirDateThenTheFilesOrderNotTheOrderOfItsTables() {
         final @NotNull String project = project();
         loaded(project, Files.kept("full").replaceFirst("(?s)(\"صنف\".*?)2026-11-02", "$12026-11-01"));
@@ -92,7 +92,7 @@ public class LoadAProjectFileTest {
         assertEquals(listed.getString("find { it.number == " + (first + 2) + " }.description"), "بلاط مرتجع");
     }
 
-    @Test(description = "A file that is not a redix project file or is of an older version is refused and nothing is read", testName = "e6458fd6-3c88-44a8-afe0-9b9bae40ffda", priority = 2)
+    @Test(description = "A file that is not a redix project file or is of an older version is refused and nothing is read", testName = "e6458fd6-3c88-44a8-afe0-9b9bae40ffda", priority = 2, groups = "UC-071")
     public void aFileThatIsNotARedixProjectFileOrIsOfAnOlderVersionIsRefusedAndNothingIsRead() {
         final @NotNull String project = project();
         for (final String text : List.of("{ \"format\": \"another.app\", \"version\": 5 }", "not a file at all", "{ \"format\": \"redix.project\", \"version\": 5, \"columns\": 5 }",
@@ -105,14 +105,14 @@ public class LoadAProjectFileTest {
         nothingSaved(project);
     }
 
-    @Test(description = "A file of a newer version is refused before its shape is read", testName = "1da235f7-ec5a-462a-a3fb-c26543672f0e", priority = 3)
+    @Test(description = "A file of a newer version is refused before its shape is read", testName = "1da235f7-ec5a-462a-a3fb-c26543672f0e", priority = 3, groups = "UC-071")
     public void aFileOfANewerVersionIsRefusedBeforeItsShapeIsRead() {
         final @NotNull String project = project();
         load(Api.asAdmin(), project, "{ \"format\": \"redix.project\", \"version\": 6, \"categories\": \"nothing like a list\" }").then().statusCode(400)
                 .body("code", equalTo("newerVersion"));
     }
 
-    @Test(description = "A project file brings its missing parts and says how many of each", testName = "44ccc79a-933c-42f2-b756-00483a537f05", priority = 4)
+    @Test(description = "A project file brings its missing parts and says how many of each", testName = "44ccc79a-933c-42f2-b756-00483a537f05", priority = 4, groups = "UC-071")
     public void aProjectFileBringsItsMissingPartsAndSaysHowManyOfEach() {
         final @NotNull JsonPath answer = loaded(project(), Files.kept("full"));
         assertEquals(answer.getInt("entries"), 8);
@@ -122,7 +122,7 @@ public class LoadAProjectFileTest {
                 answer.prettify());
     }
 
-    @Test(description = "A preview says what the import would add and saves nothing", testName = "4c861dd7-bd79-4d20-a43c-4fe8ae9116db", priority = 5)
+    @Test(description = "A preview says what the import would add and saves nothing", testName = "4c861dd7-bd79-4d20-a43c-4fe8ae9116db", priority = 5, groups = "UC-071")
     public void aPreviewSaysWhatTheImportWouldAddAndSavesNothing() {
         final @NotNull String project = project();
         final @NotNull JsonPath preview = Files.upload(Api.asAdmin(), "/projects/" + project + "/project-file?preview=true", "project.json",
@@ -133,7 +133,7 @@ public class LoadAProjectFileTest {
         assertEquals(loaded(project, Files.kept("full")).prettify(), preview.prettify(), "the import answers what its preview did");
     }
 
-    @Test(description = "An entry recorded for a project file tells no decider while add entry tells them", testName = "fc905ba7-c73e-4ae5-9e49-a8c8668c9c69", priority = 6)
+    @Test(description = "An entry recorded for a project file tells no decider while add entry tells them", testName = "fc905ba7-c73e-4ae5-9e49-a8c8668c9c69", priority = 6, groups = "UC-071")
     public void anEntryRecordedForAProjectFileTellsNoDeciderWhileAddEntryTellsThem() {
         final @NotNull String project = project();
         final @NotNull Person decider = People.in(project, "approveEntries");
@@ -143,7 +143,7 @@ public class LoadAProjectFileTest {
         assertEquals(given(decider.asked()).get("/notifications").then().statusCode(200).extract().jsonPath().getList("findAll { it.kind != 'addedToProject' }.kind"), List.of("entrySubmitted"));
     }
 
-    @Test(description = "A report is issued with the number and the time it is given and the next one follows it", testName = "adb2fc1e-eca9-4470-b314-a6a993ecbf51", priority = 7)
+    @Test(description = "A report is issued with the number and the time it is given and the next one follows it", testName = "adb2fc1e-eca9-4470-b314-a6a993ecbf51", priority = 7, groups = "UC-071")
     public void aReportIsIssuedWithTheNumberAndTheTimeItIsGivenAndTheNextOneFollowsIt() {
         final @NotNull String project = project();
         loaded(project, Files.kept("full"));
@@ -152,7 +152,7 @@ public class LoadAProjectFileTest {
         assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/periodic-reports/next").then().statusCode(200).extract().jsonPath().getInt("number"), 8);
     }
 
-    @Test(description = "A file loads its missing structure and every row approved in the managers name telling no decider", testName = "0cb82292-9a3b-469c-bf21-c79c1e63916a", priority = 8)
+    @Test(description = "A file loads its missing structure and every row approved in the managers name telling no decider", testName = "0cb82292-9a3b-469c-bf21-c79c1e63916a", priority = 8, groups = "UC-071")
     public void aFileLoadsItsMissingStructureAndEveryRowApprovedInTheManagersNameTellingNoDecider() {
         final @NotNull String project = project();
         final @NotNull Person decider = People.in(project, "approveEntries");
@@ -171,7 +171,7 @@ public class LoadAProjectFileTest {
         assertEquals(given(decider.asked()).get("/notifications").then().extract().jsonPath().getList("findAll { it.kind != 'addedToProject' }"), List.of());
     }
 
-    @Test(description = "After the load the summary its revenue its expenses and its surplus equal the files", testName = "0a97bdbd-3630-43ba-85ff-bb691c036288", priority = 9)
+    @Test(description = "After the load the summary its revenue its expenses and its surplus equal the files", testName = "0a97bdbd-3630-43ba-85ff-bb691c036288", priority = 9, groups = "UC-071")
     public void afterTheLoadTheSummaryItsRevenueItsExpensesAndItsSurplusEqualTheFiles() {
         final @NotNull String project = project();
         loaded(project, Files.kept("full"));
@@ -181,7 +181,7 @@ public class LoadAProjectFileTest {
         assertEquals(summary.getDouble("surplus"), 345.25);
     }
 
-    @Test(description = "The files report is issued with its number and time and its actual balances are the latest reconciliation", testName = "a3772988-42fd-4972-9c9c-5e701377cbc7", priority = 10)
+    @Test(description = "The files report is issued with its number and time and its actual balances are the latest reconciliation", testName = "a3772988-42fd-4972-9c9c-5e701377cbc7", priority = 10, groups = "UC-071")
     public void theFilesReportIsIssuedWithItsNumberAndTimeAndItsActualBalancesAreTheLatestReconciliation() {
         final @NotNull String project = project();
         loaded(project, Files.kept("full"));
@@ -192,7 +192,7 @@ public class LoadAProjectFileTest {
         assertEquals(latest.getDouble("difference"), 0.0);
     }
 
-    @Test(description = "A file of tables alone needs the files permission alone and comes into a project holding entries", testName = "52569409-ddd7-478b-a527-c64137237e0d", priority = 11)
+    @Test(description = "A file of tables alone needs the files permission alone and comes into a project holding entries", testName = "52569409-ddd7-478b-a527-c64137237e0d", priority = 11, groups = "UC-071")
     public void aFileOfTablesAloneNeedsTheFilesPermissionAloneAndComesIntoAProjectHoldingEntries() {
         final @NotNull String project = Projects.approved();
         Entries.draft(project);
@@ -200,7 +200,7 @@ public class LoadAProjectFileTest {
         assertEquals(entries(project).getList("$").size(), 1);
     }
 
-    @Test(description = "No loaded entry shows as new while one approved after the load does", testName = "2173a068-0a9e-4184-9f15-0f771fe93abb", priority = 12)
+    @Test(description = "No loaded entry shows as new while one approved after the load does", testName = "2173a068-0a9e-4184-9f15-0f771fe93abb", priority = 12, groups = "UC-071")
     public void noLoadedEntryShowsAsNewWhileOneApprovedAfterTheLoadDoes() {
         final @NotNull String project = project();
         loaded(project, Files.kept("full"));
@@ -213,21 +213,21 @@ public class LoadAProjectFileTest {
         assertTrue(given(Api.asAdmin()).get(report).then().statusCode(200).extract().jsonPath().getList("tables.rows.flatten().isNew").contains(true));
     }
 
-    @Test(description = "Without import project file the route answers 403 and nothing is saved", testName = "db601258-72c7-4eff-aefc-56923ea4a155", priority = 13)
+    @Test(description = "Without import project file the route answers 403 and nothing is saved", testName = "db601258-72c7-4eff-aefc-56923ea4a155", priority = 13, groups = "UC-071")
     public void withoutImportProjectFileTheRouteAnswers403AndNothingIsSaved() {
         final @NotNull String project = project();
         load(People.in(project, "exportProjectFile", "addAccounts", "addCategories").asked(), project, Files.kept("full")).then().statusCode(403);
         nothingSaved(project);
     }
 
-    @Test(description = "A file that carries entries is refused into a project holding one", testName = "4641e6ea-080a-4dc3-b487-9d673ceb0911", priority = 14)
+    @Test(description = "A file that carries entries is refused into a project holding one", testName = "4641e6ea-080a-4dc3-b487-9d673ceb0911", priority = 14, groups = "UC-071")
     public void aFileThatCarriesEntriesIsRefusedIntoAProjectHoldingOne() {
         final @NotNull String project = Projects.approved();
         Entries.draft(project);
         refusedAs(load(Api.asAdmin(), project, Files.kept("full")), 409, "projectHasEntries");
     }
 
-    @Test(description = "A row add entry refuses keeps its code every refused row is listed and nothing is saved", testName = "4800a69c-ff04-45c6-82da-a1a399b80d59", priority = 15)
+    @Test(description = "A row add entry refuses keeps its code every refused row is listed and nothing is saved", testName = "4800a69c-ff04-45c6-82da-a1a399b80d59", priority = 15, groups = "UC-071")
     public void aRowAddEntryRefusesKeepsItsCodeEveryRefusedRowIsListedAndNothingIsSaved() {
         final @NotNull String project = project();
         final @NotNull JsonPath rows = refused(project, Files.kept("full").replaceFirst("(?s)(\"صنف\".*?)2026-11-02", "$12026-10-01").replaceFirst("(?s)(\"إيداع\",)", "$1\"المرفق\":\"فتح المرفق\","));
@@ -236,7 +236,7 @@ public class LoadAProjectFileTest {
         nothingSaved(project);
     }
 
-    @Test(description = "A choice a supplier a method or an agreement nobody has is an unknown choice naming its column", testName = "b5834a62-fca6-4cbe-b555-ff32d4d28300", priority = 16)
+    @Test(description = "A choice a supplier a method or an agreement nobody has is an unknown choice naming its column", testName = "b5834a62-fca6-4cbe-b555-ff32d4d28300", priority = 16, groups = "UC-071")
     public void aChoiceASupplierAMethodOrAnAgreementNobodyHasIsAnUnknownChoiceNamingItsColumn() {
         final @NotNull String project = project();
         final @NotNull JsonPath rows = refused(project, changed("\"نوع القيد\": \"مرتجع\"", "\"نوع القيد\": \"تبادل\"").replace("\"داخل الاتفاق\"", "\"ربما\"").replaceFirst("إضافة مبلغ(?=.*\\R.*إيداع)", "تحويل"));
@@ -245,7 +245,7 @@ public class LoadAProjectFileTest {
         nothingSaved(project);
     }
 
-    @Test(description = "A part its owner refuses is listed with its owners code and nothing is saved", testName = "1b5cba16-a912-4e98-83fa-981318d1d4de", priority = 17)
+    @Test(description = "A part its owner refuses is listed with its owners code and nothing is saved", testName = "1b5cba16-a912-4e98-83fa-981318d1d4de", priority = 17, groups = "UC-071")
     public void aPartItsOwnerRefusesIsListedWithItsOwnersCodeAndNothingIsSaved() {
         final @NotNull String project = project();
         final @NotNull JsonPath rows = refused(project, changed("\"name\": \"استرجاع الضرائب\",\n     \"side\": \"revenue\"", "\"name\": \"مصروف في الإيرادات\",\n     \"side\": \"expenses\""));
@@ -254,7 +254,7 @@ public class LoadAProjectFileTest {
         assertFalse(Structure.of(project).getList("collectMany { it.items }.name").contains("مصروف في الإيرادات"));
     }
 
-    @Test(description = "An account of the actual balances the project lacks is refused and nothing is saved", testName = "22357970-0fa6-4811-bd33-16966d5161e1", priority = 18)
+    @Test(description = "An account of the actual balances the project lacks is refused and nothing is saved", testName = "22357970-0fa6-4811-bd33-16966d5161e1", priority = 18, groups = "UC-071")
     public void anAccountOfTheActualBalancesTheProjectLacksIsRefusedAndNothingIsSaved() {
         final @NotNull String project = project();
         final @NotNull JsonPath rows = refused(project, changed("\"type\": \"bank\"", "\"type\": \"cashCustody\"").replaceFirst("(?s)(\"accounts\".*?)حساب المؤسسة", "$1عهدة غائبة"));
@@ -263,7 +263,7 @@ public class LoadAProjectFileTest {
         nothingSaved(project);
     }
 
-    @Test(description = "A file whose report the project already issued is refused before anything is saved", testName = "457fea48-dd1b-4d96-a1ce-e370920133a1", priority = 19)
+    @Test(description = "A file whose report the project already issued is refused before anything is saved", testName = "457fea48-dd1b-4d96-a1ce-e370920133a1", priority = 19, groups = "UC-071")
     public void aFileWhoseReportTheProjectAlreadyIssuedIsRefusedBeforeAnythingIsSaved() {
         final @NotNull String project = project();
         given(Api.asAdmin()).post("/projects/" + project + "/periodic-reports").then().statusCode(200);
@@ -274,7 +274,7 @@ public class LoadAProjectFileTest {
         assertEquals(reports(project).getList("number"), List.of(1));
     }
 
-    @Test(description = "A file whose report number the project has not issued loads beside the reports before it", testName = "1cbb82a4-02f2-46df-bc20-d162b3c12d78", priority = 20)
+    @Test(description = "A file whose report number the project has not issued loads beside the reports before it", testName = "1cbb82a4-02f2-46df-bc20-d162b3c12d78", priority = 20, groups = "UC-071")
     public void aFileWhoseReportNumberTheProjectHasNotIssuedLoadsBesideTheReportsBeforeIt() {
         final @NotNull String project = project();
         given(Api.asAdmin()).post("/projects/" + project + "/periodic-reports").then().statusCode(200);
@@ -282,7 +282,7 @@ public class LoadAProjectFileTest {
         assertTrue(reports(project).getList("number").containsAll(List.of(1, 7)), "reports " + reports(project).prettify());
     }
 
-    @Test(description = "Loading a project file needs what the file does in their name beside importing project files", testName = "91bec7dc-18b1-43a7-a883-5e55da9c2d61", priority = 21)
+    @Test(description = "Loading a project file needs what the file does in their name beside importing project files", testName = "91bec7dc-18b1-43a7-a883-5e55da9c2d61", priority = 21, groups = "UC-071")
     public void loadingAProjectFileNeedsWhatTheFileDoesInTheirNameBesideImportingProjectFiles() {
         final @NotNull String project = project();
         load(People.in(project, "importProjectFile").asked(), project, Files.kept("full")).then().statusCode(403);
@@ -294,7 +294,7 @@ public class LoadAProjectFileTest {
                 .then().statusCode(200);
     }
 
-    @Test(description = "A projects exported tables imported elsewhere are the same and add nothing the second time", testName = "b163b8c0-55af-421b-95bc-431ba015f7b0", priority = 22)
+    @Test(description = "A projects exported tables imported elsewhere are the same and add nothing the second time", testName = "b163b8c0-55af-421b-95bc-431ba015f7b0", priority = 22, groups = "UC-071")
     public void aProjectsExportedTablesImportedElsewhereAreTheSameAndAddNothingTheSecondTime() {
         final @NotNull String from = project();
         loaded(from, Files.kept("full"));
@@ -310,7 +310,7 @@ public class LoadAProjectFileTest {
         assertEquals(loaded(to, exported).getList("adds"), List.of(), "the second import adds nothing");
     }
 
-    @Test(description = "An actual balance that is not an amount is refused naming its account and nothing is saved", testName = "02b02c3c-d08f-4fc2-9d44-e0ae20f5fbef", priority = 23)
+    @Test(description = "An actual balance that is not an amount is refused naming its account and nothing is saved", testName = "02b02c3c-d08f-4fc2-9d44-e0ae20f5fbef", priority = 23, groups = "UC-071")
     public void anActualBalanceThatIsNotAnAmountIsRefusedNamingItsAccountAndNothingIsSaved() {
         final @NotNull String project = project();
         final @NotNull JsonPath rows = refused(project, changed("\"actualBalance\": 345.25", "\"actualBalance\": \"ten\""));
@@ -321,7 +321,7 @@ public class LoadAProjectFileTest {
         given(Api.asAdmin()).get("/projects/" + project + "/reconciliations/latest").then().statusCode(200);
     }
 
-    @Test(description = "A file naming a fact of the entry otherwise loads it into the projects own column", testName = "a9abe138-4a61-4114-9d10-7f9dabaf0e3d", priority = 24)
+    @Test(description = "A file naming a fact of the entry otherwise loads it into the projects own column", testName = "a9abe138-4a61-4114-9d10-7f9dabaf0e3d", priority = 24, groups = "UC-071")
     public void aFileNamingAFactOfTheEntryOtherwiseLoadsItIntoTheProjectsOwnColumn() {
         final @NotNull String project = project();
         final @NotNull List<String> before = Structure.columns(project).getList("name");
@@ -338,7 +338,7 @@ public class LoadAProjectFileTest {
         nothingSaved(other);
     }
 
-    @Test(description = "A column of the file that holds something else in the project is refused and nothing is saved", testName = "4592115d-c22f-4e1c-ac39-adc942abc585", priority = 25)
+    @Test(description = "A column of the file that holds something else in the project is refused and nothing is saved", testName = "4592115d-c22f-4e1c-ac39-adc942abc585", priority = 25, groups = "UC-071")
     public void aColumnOfTheFileThatHoldsSomethingElseInTheProjectIsRefusedAndNothingIsSaved() {
         final @NotNull String project = project();
         given(Api.asAdmin()).body(Map.of("name", "Grade", "holds", "text", "showInReports", false)).post("/projects/" + project + "/columns").then().statusCode(201);
@@ -351,7 +351,7 @@ public class LoadAProjectFileTest {
         nothingSaved(project);
     }
 
-    @Test(description = "An import adds what the project lacks and renames and removes nothing", testName = "722a5458-2b1a-4863-90a5-007a4b657672", priority = 26)
+    @Test(description = "An import adds what the project lacks and renames and removes nothing", testName = "722a5458-2b1a-4863-90a5-007a4b657672", priority = 26, groups = "UC-071")
     public void anImportAddsWhatTheProjectLacksAndRenamesAndRemovesNothing() {
         final @NotNull String project = project();
         final @NotNull String guarding = Structure.addItem(Api.asAdmin(), project, "", "Guarding", "expenses", List.of(Map.of("name", "", "columns",
@@ -364,7 +364,7 @@ public class LoadAProjectFileTest {
         assertEquals(Structure.itemId(project, "Guarding"), guarding);
     }
 
-    @Test(description = "The export carries the bank accounts the payment methods with their accounts and the suppliers but no cash custody", testName = "9253609d-2bec-4674-87bf-72b917b30327", priority = 27)
+    @Test(description = "The export carries the bank accounts the payment methods with their accounts and the suppliers but no cash custody", testName = "9253609d-2bec-4674-87bf-72b917b30327", priority = 27, groups = "UC-071")
     public void theExportCarriesTheBankAccountsThePaymentMethodsWithTheirAccountsAndTheSuppliersButNoCashCustody() {
         final @NotNull String project = project();
         final @NotNull String path = "/projects/" + project;
@@ -382,7 +382,7 @@ public class LoadAProjectFileTest {
         return given(decider.asked()).get("/notifications").then().statusCode(200).extract().jsonPath().getList("findAll { it.kind == 'entrySubmitted' }.kind");
     }
 
-    @Test(description = "Recording an entry from a project-file load tells no deciders", testName = "0233457e-0476-46d4-9098-fb9a9eaa5640", priority = 28)
+    @Test(description = "Recording an entry from a project-file load tells no deciders", testName = "0233457e-0476-46d4-9098-fb9a9eaa5640", priority = 28, groups = "UC-071")
     public void recordingAnEntryFromAProjectFileLoadTellsNoDeciders() {
         final @NotNull String project = project();
         final @NotNull Person decider = People.in(project, "approveEntries");
@@ -413,7 +413,7 @@ public class LoadAProjectFileTest {
         return rows.getList("rows.collect { [it.category, it.item, it.table, it.row, it.owner, it.code, it.value, it.column].join(' / ') }");
     }
 
-    @Test(description = "A workbook brings its rows its balances and its report as the project file does", testName = "84fcbedf-70b3-423d-be44-e892f35c640f", priority = 29)
+    @Test(description = "A workbook brings its rows its balances and its report as the project file does", testName = "84fcbedf-70b3-423d-be44-e892f35c640f", priority = 29, groups = "UC-071")
     public void aWorkbookBringsItsRowsItsBalancesAndItsReportAsTheProjectFileDoes() {
         final @NotNull String text = Files.kept("full");
         final @NotNull String byFile = project();
@@ -429,7 +429,7 @@ public class LoadAProjectFileTest {
         assertEquals(exportedCategories(byWorkbook), exportedCategories(byFile), "the workbook built the structure the file built");
     }
 
-    @Test(description = "A projects tables exported as a workbook imported elsewhere are the same and add nothing the second time", testName = "c18542d6-1f7b-4f8b-a0d4-a65e926bc5af", priority = 30)
+    @Test(description = "A projects tables exported as a workbook imported elsewhere are the same and add nothing the second time", testName = "c18542d6-1f7b-4f8b-a0d4-a65e926bc5af", priority = 30, groups = "UC-071")
     public void aProjectsTablesExportedAsAWorkbookImportedElsewhereAreTheSameAndAddNothingTheSecondTime() {
         final @NotNull String from = project();
         loaded(from, Files.kept("full"));
@@ -449,7 +449,7 @@ public class LoadAProjectFileTest {
         assertEquals(loadWorkbook(to, exported).then().statusCode(200).extract().jsonPath().getList("adds"), List.of(), "the second import adds nothing");
     }
 
-    @Test(description = "A workbook not laid out as a project workbook is refused and nothing is read", testName = "2bc5a3c1-0ee8-4462-9c49-76ee54f26be1", priority = 31)
+    @Test(description = "A workbook not laid out as a project workbook is refused and nothing is read", testName = "2bc5a3c1-0ee8-4462-9c49-76ee54f26be1", priority = 31, groups = "UC-071")
     public void aWorkbookNotLaidOutAsAProjectWorkbookIsRefusedAndNothingIsRead() {
         final @NotNull String project = project();
         final @NotNull String text = Files.kept("full");
@@ -462,7 +462,7 @@ public class LoadAProjectFileTest {
         loadWorkbook(project, ProjectWorkbook.from(text).bytes()).then().statusCode(200);
     }
 
-    @Test(description = "A refused row of a workbook names its table its row and its column", testName = "6f2c88de-1ee3-46ea-926b-61302b344aa4", priority = 32)
+    @Test(description = "A refused row of a workbook names its table its row and its column", testName = "6f2c88de-1ee3-46ea-926b-61302b344aa4", priority = 32, groups = "UC-071")
     public void aRefusedRowOfAWorkbookNamesItsTableItsRowAndItsColumn() {
         final @NotNull String project = project();
         final @NotNull JsonPath rows = loadWorkbook(project, ProjectWorkbook.from(Files.kept("full")).set("بلاط", 1, "العدد", "كثير").set("بلاط", 2, "التاريخ", "2/11/2026").bytes()).then().statusCode(400)
@@ -471,7 +471,7 @@ public class LoadAProjectFileTest {
         nothingSaved(project);
     }
 
-    @Test(description = "A missing sheet or a column headed twice is listed and nothing is saved", testName = "f8d23ffc-6596-49e0-881a-221f262f45ff", priority = 33)
+    @Test(description = "A missing sheet or a column headed twice is listed and nothing is saved", testName = "f8d23ffc-6596-49e0-881a-221f262f45ff", priority = 33, groups = "UC-071")
     public void aMissingSheetOrAColumnHeadedTwiceIsListedAndNothingIsSaved() {
         final @NotNull String project = project();
         final @NotNull String text = Files.kept("full");
@@ -484,7 +484,7 @@ public class LoadAProjectFileTest {
         nothingSaved(project);
     }
 
-    @Test(description = "A workbook past the unzipped limit is refused before any sheet is read", testName = "aa528788-b034-4c5c-9b8d-74fba43f30e0", priority = 34)
+    @Test(description = "A workbook past the unzipped limit is refused before any sheet is read", testName = "aa528788-b034-4c5c-9b8d-74fba43f30e0", priority = 34, groups = "UC-071")
     public void aWorkbookPastTheUnzippedLimitIsRefusedBeforeAnySheetIsRead() {
         final @NotNull String project = project();
         final @NotNull ProjectWorkbook workbook = ProjectWorkbook.from(Files.kept("full"));

@@ -26,7 +26,7 @@ import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertTrue;
 
 public class ItemReportTest {
-    @Test(description = "An items tables and its contracts among them add up to its total", testName = "d0ec9674-4566-4a12-b7a2-88c1dac30dbe", priority = 1)
+    @Test(description = "An items tables and its contracts among them add up to its total", testName = "d0ec9674-4566-4a12-b7a2-88c1dac30dbe", priority = 1, groups = "UC-050")
     public void anItemsTablesAndItsContractsAmongThemAddUpToItsTotal() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
@@ -45,14 +45,14 @@ public class ItemReportTest {
                 report.getDouble("tables[1].remaining")), List.of("contract", 300.0, 10000.0, 300.0, 9700.0));
     }
 
-    @Test(description = "An item of another project is not found", testName = "ff934308-60cb-405e-8146-8ccaeaaa7c50", priority = 2)
+    @Test(description = "An item of another project is not found", testName = "ff934308-60cb-405e-8146-8ccaeaaa7c50", priority = 2, groups = "UC-050")
     public void anItemOfAnotherProjectIsNotFound() {
         final @NotNull String project = Projects.approved();
         final @NotNull String other = Projects.approved();
         given(Api.asAdmin()).get("/projects/" + project + "/reports/items/" + Structure.itemId(other, Structure.ITEM)).then().statusCode(404);
     }
 
-    @Test(description = "A purchase table prints its items columns in their order each under its own name and no invoice number", testName = "1750defd-7e18-4f07-9456-3ec6185157dc", priority = 3)
+    @Test(description = "A purchase table prints its items columns in their order each under its own name and no invoice number", testName = "1750defd-7e18-4f07-9456-3ec6185157dc", priority = 3, groups = "UC-050")
     public void aPurchaseTablePrintsItsItemsColumnsInTheirOrderEachUnderItsOwnNameAndNoInvoiceNumber() {
         final @NotNull String project = Projects.approved();
         final @NotNull String file = Files.upload(Api.asAdmin(), "/projects/" + project + "/attachments", "invoice.png", Files.png(2048), "image/png").then().statusCode(201).extract().path("id");
@@ -68,7 +68,7 @@ public class ItemReportTest {
                 Projects.PAYMENT_METHODS.get(0), "فتح المرفق", "-320"));
     }
 
-    @Test(description = "Every row of an items table shows its entrys number and a draft is not there", testName = "d4bee8be-c3d6-495b-ad50-477ec5a3f095", priority = 4)
+    @Test(description = "Every row of an items table shows its entrys number and a draft is not there", testName = "d4bee8be-c3d6-495b-ad50-477ec5a3f095", priority = 4, groups = "UC-050")
     public void everyRowOfAnItemsTableShowsItsEntrysNumberAndADraftIsNotThere() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
@@ -78,7 +78,7 @@ public class ItemReportTest {
         assertEquals(Workbook.at(Api.asAdmin(), "/projects/" + project + "/reports/items/" + item + "/xlsx").column(Structure.ITEM, "A"), List.of(Structure.ITEM, "رقم القيد", "1", "3", "الاجمالي"));
     }
 
-    @Test(description = "A sheets file holds only the tables its reader sees", testName = "b03505af-c86f-4c20-995e-97a8ca031349", priority = 5)
+    @Test(description = "A sheets file holds only the tables its reader sees", testName = "b03505af-c86f-4c20-995e-97a8ca031349", priority = 5, groups = "UC-050")
     public void aSheetsFileHoldsOnlyTheTablesItsReaderSees() {
         final @NotNull String project = Projects.approved();
         final @NotNull String capital = Structure.addCapital(project, "سالم", "خالد");
@@ -97,7 +97,7 @@ public class ItemReportTest {
         assertEquals(seen.value(Structure.CAPITAL, "G4"), "100");
     }
 
-    @Test(description = "A report says whether its category holds other items too", testName = "73f0abf8-956c-4106-8492-f4e064cc8a41", priority = 6)
+    @Test(description = "A report says whether its category holds other items too", testName = "73f0abf8-956c-4106-8492-f4e064cc8a41", priority = 6, groups = "UC-050")
     public void aReportSaysWhetherItsCategoryHoldsOtherItemsToo() {
         final @NotNull String project = Projects.approved();
         final @NotNull String reports = "/projects/" + project + "/reports/items/";
@@ -105,7 +105,7 @@ public class ItemReportTest {
         assertEquals(given(Api.asAdmin()).get(reports + Structure.itemId(project, Structure.ITEM)).then().statusCode(200).extract().jsonPath().getBoolean("categoryHoldsOthers"), true);
     }
 
-    @Test(description = "A table without the unit price and the quantity prints neither", testName = "4826ab88-1e06-4068-88d2-7c06f0428108", priority = 7)
+    @Test(description = "A table without the unit price and the quantity prints neither", testName = "4826ab88-1e06-4068-88d2-7c06f0428108", priority = 7, groups = "UC-050")
     public void aTableWithoutTheUnitPriceAndTheQuantityPrintsNeither() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);

@@ -58,7 +58,7 @@ public class KeepCapitalAsTablesTest {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/summary").then().statusCode(200).extract().jsonPath().getDouble("revenue");
     }
 
-    @Test(description = "A partners table needs a name no other table of the item has", testName = "396cb81c-ce5b-475b-93b3-ca00936d2f17", priority = 1)
+    @Test(description = "A partners table needs a name no other table of the item has", testName = "396cb81c-ce5b-475b-93b3-ca00936d2f17", priority = 1, groups = "UC-016")
     public void aPartnersTableNeedsANameNoOtherTableOfTheItemHas() {
         final @NotNull Capital capital = Capital.made();
         refusedAs(Structure.askForTable(Api.asAdmin(), capital.project(), capital.item(), FIRST), 409, "tableNameTaken");
@@ -66,7 +66,7 @@ public class KeepCapitalAsTablesTest {
         assertEquals(Structure.tablesOf(capital.project(), capital.item()).getList("name"), List.of(FIRST, SECOND));
     }
 
-    @Test(description = "Whoever ticks tables sees every table whatever is unticked", testName = "f26ffba2-e371-401f-b3b0-d338c32a65b4", priority = 2)
+    @Test(description = "Whoever ticks tables sees every table whatever is unticked", testName = "f26ffba2-e371-401f-b3b0-d338c32a65b4", priority = 2, groups = "UC-016")
     public void whoeverTicksTablesSeesEveryTableWhateverIsUnticked() {
         final @NotNull Capital capital = Capital.made();
         capital.moved(capital.first(), false, 100);
@@ -76,7 +76,7 @@ public class KeepCapitalAsTablesTest {
         assertEquals(capital.report(manager.asked()).getList("tables.name"), List.of(FIRST, SECOND));
     }
 
-    @Test(description = "The tables show in the order they were added and in the order they are put", testName = "d3d0fba0-7161-4352-b85b-902d46d662ca", priority = 3)
+    @Test(description = "The tables show in the order they were added and in the order they are put", testName = "d3d0fba0-7161-4352-b85b-902d46d662ca", priority = 3, groups = "UC-016")
     public void theTablesShowInTheOrderTheyWereAddedAndInTheOrderTheyArePut() {
         final @NotNull Capital capital = Capital.made();
         final @NotNull String third = Structure.addTable(capital.project(), capital.item(), "Partner Three");
@@ -85,7 +85,7 @@ public class KeepCapitalAsTablesTest {
         assertEquals(Structure.tablesOf(capital.project(), capital.item()).getList("name"), List.of("Partner Three", SECOND, FIRST));
     }
 
-    @Test(description = "A table holding money is not removed and one never used is", testName = "0f8c9877-f83e-4f97-97cb-fd3ba51b9b2b", priority = 4)
+    @Test(description = "A table holding money is not removed and one never used is", testName = "0f8c9877-f83e-4f97-97cb-fd3ba51b9b2b", priority = 4, groups = "UC-016")
     public void aTableHoldingMoneyIsNotRemovedAndOneNeverUsedIs() {
         final @NotNull Capital capital = Capital.made();
         Entries.submit(capital.project(), Entries.capital(capital.project(), capital.first(), Api.asAdmin(), false, 3000));
@@ -94,7 +94,7 @@ public class KeepCapitalAsTablesTest {
         assertEquals(Structure.tablesOf(capital.project(), capital.item()).getList("name"), List.of(FIRST));
     }
 
-    @Test(description = "Money put in adds to its table and money taken out lowers it", testName = "5360db02-4d96-4bd3-9903-19e917d0b975", priority = 5)
+    @Test(description = "Money put in adds to its table and money taken out lowers it", testName = "5360db02-4d96-4bd3-9903-19e917d0b975", priority = 5, groups = "UC-016")
     public void moneyPutInAddsToItsTableAndMoneyTakenOutLowersIt() {
         final @NotNull Capital capital = Capital.made();
         capital.moved(capital.first(), false, 5000);
@@ -107,7 +107,7 @@ public class KeepCapitalAsTablesTest {
         assertEquals(Accounts.balanceOf(capital.project(), Accounts.bank(capital.project())), 3500.0);
     }
 
-    @Test(description = "The report of an item holds only the tables its reader sees", testName = "9ed30605-f72a-4a92-905c-e23092700506", priority = 6)
+    @Test(description = "The report of an item holds only the tables its reader sees", testName = "9ed30605-f72a-4a92-905c-e23092700506", priority = 6, groups = "UC-016")
     public void theReportOfAnItemHoldsOnlyTheTablesItsReaderSees() {
         final @NotNull Capital capital = Capital.made();
         capital.moved(capital.first(), false, 5000);
@@ -119,7 +119,7 @@ public class KeepCapitalAsTablesTest {
         assertEquals(report.getDouble("total"), 700.0);
     }
 
-    @Test(description = "Money moves in and out only by whoever records revenue", testName = "aaa4e7a2-1a02-4073-a4b5-01321878e0d0", priority = 7)
+    @Test(description = "Money moves in and out only by whoever records revenue", testName = "aaa4e7a2-1a02-4073-a4b5-01321878e0d0", priority = 7, groups = "UC-016")
     public void moneyMovesInAndOutOnlyByWhoeverRecordsRevenue() {
         final @NotNull Capital capital = Capital.made();
         Entries.capital(capital.project(), capital.first(), Api.asAdmin(), false, 100);
@@ -129,7 +129,7 @@ public class KeepCapitalAsTablesTest {
         Entries.record(People.in(capital.project(), "recordRevenue", "chargeAnyAccount").asked(), capital.project(), body).then().statusCode(201);
     }
 
-    @Test(description = "A withdrawal may be more than what was put in", testName = "a57f14eb-0640-4f75-a5b6-e4c43f9050d1", priority = 8)
+    @Test(description = "A withdrawal may be more than what was put in", testName = "a57f14eb-0640-4f75-a5b6-e4c43f9050d1", priority = 8, groups = "UC-016")
     public void aWithdrawalMayBeMoreThanWhatWasPutIn() {
         final @NotNull Capital capital = Capital.made();
         capital.moved(capital.first(), false, 1000);
@@ -137,7 +137,7 @@ public class KeepCapitalAsTablesTest {
         assertEquals(capital.report(Api.asAdmin()).getDouble("tables[0].total"), -500.0);
     }
 
-    @Test(description = "Money is taken out of any revenue table", testName = "65ab4040-fad2-4c43-a660-611b8cdb167b", priority = 9)
+    @Test(description = "Money is taken out of any revenue table", testName = "65ab4040-fad2-4c43-a660-611b8cdb167b", priority = 9, groups = "UC-016")
     public void moneyIsTakenOutOfAnyRevenueTable() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.SALE);
@@ -154,7 +154,7 @@ public class KeepCapitalAsTablesTest {
         assertEquals(Accounts.balanceOf(project, Entries.purchaseOf(project, item).get("accountId")), 600.0);
     }
 
-    @Test(description = "The report of an item says its tables shares are shown once asked", testName = "540e8f77-dc6d-46bd-86b2-424b1e577f77", priority = 10)
+    @Test(description = "The report of an item says its tables shares are shown once asked", testName = "540e8f77-dc6d-46bd-86b2-424b1e577f77", priority = 10, groups = "UC-016")
     public void theReportOfAnItemSaysItsTablesSharesAreShownOnceAsked() {
         final @NotNull Capital capital = Capital.made();
         assertTrue(capital.report(Api.asAdmin()).getBoolean("showsTablePercentages"));
@@ -164,7 +164,7 @@ public class KeepCapitalAsTablesTest {
                 .extract().jsonPath().getBoolean("showsTablePercentages"), "another item never asked");
     }
 
-    @Test(description = "An entry is named by its table and its item and by one name when they are the same", testName = "76e97e32-c82e-4d61-91e1-28be4c06b2bc", priority = 11)
+    @Test(description = "An entry is named by its table and its item and by one name when they are the same", testName = "76e97e32-c82e-4d61-91e1-28be4c06b2bc", priority = 11, groups = "UC-016")
     public void anEntryIsNamedByItsTableAndItsItemAndByOneNameWhenTheyAreTheSame() {
         final @NotNull Capital capital = Capital.made();
         final @NotNull String moved = capital.moved(capital.first(), false, 100);
@@ -177,7 +177,7 @@ public class KeepCapitalAsTablesTest {
         assertEquals(listed.getString("find { it.id == '" + sold + "' }.tableName"), Structure.SALE);
     }
 
-    @Test(description = "A movement counts only once approved and a rejected one never", testName = "e3e1ee01-9b36-4557-a0cb-2783d1857702", priority = 12)
+    @Test(description = "A movement counts only once approved and a rejected one never", testName = "e3e1ee01-9b36-4557-a0cb-2783d1857702", priority = 12, groups = "UC-016")
     public void aMovementCountsOnlyOnceApprovedAndARejectedOneNever() {
         final @NotNull Capital capital = Capital.made();
         final @NotNull String waiting = Entries.capital(capital.project(), capital.first(), Api.asAdmin(), false, 1000);
@@ -192,7 +192,7 @@ public class KeepCapitalAsTablesTest {
         assertEquals(capital.report(Api.asAdmin()).getDouble("total"), 1000.0);
     }
 
-    @Test(description = "A movements row names its movement type and signs its amount", testName = "dce4904d-1be0-4927-b220-ae8353e7e656", priority = 13)
+    @Test(description = "A movements row names its movement type and signs its amount", testName = "dce4904d-1be0-4927-b220-ae8353e7e656", priority = 13, groups = "UC-016")
     public void aMovementsRowNamesItsMovementTypeAndSignsItsAmount() {
         final @NotNull Capital capital = Capital.made();
         capital.moved(capital.first(), false, 300);
@@ -203,7 +203,7 @@ public class KeepCapitalAsTablesTest {
         assertEquals(List.of(rows.getDouble("[0].amount"), rows.getDouble("[1].amount")), List.of(300.0, -100.0));
     }
 
-    @Test(description = "A movements text is its description and it takes a receipt or none", testName = "1541a415-b8c7-4cc0-ba94-0a646cc42386", priority = 14)
+    @Test(description = "A movements text is its description and it takes a receipt or none", testName = "1541a415-b8c7-4cc0-ba94-0a646cc42386", priority = 14, groups = "UC-016")
     public void aMovementsTextIsItsDescriptionAndItTakesAReceiptOrNone() {
         final @NotNull Capital capital = Capital.made();
         final @NotNull String plain = capital.moved(capital.first(), false, 100);
@@ -223,7 +223,7 @@ public class KeepCapitalAsTablesTest {
         assertEquals(given(Api.asAdmin()).get(entries + withReceipt).then().statusCode(200).extract().jsonPath().getList("attachments.attachmentId"), List.of(receipt));
     }
 
-    @Test(description = "A disabled capital takes no movement yet its table is still renamed", testName = "e21a2a20-7d79-41ea-bd12-51f8e5432bd7", priority = 15)
+    @Test(description = "A disabled capital takes no movement yet its table is still renamed", testName = "e21a2a20-7d79-41ea-bd12-51f8e5432bd7", priority = 15, groups = "UC-016")
     public void aDisabledCapitalTakesNoMovementYetItsTableIsStillRenamed() {
         final @NotNull Capital capital = Capital.made();
         given(Api.asAdmin()).post("/projects/" + capital.project() + "/items/" + capital.item() + "/disable").then().statusCode(200);
@@ -234,7 +234,7 @@ public class KeepCapitalAsTablesTest {
         assertEquals(Structure.tablesOf(capital.project(), capital.item()).getList("name"), List.of("شريك أول", SECOND));
     }
 
-    @Test(description = "What waits names each entrys table and a movement sent tells whoever approves", testName = "4261c655-3e47-4b4f-9f63-d43a3040832c", priority = 16)
+    @Test(description = "What waits names each entrys table and a movement sent tells whoever approves", testName = "4261c655-3e47-4b4f-9f63-d43a3040832c", priority = 16, groups = "UC-016")
     public void whatWaitsNamesEachEntrysTableAndAMovementSentTellsWhoeverApproves() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.addCapital(project, "B", "");
@@ -257,7 +257,7 @@ public class KeepCapitalAsTablesTest {
         assertEquals(given(Api.asAdmin()).get("/notifications").then().statusCode(200).extract().jsonPath().getList("findAll { it.entryId == '" + named + "' }"), List.of());
     }
 
-    @Test(description = "Money in and out is an entry and the old routes are gone", testName = "f22552e3-345f-4a66-82e0-d93092502069", priority = 17)
+    @Test(description = "Money in and out is an entry and the old routes are gone", testName = "f22552e3-345f-4a66-82e0-d93092502069", priority = 17, groups = "UC-016")
     public void moneyInAndOutIsAnEntryAndTheOldRoutesAreGone() {
         final @NotNull Capital capital = Capital.made();
         final int accounts = given(Api.asAdmin()).get("/projects/" + capital.project() + "/accounts").then().statusCode(200).extract().jsonPath().getList("$").size();

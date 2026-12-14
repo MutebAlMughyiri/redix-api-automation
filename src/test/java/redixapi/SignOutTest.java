@@ -18,7 +18,7 @@ import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
 
 public class SignOutTest {
-    @Test(description = "A sign out ends this device only", testName = "a5c218a9-2bf8-4f8d-942b-235896d0b698", priority = 1)
+    @Test(description = "A sign out ends this device only", testName = "a5c218a9-2bf8-4f8d-942b-235896d0b698", priority = 1, groups = "UC-062")
     public void aSignOutEndsThisDeviceOnly() {
         final @NotNull Person person = People.in(Projects.approved());
         final @NotNull Session other = People.signIn(person.email());
@@ -30,7 +30,7 @@ public class SignOutTest {
         given(person.asked()).get("/projects").then().statusCode(200);
     }
 
-    @Test(description = "A sign out is in the history", testName = "22246f46-cf57-45de-a037-7d190f4d7c20", priority = 2)
+    @Test(description = "A sign out is in the history", testName = "22246f46-cf57-45de-a037-7d190f4d7c20", priority = 2, groups = "UC-062")
     public void aSignOutIsInTheHistory() {
         final @NotNull Person person = People.in(Projects.approved());
         final @NotNull Session leaving = People.signIn(person.email());
@@ -38,7 +38,7 @@ public class SignOutTest {
         assertEquals(History.kindsOf(person.asked()).get(0), "signOut");
     }
 
-    @Test(description = "Signing out needs a session", testName = "5c7c69f0-6417-4c9f-8108-a51ab6a36494", priority = 3)
+    @Test(description = "Signing out needs a session", testName = "5c7c69f0-6417-4c9f-8108-a51ab6a36494", priority = 3, groups = "UC-062")
     public void signingOutNeedsASession() {
         given(Api.anonymous()).post("/auth/sign-out").then().statusCode(401);
     }

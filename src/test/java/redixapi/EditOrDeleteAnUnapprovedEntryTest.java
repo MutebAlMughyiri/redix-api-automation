@@ -62,7 +62,7 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         return given(as).get("/projects/" + projectId + "/entries" + query).then().statusCode(200).extract().jsonPath();
     }
 
-    @Test(description = "Someone who reads sees every sent entry with its status and no one elses draft", testName = "c8287da6-3668-4699-ade4-d56c3e008447", priority = 1)
+    @Test(description = "Someone who reads sees every sent entry with its status and no one elses draft", testName = "c8287da6-3668-4699-ade4-d56c3e008447", priority = 1, groups = "UC-033")
     public void someoneWhoReadsSeesEverySentEntryWithItsStatusAndNoOneElsesDraft() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = field(project);
@@ -74,7 +74,7 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         assertEquals(listed(field.asked(), project, "").getString("find { it.id == '" + draft + "' }.status"), "draft");
     }
 
-    @Test(description = "Nobody but its author sends changes describes deletes or attaches to a draft", testName = "f0f3f20b-0e5c-47df-bc53-56a1e2957b6e", priority = 2)
+    @Test(description = "Nobody but its author sends changes describes deletes or attaches to a draft", testName = "f0f3f20b-0e5c-47df-bc53-56a1e2957b6e", priority = 2, groups = "UC-033")
     public void nobodyButItsAuthorSendsChangesDescribesDeletesOrAttachesToADraft() {
         final @NotNull String project = Projects.approved();
         final @NotNull String draft = recorded(field(project).asked(), project, 200, false);
@@ -85,7 +85,7 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         given(Api.asAdmin()).body(Map.of("attachmentId", UUID.randomUUID().toString())).post(entry(project, draft) + "/invoice").then().statusCode(403);
     }
 
-    @Test(description = "Once sent the manager reads and changes it before approval", testName = "2b6d64cc-0544-4d15-81be-0c01b3b06864", priority = 3)
+    @Test(description = "Once sent the manager reads and changes it before approval", testName = "2b6d64cc-0544-4d15-81be-0c01b3b06864", priority = 3, groups = "UC-033")
     public void onceSentTheManagerReadsAndChangesItBeforeApproval() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = field(project);
@@ -96,7 +96,7 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         assertEquals(Entries.read(Api.asAdmin(), project, draft).getDouble("entry.amount"), 300.0);
     }
 
-    @Test(description = "The field changes their own draft and not someone elses", testName = "82f624f3-2790-4209-b4b3-e9d1497dcf30", priority = 4)
+    @Test(description = "The field changes their own draft and not someone elses", testName = "82f624f3-2790-4209-b4b3-e9d1497dcf30", priority = 4, groups = "UC-033")
     public void theFieldChangesTheirOwnDraftAndNotSomeoneElses() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = field(project);
@@ -111,14 +111,14 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         assertEquals(read.getString("entry.description"), "بلاط");
     }
 
-    @Test(description = "An edit goes through the checks of a new entry", testName = "3b417a6b-b8cc-4a09-b96b-a6d25d1ce950", priority = 5)
+    @Test(description = "An edit goes through the checks of a new entry", testName = "3b417a6b-b8cc-4a09-b96b-a6d25d1ce950", priority = 5, groups = "UC-033")
     public void anEditGoesThroughTheChecksOfANewEntry() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = field(project);
         refusedAs(change(field.asked(), project, recorded(field.asked(), project, 200, false), 0, false), 400, "invalidAmount");
     }
 
-    @Test(description = "What waits for a decision is neither changed nor deleted by the field", testName = "34d4c019-9897-41d4-b8b3-e679a899aa72", priority = 6)
+    @Test(description = "What waits for a decision is neither changed nor deleted by the field", testName = "34d4c019-9897-41d4-b8b3-e679a899aa72", priority = 6, groups = "UC-033")
     public void whatWaitsForADecisionIsNeitherChangedNorDeletedByTheField() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = field(project);
@@ -127,7 +127,7 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         given(field.asked()).delete(entry(project, sent)).then().statusCode(409);
     }
 
-    @Test(description = "A rejected entry is fixed and sent again in one edit and keeps who entered it and when", testName = "d19a54cd-3ac1-4b8a-bea8-55eb18ff6fd2", priority = 7)
+    @Test(description = "A rejected entry is fixed and sent again in one edit and keeps who entered it and when", testName = "d19a54cd-3ac1-4b8a-bea8-55eb18ff6fd2", priority = 7, groups = "UC-033")
     public void aRejectedEntryIsFixedAndSentAgainInOneEditAndKeepsWhoEnteredItAndWhen() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = field(project);
@@ -142,7 +142,7 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         assertEquals(History.of(Api.asAdmin(), project, "?area=entries").get(0).get("action"), "sent");
     }
 
-    @Test(description = "Notes hold two thousand characters and change on an approved entry", testName = "0f1660cc-bd72-4a12-ba0f-ce4f6ed5bd85", priority = 8)
+    @Test(description = "Notes hold two thousand characters and change on an approved entry", testName = "0f1660cc-bd72-4a12-ba0f-ce4f6ed5bd85", priority = 8, groups = "UC-033")
     public void notesHoldTwoThousandCharactersAndChangeOnAnApprovedEntry() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = Entries.approved(project);
@@ -151,7 +151,7 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         assertEquals(Entries.read(Api.asAdmin(), project, id).getString("entry.description"), "ن".repeat(2000));
     }
 
-    @Test(description = "An approved entry stays as the server keeps it", testName = "2b8fca54-d78f-4c51-a47c-c43c97434a73", priority = 9)
+    @Test(description = "An approved entry stays as the server keeps it", testName = "2b8fca54-d78f-4c51-a47c-c43c97434a73", priority = 9, groups = "UC-033")
     public void anApprovedEntryStaysAsTheServerKeepsIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = Entries.approved(project);
@@ -160,7 +160,7 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         assertEquals(Entries.read(Api.asAdmin(), project, id).getDouble("entry.amount"), 200.0);
     }
 
-    @Test(description = "A bill not approved is deleted draft waiting or rejected and its history stays", testName = "854614bc-ceb3-4aff-b0bd-caaf968845a5", priority = 10)
+    @Test(description = "A bill not approved is deleted draft waiting or rejected and its history stays", testName = "854614bc-ceb3-4aff-b0bd-caaf968845a5", priority = 10, groups = "UC-033")
     public void aBillNotApprovedIsDeletedDraftWaitingOrRejectedAndItsHistoryStays() {
         final @NotNull String project = Projects.approved();
         for (final @NotNull String id : List.of(Entries.rejected(project), Entries.waiting(project), Entries.draft(project))) {
@@ -170,14 +170,14 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         assertEquals(History.of(Api.asAdmin(), project, "?area=entries").stream().filter(line -> line.get("action").equals("deleted")).count(), 3L);
     }
 
-    @Test(description = "Deleting is a permission of its own", testName = "38cf25b6-6bec-4244-8950-ea6d403115fa", priority = 11)
+    @Test(description = "Deleting is a permission of its own", testName = "38cf25b6-6bec-4244-8950-ea6d403115fa", priority = 11, groups = "UC-033")
     public void deletingIsAPermissionOfItsOwn() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = People.in(project, "addSupplier", "recordEntries", "attachInvoices", "seeReports", "chargeAnyAccount");
         given(field.asked()).delete(entry(project, recorded(field.asked(), project, 50, false))).then().statusCode(403);
     }
 
-    @Test(description = "A list row carries its notes account and payment method", testName = "fe99bf0d-1bf9-4471-b99a-ada259a86360", priority = 12)
+    @Test(description = "A list row carries its notes account and payment method", testName = "fe99bf0d-1bf9-4471-b99a-ada259a86360", priority = 12, groups = "UC-033")
     public void aListRowCarriesItsNotesAccountAndPaymentMethod() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = purchase(project, 100);
@@ -190,7 +190,7 @@ public class EditOrDeleteAnUnapprovedEntryTest {
                 given(Api.asAdmin()).get("/projects/" + project + "/payment-methods").then().extract().path("find { it.id == '" + body.get("paymentMethodId") + "' }.name"));
     }
 
-    @Test(description = "The list gives the newest as many as asked and every one when not asked", testName = "622baa14-9af3-4cc8-9894-08dcdfedde54", priority = 13)
+    @Test(description = "The list gives the newest as many as asked and every one when not asked", testName = "622baa14-9af3-4cc8-9894-08dcdfedde54", priority = 13, groups = "UC-033")
     public void theListGivesTheNewestAsManyAsAskedAndEveryOneWhenNotAsked() {
         final @NotNull String project = Projects.approved();
         recorded(Api.asAdmin(), project, 100, false);

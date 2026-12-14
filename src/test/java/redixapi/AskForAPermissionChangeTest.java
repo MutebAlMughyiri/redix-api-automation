@@ -51,7 +51,7 @@ public class AskForAPermissionChangeTest {
         return given(Api.asAdmin()).get(requests(projectId)).then().statusCode(200).extract().jsonPath();
     }
 
-    @Test(description = "Asking changes nothing until a manager decides and the managers are told", testName = "be349b1a-ebdc-4aa8-8258-1a665e8cb071", priority = 1)
+    @Test(description = "Asking changes nothing until a manager decides and the managers are told", testName = "be349b1a-ebdc-4aa8-8258-1a665e8cb071", priority = 1, groups = "UC-009")
     public void askingChangesNothingUntilAManagerDecidesAndTheManagersAreTold() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project, "seeReports");
@@ -71,7 +71,7 @@ public class AskForAPermissionChangeTest {
         assertEquals(given(person.asked()).get(requests(project) + "/mine").then().statusCode(200).extract().jsonPath().getList("status"), List.of("waiting"));
     }
 
-    @Test(description = "An approved request is applied as ticking is and the person is told", testName = "681d8172-b1f7-4785-b974-be5df5f57beb", priority = 2)
+    @Test(description = "An approved request is applied as ticking is and the person is told", testName = "681d8172-b1f7-4785-b974-be5df5f57beb", priority = 2, groups = "UC-009")
     public void anApprovedRequestIsAppliedAsTickingIsAndThePersonIsTold() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project, "seeReports");
@@ -86,7 +86,7 @@ public class AskForAPermissionChangeTest {
         given(Api.asAdmin()).post(requests(project) + "/" + request + "/approve").then().statusCode(404);
     }
 
-    @Test(description = "A rejection needs its reason and changes nothing", testName = "275cc556-ee72-48dd-82e0-4392f32aab08", priority = 3)
+    @Test(description = "A rejection needs its reason and changes nothing", testName = "275cc556-ee72-48dd-82e0-4392f32aab08", priority = 3, groups = "UC-009")
     public void aRejectionNeedsItsReasonAndChangesNothing() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
@@ -102,7 +102,7 @@ public class AskForAPermissionChangeTest {
         assertTrue(toldOf(person.asked(), project).contains("permissionRequestRejected"), "the person was not told it was rejected");
     }
 
-    @Test(description = "A new request replaces the waiting one and one can be withdrawn", testName = "dac34156-be6d-4ac4-8453-603024514af5", priority = 4)
+    @Test(description = "A new request replaces the waiting one and one can be withdrawn", testName = "dac34156-be6d-4ac4-8453-603024514af5", priority = 4, groups = "UC-009")
     public void aNewRequestReplacesTheWaitingOneAndOneCanBeWithdrawn() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
@@ -116,7 +116,7 @@ public class AskForAPermissionChangeTest {
         assertEquals(waiting(project).getList("$"), List.of());
     }
 
-    @Test(description = "A request asks only for what changes something with a reason", testName = "9119a44f-fda6-4d5b-bc09-653a94b3511b", priority = 5)
+    @Test(description = "A request asks only for what changes something with a reason", testName = "9119a44f-fda6-4d5b-bc09-653a94b3511b", priority = 5, groups = "UC-009")
     public void aRequestAsksOnlyForWhatChangesSomethingWithAReason() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project, "seeReports");
@@ -132,7 +132,7 @@ public class AskForAPermissionChangeTest {
                 "a refused request was kept");
     }
 
-    @Test(description = "The last manager keeps managing users whatever they ask", testName = "4d64ed9a-6031-4896-b554-f4ffbb352f83", priority = 6)
+    @Test(description = "The last manager keeps managing users whatever they ask", testName = "4d64ed9a-6031-4896-b554-f4ffbb352f83", priority = 6, groups = "UC-009")
     public void theLastManagerKeepsManagingUsersWhateverTheyAsk() {
         final @NotNull String project = Projects.approved();
         final @NotNull String request = ask(Api.asAdmin(), project, List.of(), List.of("grantPermissions"), "I step down").then().statusCode(201).extract().path("id");
@@ -142,7 +142,7 @@ public class AskForAPermissionChangeTest {
         given(Api.asAdmin()).get("/projects/" + project + "/users").then().statusCode(200);
     }
 
-    @Test(description = "Only whoever holds the requests' permissions sees the requests and decides them", testName = "8325f98a-5c70-4062-8d0b-487ea9319a15", priority = 7)
+    @Test(description = "Only whoever holds the requests' permissions sees the requests and decides them", testName = "8325f98a-5c70-4062-8d0b-487ea9319a15", priority = 7, groups = "UC-009")
     public void onlyWhoeverHoldsTheRequestsPermissionsSeesTheRequestsAndDecidesThem() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
@@ -153,7 +153,7 @@ public class AskForAPermissionChangeTest {
         given(person.asked()).body(Map.of("reason", "Mine")).post(requests(project) + "/" + request + "/reject").then().statusCode(403);
     }
 
-    @Test(description = "A finished project takes requests as it takes its users", testName = "262a836a-fd01-4ba8-bda5-5a92a05d50ff", priority = 8)
+    @Test(description = "A finished project takes requests as it takes its users", testName = "262a836a-fd01-4ba8-bda5-5a92a05d50ff", priority = 8, groups = "UC-009")
     public void aFinishedProjectTakesRequestsAsItTakesItsUsers() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
@@ -167,7 +167,7 @@ public class AskForAPermissionChangeTest {
         assertTrue(permissionsOf(person, project).contains("recordEntries") && !permissionsOf(person, project).contains("transferMoney"), "what the person holds after the decisions");
     }
 
-    @Test(description = "A permission request tells the holders of approving them and no one else", testName = "3280b6b8-32ef-4131-b1fa-9a38fd9fc874", priority = 9)
+    @Test(description = "A permission request tells the holders of approving them and no one else", testName = "3280b6b8-32ef-4131-b1fa-9a38fd9fc874", priority = 9, groups = "UC-009")
     public void aPermissionRequestTellsTheHoldersOfApprovingThemAndNoOneElse() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person approver = People.in(project, "seePermissionRequests", "approvePermissionRequests");

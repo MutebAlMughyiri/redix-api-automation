@@ -80,7 +80,7 @@ public class RecordAContractorPaymentTest {
         return book.row(sheet, row).get(book.row(sheet, 2).indexOf(header));
     }
 
-    @Test(description = "A payment goes into its contracts table even when the item has others", testName = "e0f45690-43cc-4a7a-aa66-881d9d64b7f6", priority = 1)
+    @Test(description = "A payment goes into its contracts table even when the item has others", testName = "e0f45690-43cc-4a7a-aa66-881d9d64b7f6", priority = 1, groups = "UC-027")
     public void aPaymentGoesIntoItsContractsTableEvenWhenTheItemHasOthers() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
@@ -90,7 +90,7 @@ public class RecordAContractorPaymentTest {
         assertEquals(Entries.read(project, payment).getString("tableId"), contract);
     }
 
-    @Test(description = "The payment takes its item from the contract", testName = "022c0c7f-771f-46b8-b4ee-fff0b7235f97", priority = 2)
+    @Test(description = "The payment takes its item from the contract", testName = "022c0c7f-771f-46b8-b4ee-fff0b7235f97", priority = 2, groups = "UC-027")
     public void thePaymentTakesItsItemFromTheContract() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 10000);
@@ -99,7 +99,7 @@ public class RecordAContractorPaymentTest {
         assertEquals(entry.getString("tableId"), contract);
     }
 
-    @Test(description = "The payments of A34000 contract leave its remaining and one more overruns it with an alert and is saved", testName = "15ef742f-c0dd-4813-a350-465eba9fb80f", priority = 3)
+    @Test(description = "The payments of A34000 contract leave its remaining and one more overruns it with an alert and is saved", testName = "15ef742f-c0dd-4813-a350-465eba9fb80f", priority = 3, groups = "UC-027")
     public void thePaymentsOfA34000ContractLeaveItsRemainingAndOneMoreOverrunsItWithAnAlertAndIsSaved() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 34000);
@@ -110,7 +110,7 @@ public class RecordAContractorPaymentTest {
         assertTrue(contractOf(project, contract).getBoolean("isOverrun"));
     }
 
-    @Test(description = "A contract with no value adds up with no remaining and no alert", testName = "066600e8-84c7-4566-85cf-d318465fbafc", priority = 4)
+    @Test(description = "A contract with no value adds up with no remaining and no alert", testName = "066600e8-84c7-4566-85cf-d318465fbafc", priority = 4, groups = "UC-027")
     public void aContractWithNoValueAddsUpWithNoRemainingAndNoAlert() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 0);
@@ -121,7 +121,7 @@ public class RecordAContractorPaymentTest {
         assertEquals(contractOf(project, contract).getBoolean("isOverrun"), false);
     }
 
-    @Test(description = "Only an approved payment is paid and a pending one waits beside it", testName = "68411d5a-683f-4a3a-aba9-5a6f37c43320", priority = 5)
+    @Test(description = "Only an approved payment is paid and a pending one waits beside it", testName = "68411d5a-683f-4a3a-aba9-5a6f37c43320", priority = 5, groups = "UC-027")
     public void onlyAnApprovedPaymentIsPaidAndAPendingOneWaitsBesideIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 10000);
@@ -132,7 +132,7 @@ public class RecordAContractorPaymentTest {
         assertEquals(contractOf(project, contract).getDouble("remaining"), 9000.0);
     }
 
-    @Test(description = "A draft and a rejected payment count for nothing", testName = "8c514f1f-d501-4834-bf04-80a7e5921157", priority = 6)
+    @Test(description = "A draft and a rejected payment count for nothing", testName = "8c514f1f-d501-4834-bf04-80a7e5921157", priority = 6, groups = "UC-027")
     public void aDraftAndARejectedPaymentCountForNothing() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 10000);
@@ -144,7 +144,7 @@ public class RecordAContractorPaymentTest {
         assertEquals(contractOf(project, contract).getDouble("remaining"), 10000.0);
     }
 
-    @Test(description = "The alert while entering counts what waits so two pending payments cannot overrun unseen", testName = "791e7bf0-bdb0-4dd3-b084-b8ab5417b259", priority = 7)
+    @Test(description = "The alert while entering counts what waits so two pending payments cannot overrun unseen", testName = "791e7bf0-bdb0-4dd3-b084-b8ab5417b259", priority = 7, groups = "UC-027")
     public void theAlertWhileEnteringCountsWhatWaitsSoTwoPendingPaymentsCannotOverrunUnseen() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 10000);
@@ -155,7 +155,7 @@ public class RecordAContractorPaymentTest {
         assertTrue(seen.getDouble("remaining") - seen.getDouble("pending") < 0, "what waits goes beyond what remains: " + seen.prettify());
     }
 
-    @Test(description = "A payment outside the contract enters the item total and leaves the remaining alone", testName = "72ee73b5-eadd-462d-8286-3929471b1720", priority = 8)
+    @Test(description = "A payment outside the contract enters the item total and leaves the remaining alone", testName = "72ee73b5-eadd-462d-8286-3929471b1720", priority = 8, groups = "UC-027")
     public void aPaymentOutsideTheContractEntersTheItemTotalAndLeavesTheRemainingAlone() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 10000);
@@ -166,7 +166,7 @@ public class RecordAContractorPaymentTest {
         assertEquals(itemTotal(project, item(project)), 1500.0);
     }
 
-    @Test(description = "A deduction of136 reduces the item total and the paid on the contract", testName = "9faf26bf-491a-4793-82f4-8fb9f206d9ba", priority = 9)
+    @Test(description = "A deduction of136 reduces the item total and the paid on the contract", testName = "9faf26bf-491a-4793-82f4-8fb9f206d9ba", priority = 9, groups = "UC-027")
     public void aDeductionOf136ReducesTheItemTotalAndThePaidOnTheContract() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 10000);
@@ -178,7 +178,7 @@ public class RecordAContractorPaymentTest {
         assertEquals(itemTotal(project, item(project)), 864.0);
     }
 
-    @Test(description = "A payment is sent with no receipt", testName = "dc6608eb-c31e-4699-bfcf-b7e4f31c52db", priority = 11)
+    @Test(description = "A payment is sent with no receipt", testName = "dc6608eb-c31e-4699-bfcf-b7e4f31c52db", priority = 11, groups = "UC-027")
     public void aPaymentIsSentWithNoReceipt() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = Entries.paymentOf(project, item(project), contract(project, item(project), 10000), 1000);
@@ -186,7 +186,7 @@ public class RecordAContractorPaymentTest {
         record(project, body).then().statusCode(201).body("status", equalTo("pendingApproval"));
     }
 
-    @Test(description = "A payment writes no invoice row", testName = "67d325c4-f464-4acc-a47f-fc1b1f4b5e7b", priority = 12)
+    @Test(description = "A payment writes no invoice row", testName = "67d325c4-f464-4acc-a47f-fc1b1f4b5e7b", priority = 12, groups = "UC-027")
     public void aPaymentWritesNoInvoiceRow() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = record(project, Entries.paymentOf(project, item(project), contract(project, item(project), 10000), 1000)).then().statusCode(201).extract()
@@ -194,7 +194,7 @@ public class RecordAContractorPaymentTest {
         assertEquals(Entries.read(project, id).getList("attachments"), List.of());
     }
 
-    @Test(description = "The receipt is linked as a receipt and a file already on an entry is refused", testName = "79c5bda2-9a04-404f-b954-883e29fcda08", priority = 13)
+    @Test(description = "The receipt is linked as a receipt and a file already on an entry is refused", testName = "79c5bda2-9a04-404f-b954-883e29fcda08", priority = 13, groups = "UC-027")
     public void theReceiptIsLinkedAsAReceiptAndAFileAlreadyOnAnEntryIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 10000);
@@ -209,7 +209,7 @@ public class RecordAContractorPaymentTest {
         refusedAs(record(project, body), 409, "invoiceAlreadyAttached");
     }
 
-    @Test(description = "A contract whose item is disabled takes no payment", testName = "bab70bb8-d386-4657-ae0f-fb635981bebe", priority = 14)
+    @Test(description = "A contract whose item is disabled takes no payment", testName = "bab70bb8-d386-4657-ae0f-fb635981bebe", priority = 14, groups = "UC-027")
     public void aContractWhoseItemIsDisabledTakesNoPayment() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = Entries.paymentOf(project, item(project), contract(project, item(project), 10000), 1000);
@@ -217,7 +217,7 @@ public class RecordAContractorPaymentTest {
         refusedAs(record(project, body), 400, "unknownTable");
     }
 
-    @Test(description = "Open question4_field charges an account they hold and no other", testName = "3deaf546-756c-45e0-9afa-d7f6a0fa7ac0", priority = 15)
+    @Test(description = "Open question4_field charges an account they hold and no other", testName = "3deaf546-756c-45e0-9afa-d7f6a0fa7ac0", priority = 15, groups = "UC-027")
     public void openQuestion4FieldChargesAnAccountTheyHoldAndNoOther() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = People.in(project, "recordEntries");
@@ -229,7 +229,7 @@ public class RecordAContractorPaymentTest {
         Entries.record(field.asked(), project, body).then().statusCode(201);
     }
 
-    @Test(description = "A required custom column is asked of a payment when sending", testName = "6d60f54e-ad74-4c59-8371-74f77020d6d8", priority = 16)
+    @Test(description = "A required custom column is asked of a payment when sending", testName = "6d60f54e-ad74-4c59-8371-74f77020d6d8", priority = 16, groups = "UC-027")
     public void aRequiredCustomColumnIsAskedOfAPaymentWhenSending() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 10000);
@@ -241,7 +241,7 @@ public class RecordAContractorPaymentTest {
         record(project, body).then().statusCode(201);
     }
 
-    @Test(description = "What only a purchase holds is never asked of a payment", testName = "baa865a7-3560-4611-8176-925308194c57", priority = 17)
+    @Test(description = "What only a purchase holds is never asked of a payment", testName = "baa865a7-3560-4611-8176-925308194c57", priority = 17, groups = "UC-027")
     public void whatOnlyAPurchaseHoldsIsNeverAskedOfAPayment() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
@@ -251,7 +251,7 @@ public class RecordAContractorPaymentTest {
         record(project, body).then().statusCode(201);
     }
 
-    @Test(description = "What was typed is refused when it cannot be kept", testName = "5906c5f7-789c-4d7d-8e58-9eb338e81908", priority = 18)
+    @Test(description = "What was typed is refused when it cannot be kept", testName = "5906c5f7-789c-4d7d-8e58-9eb338e81908", priority = 18, groups = "UC-027")
     public void whatWasTypedIsRefusedWhenItCannotBeKept() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 10000);
@@ -269,7 +269,7 @@ public class RecordAContractorPaymentTest {
         }
     }
 
-    @Test(description = "A disabled contract or one of another project is refused", testName = "4cec6292-3af8-4c38-a88a-aa1951f9a61d", priority = 19)
+    @Test(description = "A disabled contract or one of another project is refused", testName = "4cec6292-3af8-4c38-a88a-aa1951f9a61d", priority = 19, groups = "UC-027")
     public void aDisabledContractOrOneOfAnotherProjectIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 10000);
@@ -279,7 +279,7 @@ public class RecordAContractorPaymentTest {
         refusedAs(record(project, Entries.paymentOf(project, item(project), contract(other, item(other), 10000), 1000)), 400, "unknownTable");
     }
 
-    @Test(description = "An empty ID is refused", testName = "e8ceaf0b-3bca-4fce-88aa-caffaa7e4fba", priority = 20)
+    @Test(description = "An empty ID is refused", testName = "e8ceaf0b-3bca-4fce-88aa-caffaa7e4fba", priority = 20, groups = "UC-027")
     public void anEmptyIdIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = Entries.paymentOf(project, item(project), contract(project, item(project), 10000), 1000);
@@ -287,7 +287,7 @@ public class RecordAContractorPaymentTest {
         refusedAs(record(project, body), 400, "invalidEntryId");
     }
 
-    @Test(description = "A finished project records no payment", testName = "a28736f0-73f9-4f44-a214-cc844868aa13", priority = 21)
+    @Test(description = "A finished project records no payment", testName = "a28736f0-73f9-4f44-a214-cc844868aa13", priority = 21, groups = "UC-027")
     public void aFinishedProjectRecordsNoPayment() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = Entries.paymentOf(project, item(project), contract(project, item(project), 10000), 1000);
@@ -295,7 +295,7 @@ public class RecordAContractorPaymentTest {
         refusedAs(record(project, body), 409, "projectFinished");
     }
 
-    @Test(description = "A payment is in the history", testName = "7a55a2ba-b655-4236-ab61-63cc15062e09", priority = 22)
+    @Test(description = "A payment is in the history", testName = "7a55a2ba-b655-4236-ab61-63cc15062e09", priority = 22, groups = "UC-027")
     public void aPaymentIsInTheHistory() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = item(project);
@@ -305,7 +305,7 @@ public class RecordAContractorPaymentTest {
         assertEquals(((Number) line.get("amount")).doubleValue(), 500.0);
     }
 
-    @Test(description = "A payment sent again lands once", testName = "2341617c-8ce5-4de5-a6ba-a64ea6fbd42b", priority = 23)
+    @Test(description = "A payment sent again lands once", testName = "2341617c-8ce5-4de5-a6ba-a64ea6fbd42b", priority = 23, groups = "UC-027")
     public void aPaymentSentAgainLandsOnce() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = Entries.paymentOf(project, item(project), contract(project, item(project), 10000), 1000);
@@ -316,7 +316,7 @@ public class RecordAContractorPaymentTest {
         given(Api.asAdmin()).get("/projects/" + project + "/entries").then().body("findAll { it.id == '" + body.get("id") + "' }.size()", equalTo(1));
     }
 
-    @Test(description = "Editing a waiting payment counts it once keeps the others and answers ok", testName = "047efbe2-df69-496b-8b9d-77817d3792ec", priority = 24)
+    @Test(description = "Editing a waiting payment counts it once keeps the others and answers ok", testName = "047efbe2-df69-496b-8b9d-77817d3792ec", priority = 24, groups = "UC-027")
     public void editingAWaitingPaymentCountsItOnceKeepsTheOthersAndAnswersOk() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 10000);
@@ -330,7 +330,7 @@ public class RecordAContractorPaymentTest {
         assertEquals(contractOf(project, contract).getDouble("pending"), 3500.0);
     }
 
-    @Test(description = "Recording a payment answers how the contract stands once it is counted", testName = "67a09f76-d7a3-4f20-b72e-1d01cf45e3cf", priority = 25)
+    @Test(description = "Recording a payment answers how the contract stands once it is counted", testName = "67a09f76-d7a3-4f20-b72e-1d01cf45e3cf", priority = 25, groups = "UC-027")
     public void recordingAPaymentAnswersHowTheContractStandsOnceItIsCounted() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 34000);
@@ -349,7 +349,7 @@ public class RecordAContractorPaymentTest {
         assertEquals(stands(contractOf(project, contract), "remaining"), List.of(35000.0, 0.0, -1000.0, true));
     }
 
-    @Test(description = "The item report and its workbook print each payments place in the contract", testName = "34f0f0e3-3bf5-4a2a-bc57-eb0d4866f2ce", priority = 26)
+    @Test(description = "The item report and its workbook print each payments place in the contract", testName = "34f0f0e3-3bf5-4a2a-bc57-eb0d4866f2ce", priority = 26, groups = "UC-027")
     public void theItemReportAndItsWorkbookPrintEachPaymentsPlaceInTheContract() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 34000);
@@ -366,7 +366,7 @@ public class RecordAContractorPaymentTest {
         assertEquals(List.of(under(book, Structure.EMPTY_ITEM, "الاتفاق", 4), under(book, Structure.EMPTY_ITEM, "المبلغ", 4)), List.of("خارج الاتفاق", "2000"));
     }
 
-    @Test(description = "A contracts report and its files hold its own payments alone", testName = "7a702f78-8189-4aaf-8c41-7e0947e4315e", priority = 27)
+    @Test(description = "A contracts report and its files hold its own payments alone", testName = "7a702f78-8189-4aaf-8c41-7e0947e4315e", priority = 27, groups = "UC-027")
     public void aContractsReportAndItsFilesHoldItsOwnPaymentsAlone() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 34000);
@@ -383,7 +383,7 @@ public class RecordAContractorPaymentTest {
         assertTrue(given(Api.asAdmin()).get(route + "/pdf").then().statusCode(200).extract().asString().startsWith("%PDF"));
     }
 
-    @Test(description = "Another projects contract has no report", testName = "3a4b6d59-0103-4bf9-8298-1eb69106d1f0", priority = 28)
+    @Test(description = "Another projects contract has no report", testName = "3a4b6d59-0103-4bf9-8298-1eb69106d1f0", priority = 28, groups = "UC-027")
     public void anotherProjectsContractHasNoReport() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 34000);
@@ -393,7 +393,7 @@ public class RecordAContractorPaymentTest {
         }
     }
 
-    @Test(description = "A payment into a contract table carries no supplier even when the table ticks it", testName = "5fbcb69c-e790-4af9-ade3-dadfa15fed03", priority = 29)
+    @Test(description = "A payment into a contract table carries no supplier even when the table ticks it", testName = "5fbcb69c-e790-4af9-ade3-dadfa15fed03", priority = 29, groups = "UC-027")
     public void aPaymentIntoAContractTableCarriesNoSupplierEvenWhenTheTableTicksIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull List<String> columns = new ArrayList<>(Structure.CONTRACT_COLUMNS);
@@ -408,7 +408,7 @@ public class RecordAContractorPaymentTest {
         assertNull(given(Api.asAdmin()).get("/projects/" + project + "/entries/" + payment).then().statusCode(200).extract().path("entry.supplierId"));
     }
 
-    @Test(description = "A contract of no value prints its total and nothing remaining", testName = "b9993683-8a99-406a-9f35-59aa76675ea2", priority = 30)
+    @Test(description = "A contract of no value prints its total and nothing remaining", testName = "b9993683-8a99-406a-9f35-59aa76675ea2", priority = 30, groups = "UC-027")
     public void aContractOfNoValuePrintsItsTotalAndNothingRemaining() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = contract(project, item(project), 0);

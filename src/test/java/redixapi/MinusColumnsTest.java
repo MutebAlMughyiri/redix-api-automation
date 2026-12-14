@@ -116,7 +116,7 @@ public class MinusColumnsTest {
         return List.of(read.getDouble("entry.amount"), read.getString("entry.movement"), String.valueOf(new JsonPath(read.getString("entry.columnValues")).getString(key)));
     }
 
-    @Test(description = "A toggle column is added and an entry keeps it on or off", testName = "76a73211-56b7-4705-a0e5-200c1127a546", priority = 1)
+    @Test(description = "A toggle column is added and an entry keeps it on or off", testName = "76a73211-56b7-4705-a0e5-200c1127a546", priority = 1, groups = "UC-013")
     public void aToggleColumnIsAddedAndAnEntryKeepsItOnOrOff() {
         final @NotNull String project = Projects.approved();
         final @NotNull String key = returns(project);
@@ -129,7 +129,7 @@ public class MinusColumnsTest {
         record(project, other).then().statusCode(400).body("code", equalTo("invalidColumnValue")).body("columnKey", equalTo(key));
     }
 
-    @Test(description = "A toggle is never required", testName = "b0f2529b-fae7-4808-a7c8-4ccbcd548df3", priority = 2)
+    @Test(description = "A toggle is never required", testName = "b0f2529b-fae7-4808-a7c8-4ccbcd548df3", priority = 2, groups = "UC-013")
     public void aToggleIsNeverRequired() {
         final @NotNull String project = Projects.approved();
         final @NotNull String itemId = Structure.itemId(project, Structure.ITEM), tableId = Structure.firstTableId(project, itemId);
@@ -141,7 +141,7 @@ public class MinusColumnsTest {
         assertEquals(counted(project, sent), 1000.0);
     }
 
-    @Test(description = "A toggle ticked turns the amount below zero", testName = "46a1837d-d6ff-4906-a924-abb9b3fb0962", priority = 3)
+    @Test(description = "A toggle ticked turns the amount below zero", testName = "46a1837d-d6ff-4906-a924-abb9b3fb0962", priority = 3, groups = "UC-013")
     public void aToggleTickedTurnsTheAmountBelowZero() {
         final @NotNull String project = Projects.approved();
         final @NotNull String key = returns(project);
@@ -150,13 +150,13 @@ public class MinusColumnsTest {
         assertEquals(itemTotal(project), -1000.0);
     }
 
-    @Test(description = "A toggle left off counts the amount as typed", testName = "d72f92f6-444e-4a7f-af10-6feffcae4dc2", priority = 4)
+    @Test(description = "A toggle left off counts the amount as typed", testName = "d72f92f6-444e-4a7f-af10-6feffcae4dc2", priority = 4, groups = "UC-013")
     public void aToggleLeftOffCountsTheAmountAsTyped() {
         final @NotNull String project = Projects.approved();
         assertEquals(counted(project, returned(project, returns(project), false)), 1000.0);
     }
 
-    @Test(description = "A table takes one column that turns the amount below zero", testName = "4b5341f6-acfa-40ec-ae17-9cd14ce31abd", priority = 5)
+    @Test(description = "A table takes one column that turns the amount below zero", testName = "4b5341f6-acfa-40ec-ae17-9cd14ce31abd", priority = 5, groups = "UC-013")
     public void aTableTakesOneColumnThatTurnsTheAmountBelowZero() {
         final @NotNull String project = Projects.approved();
         final @NotNull String returnId = Structure.newColumn(project, RETURN, "toggle"), other = Structure.newColumn(project, "خصم " + People.tag(), "toggle");
@@ -172,7 +172,7 @@ public class MinusColumnsTest {
     }
 
     @Test(description = "Swapping the movement type for a toggle hands every entry taken out over, its amount and the totals kept",
-            testName = "f3b0154a-10f2-4f4b-8b1a-cdc7c670e5bd", priority = 6)
+            testName = "f3b0154a-10f2-4f4b-8b1a-cdc7c670e5bd", priority = 6, groups = "UC-013")
     public void swappingTheMovementTypeForAToggleHandsEveryEntryTakenOutOver() {
         final @NotNull String project = Projects.approved();
         final @NotNull String out = approved(project, moved(project, "minus")), in = approved(project, moved(project, "plus"));
@@ -186,7 +186,7 @@ public class MinusColumnsTest {
         assertEquals(History.of(Api.asAdmin(), project, "?area=entries").size(), lines + 1, "one History line, for the entry handed over");
     }
 
-    @Test(description = "Swapping a toggle back for the movement type hands its entries back as taken out", testName = "610c424b-f6a9-4467-9dd2-82be5c90a697", priority = 7)
+    @Test(description = "Swapping a toggle back for the movement type hands its entries back as taken out", testName = "610c424b-f6a9-4467-9dd2-82be5c90a697", priority = 7, groups = "UC-013")
     public void swappingAToggleBackForTheMovementTypeHandsItsEntriesBack() {
         final @NotNull String project = Projects.approved();
         final @NotNull String movement = Structure.columnId(project, Structure.MOVEMENT_TYPE);
@@ -198,7 +198,7 @@ public class MinusColumnsTest {
         assertEquals(itemTotal(project), 0.0);
     }
 
-    @Test(description = "A column entries count below zero stays until another takes its place", testName = "7e6441ad-e394-4b3c-8158-6a3c37074e09", priority = 8)
+    @Test(description = "A column entries count below zero stays until another takes its place", testName = "7e6441ad-e394-4b3c-8158-6a3c37074e09", priority = 8, groups = "UC-013")
     public void aColumnEntriesCountBelowZeroStaysUntilAnotherTakesItsPlace() {
         final @NotNull String project = Projects.approved();
         final @NotNull String key = returns(project);
@@ -212,7 +212,7 @@ public class MinusColumnsTest {
         assertTrue(Structure.tablesOf(project, itemId).getList("[0].columns.columnId").contains(columnId));
     }
 
-    @Test(description = "A column no entry counts below zero leaves freely", testName = "33c7bafa-7408-4aa8-8523-df8babda2cc6", priority = 9)
+    @Test(description = "A column no entry counts below zero leaves freely", testName = "33c7bafa-7408-4aa8-8523-df8babda2cc6", priority = 9, groups = "UC-013")
     public void aColumnNoEntryCountsBelowZeroLeavesFreely() {
         final @NotNull String project = Projects.approved();
         final @NotNull String key = returns(project);
@@ -221,7 +221,7 @@ public class MinusColumnsTest {
         given(Api.asAdmin()).delete("/projects/" + project + "/columns/" + Structure.columnId(project, RETURN)).then().statusCode(200);
     }
 
-    @Test(description = "An expense taken out counts below zero and is recorded without a description", testName = "32c87da3-838d-4352-aa59-33ee64588855", priority = 10)
+    @Test(description = "An expense taken out counts below zero and is recorded without a description", testName = "32c87da3-838d-4352-aa59-33ee64588855", priority = 10, groups = "UC-013")
     public void anExpenseTakenOutCountsBelowZeroAndIsRecordedWithoutADescription() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> deduction = moved(project, "minus");
@@ -229,7 +229,7 @@ public class MinusColumnsTest {
         assertEquals(counted(project, deduction), -1000.0);
     }
 
-    @Test(description = "No column answers an action", testName = "54f08911-e876-40d4-9a30-326df3fce820", priority = 11)
+    @Test(description = "No column answers an action", testName = "54f08911-e876-40d4-9a30-326df3fce820", priority = 11, groups = "UC-013")
     public void noColumnAnswersAnAction() {
         final @NotNull String project = Projects.approved();
         returns(project);
@@ -238,7 +238,7 @@ public class MinusColumnsTest {
         assertTrue(exported.getList("columns.action").stream().allMatch(action -> action == null));
     }
 
-    @Test(description = "A table that does not ask the movement type records the amount as added", testName = "bf4ec8bc-ab4e-46bd-a907-0c1ef8a7edce", priority = 12)
+    @Test(description = "A table that does not ask the movement type records the amount as added", testName = "bf4ec8bc-ab4e-46bd-a907-0c1ef8a7edce", priority = 12, groups = "UC-013")
     public void aTableThatDoesNotAskTheMovementTypeRecordsTheAmountAsAdded() {
         final @NotNull String project = Projects.approved();
         untick(project, Structure.MOVEMENT_TYPE).then().statusCode(200);
@@ -250,7 +250,7 @@ public class MinusColumnsTest {
         refusedAs(record(project, moved(project, "minus")), 400, "unknownColumn");
     }
 
-    @Test(description = "A table that requires the movement type refuses to send without it", testName = "85d8995f-633d-47bc-b46c-a91b2219a26c", priority = 13)
+    @Test(description = "A table that requires the movement type refuses to send without it", testName = "85d8995f-633d-47bc-b46c-a91b2219a26c", priority = 13, groups = "UC-013")
     public void aTableThatRequiresTheMovementTypeRefusesToSendWithoutIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull String itemId = Structure.itemId(project, Structure.ITEM);
@@ -263,7 +263,7 @@ public class MinusColumnsTest {
         assertEquals(counted(project, sent), 1000.0);
     }
 
-    @Test(description = "An entry reopened and saved again keeps its amount and its toggle", testName = "a8a9adc1-8f56-486f-8e32-7cd33062d1dc", priority = 14)
+    @Test(description = "An entry reopened and saved again keeps its amount and its toggle", testName = "a8a9adc1-8f56-486f-8e32-7cd33062d1dc", priority = 14, groups = "UC-013")
     public void anEntryReopenedAndSavedAgainKeepsItsAmountAndItsToggle() {
         final @NotNull String project = Projects.approved();
         final @NotNull String key = returns(project);
@@ -274,7 +274,7 @@ public class MinusColumnsTest {
         assertEquals(kept(project, id, key), List.of(-1000.0, "none", "true"));
     }
 
-    @Test(description = "A toggle out of the reports leaves the item report", testName = "48587410-85c9-407c-aab4-4af4daac1534", priority = 15)
+    @Test(description = "A toggle out of the reports leaves the item report", testName = "48587410-85c9-407c-aab4-4af4daac1534", priority = 15, groups = "UC-013")
     public void aToggleOutOfTheReportsLeavesTheItemReport() {
         final @NotNull String project = Projects.approved();
         final @NotNull String key = returns(project);
@@ -287,7 +287,7 @@ public class MinusColumnsTest {
         assertEquals(shown.getString("tables[0].rows[0].values[" + shown.getList("tables[0].columns.name").indexOf(RETURN) + "]"), "نعم");
     }
 
-    @Test(description = "A contract payment with the toggle on counts against its contract below zero", testName = "6b731dfd-5320-44f4-9179-25f5def89be4", priority = 16)
+    @Test(description = "A contract payment with the toggle on counts against its contract below zero", testName = "6b731dfd-5320-44f4-9179-25f5def89be4", priority = 16, groups = "UC-013")
     public void aContractPaymentWithTheToggleOnCountsAgainstItsContractBelowZero() {
         final @NotNull String project = Projects.approved();
         final @NotNull String itemId = Structure.itemId(project, Structure.ITEM);
@@ -308,7 +308,7 @@ public class MinusColumnsTest {
         assertEquals(List.of(stands.getDouble("paid"), stands.getDouble("remaining")), List.of(700.0, 9300.0));
     }
 
-    @Test(description = "A project file carries a toggle on", testName = "e12f2454-b20d-4aed-b046-5e9112858690", priority = 17)
+    @Test(description = "A project file carries a toggle on", testName = "e12f2454-b20d-4aed-b046-5e9112858690", priority = 17, groups = "UC-013")
     public void aProjectFileCarriesAToggleOn() {
         final @NotNull String to = Projects.started();
         final @NotNull String row = "{\"التاريخ\": \"" + Projects.today() + "\", \"الوصف\": \"\", \"الحساب\": \"" + Accounts.BANK + "\", \"المبلغ\": 100, \"" + RETURN + "\": \"%s\"}";
@@ -322,7 +322,7 @@ public class MinusColumnsTest {
     }
 
     @Test(description = "A new table, a new item's table and a new contract each take one column that turns the amount below zero",
-            testName = "6d639f2a-0d44-4633-a697-96c055f01642", priority = 18)
+            testName = "6d639f2a-0d44-4633-a697-96c055f01642", priority = 18, groups = "UC-013")
     public void aNewTableANewItemsTableAndANewContractEachTakeOneColumnThatTurnsTheAmountBelowZero() {
         final @NotNull String project = Projects.approved();
         final @NotNull String itemId = Structure.itemId(project, Structure.ITEM);
@@ -338,7 +338,7 @@ public class MinusColumnsTest {
     }
 
     @Test(description = "A table saved again with its column that turns the amount below zero changes no entry", testName = "dc2e2026-9cf2-47b8-8bec-01a5a6ccd05a",
-            priority = 19)
+            priority = 19, groups = "UC-013")
     public void aTableSavedAgainWithItsColumnThatTurnsTheAmountBelowZeroChangesNoEntry() {
         final @NotNull String project = Projects.approved();
         final @NotNull String key = returns(project);
@@ -351,7 +351,7 @@ public class MinusColumnsTest {
     }
 
     @Test(description = "An entry taken out by the movement type, reopened and saved again, keeps its amount and its movement type",
-            testName = "93c4df92-c417-40dc-a977-8c41c98aa2b6", priority = 20)
+            testName = "93c4df92-c417-40dc-a977-8c41c98aa2b6", priority = 20, groups = "UC-013")
     public void anEntryTakenOutByTheMovementTypeReopenedAndSavedAgainKeepsItsAmountAndItsMovementType() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> typed = moved(project, "minus");

@@ -62,7 +62,7 @@ public class ManageSuppliersTest {
         return listed(projectId).getString("[0].id");
     }
 
-    @Test(description = "Finance adds a supplier with all its details", testName = "a8d4b80a-f035-45c6-949b-0b900b1d685d", priority = 1)
+    @Test(description = "Finance adds a supplier with all its details", testName = "a8d4b80a-f035-45c6-949b-0b900b1d685d", priority = 1, groups = "UC-017")
     public void financeAddsASupplierWithAllItsDetails() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
@@ -76,7 +76,7 @@ public class ManageSuppliersTest {
         assertEquals(kept.getString("status"), "approved");
     }
 
-    @Test(description = "A VAT number is none or any number of at most20 digits", testName = "f7e4cb65-d805-42f0-bcf4-6d6917b0d676", priority = 2)
+    @Test(description = "A VAT number is none or any number of at most20 digits", testName = "f7e4cb65-d805-42f0-bcf4-6d6917b0d676", priority = 2, groups = "UC-017")
     public void aVatNumberIsNoneOrAnyNumberOfAtMost20Digits() {
         final @NotNull String project = Projects.approved();
         for (final String vat : List.of("1", "123456789012345", "1".repeat(20))) {
@@ -84,7 +84,7 @@ public class ManageSuppliersTest {
         }
     }
 
-    @Test(description = "A VAT number of more than20 digits or anything but digits is refused", testName = "365c2a43-27cb-4cd7-a330-a65c259071bf", priority = 3)
+    @Test(description = "A VAT number of more than20 digits or anything but digits is refused", testName = "365c2a43-27cb-4cd7-a330-a65c259071bf", priority = 3, groups = "UC-017")
     public void aVatNumberOfMoreThan20DigitsOrAnythingButDigitsIsRefused() {
         final @NotNull String project = Projects.approved();
         for (final String vat : List.of("1".repeat(21), "30000000000000A", "300-000", "٣٠٠٠", "300 000")) {
@@ -93,7 +93,7 @@ public class ManageSuppliersTest {
         assertEquals(listed(project).getList("name").size(), 1);
     }
 
-    @Test(description = "Two suppliers may share a VAT number", testName = "6a00c590-6d43-45bb-93e6-fcace0598861", priority = 4)
+    @Test(description = "Two suppliers may share a VAT number", testName = "6a00c590-6d43-45bb-93e6-fcace0598861", priority = 4, groups = "UC-017")
     public void twoSuppliersMayShareAVatNumber() {
         final @NotNull String project = Projects.approved();
         final @NotNull String first = added(project, supplier("Cement Co", "300000000000003"));
@@ -102,18 +102,18 @@ public class ManageSuppliersTest {
         assertEquals(one(project, second).getString("vatNumber"), "300000000000003");
     }
 
-    @Test(description = "The database holds a VAT number to one supplier in a project", testName = "f3beeb9f-7ce5-488d-97b9-7c91b57c522f", priority = 7, enabled = false)
+    @Test(description = "The database holds a VAT number to one supplier in a project", testName = "f3beeb9f-7ce5-488d-97b9-7c91b57c522f", priority = 7, enabled = false, groups = "UC-017")
     public void theDatabaseHoldsAVatNumberToOneSupplierInAProject() {
         throw new AssertionError("about the table's unique index, inside the server; what a request is answered is the 4th test");
     }
 
-    @Test(description = "One VAT number may be in two projects", testName = "30a25c8f-66ca-4e99-9bc3-05faa30ac841", priority = 8)
+    @Test(description = "One VAT number may be in two projects", testName = "30a25c8f-66ca-4e99-9bc3-05faa30ac841", priority = 8, groups = "UC-017")
     public void oneVatNumberMayBeInTwoProjects() {
         added(Projects.approved(), supplier("Cement Co", "300000000000003"));
         added(Projects.approved(), supplier("Cement Co", "300000000000003"));
     }
 
-    @Test(description = "A supplier with no VAT number is saved with none", testName = "2e7064d5-405d-4da9-99a7-21291ce6c65e", priority = 9)
+    @Test(description = "A supplier with no VAT number is saved with none", testName = "2e7064d5-405d-4da9-99a7-21291ce6c65e", priority = 9, groups = "UC-017")
     public void aSupplierWithNoVatNumberIsSavedWithNone() {
         final @NotNull String project = Projects.approved();
         final @NotNull JsonPath kept = one(project, added(project, supplier("Cement Co", "")));
@@ -121,7 +121,7 @@ public class ManageSuppliersTest {
         assertEquals(kept.getString("mobile"), "");
     }
 
-    @Test(description = "Any number of suppliers may have no VAT number", testName = "b6eaf9f0-c1f5-49bc-85c0-be06727b1c35", priority = 10)
+    @Test(description = "Any number of suppliers may have no VAT number", testName = "b6eaf9f0-c1f5-49bc-85c0-be06727b1c35", priority = 10, groups = "UC-017")
     public void anyNumberOfSuppliersMayHaveNoVatNumber() {
         final @NotNull String project = Projects.approved();
         added(project, supplier("Cement Co", ""));
@@ -130,7 +130,7 @@ public class ManageSuppliersTest {
         assertEquals(listed(project).getList("findAll { it.vatNumber == '' }").size(), 4);
     }
 
-    @Test(description = "An edit changes a supplier and leaves it its own number", testName = "ca06bbd4-7200-4f61-bbff-4c6d399dce2b", priority = 11)
+    @Test(description = "An edit changes a supplier and leaves it its own number", testName = "ca06bbd4-7200-4f61-bbff-4c6d399dce2b", priority = 11, groups = "UC-017")
     public void anEditChangesASupplierAndLeavesItItsOwnNumber() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = added(project, supplier("Cement Co", "300000000000003"));
@@ -141,7 +141,7 @@ public class ManageSuppliersTest {
         assertEquals(kept.getString("mobile"), "0512345678");
     }
 
-    @Test(description = "An edit can take the VAT number and the mobile away", testName = "27140631-fa69-47ed-b5b2-7be5b4062aa2", priority = 12)
+    @Test(description = "An edit can take the VAT number and the mobile away", testName = "27140631-fa69-47ed-b5b2-7be5b4062aa2", priority = 12, groups = "UC-017")
     public void anEditCanTakeTheVatNumberAndTheMobileAway() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = added(project, Map.of("name", "Cement Co", "vatNumber", "300000000000003", "mobile", "0512345678"));
@@ -151,7 +151,7 @@ public class ManageSuppliersTest {
         added(project, supplier("Other Co", "300000000000003"));
     }
 
-    @Test(description = "A supplier needs a name of at most100 characters", testName = "8f5a138b-be8d-4a9a-a812-879ec19a0fb0", priority = 13)
+    @Test(description = "A supplier needs a name of at most100 characters", testName = "8f5a138b-be8d-4a9a-a812-879ec19a0fb0", priority = 13, groups = "UC-017")
     public void aSupplierNeedsANameOfAtMost100Characters() {
         final @NotNull String project = Projects.approved();
         refusedAs(add(project, supplier("s".repeat(101), "")), 400, "invalidName");
@@ -159,14 +159,14 @@ public class ManageSuppliersTest {
         refusedAs(edit(project, added(project, supplier("s".repeat(100), "")), supplier("", "")), 400, "invalidName");
     }
 
-    @Test(description = "A mobile may have at most20 characters", testName = "25714a83-2965-4191-a8cc-214e355611fb", priority = 14)
+    @Test(description = "A mobile may have at most20 characters", testName = "25714a83-2965-4191-a8cc-214e355611fb", priority = 14, groups = "UC-017")
     public void aMobileMayHaveAtMost20Characters() {
         final @NotNull String project = Projects.approved();
         refusedAs(add(project, Map.of("name", "Cement Co", "mobile", "0".repeat(21))), 400, "invalidMobile");
         assertEquals(one(project, added(project, Map.of("name", "Cement Co", "mobile", "0".repeat(20)))).getString("mobile"), "0".repeat(20));
     }
 
-    @Test(description = "A suppliers mobile is digits on add and on edit", testName = "173d82c9-5858-4418-b32a-9cc5f3d038f6", priority = 15)
+    @Test(description = "A suppliers mobile is digits on add and on edit", testName = "173d82c9-5858-4418-b32a-9cc5f3d038f6", priority = 15, groups = "UC-017")
     public void aSuppliersMobileIsDigitsOnAddAndOnEdit() {
         final @NotNull String project = Projects.approved();
         refusedAs(add(project, Map.of("name", "Cement Co", "mobile", "05-1234")), 400, "invalidMobile");
@@ -175,7 +175,7 @@ public class ManageSuppliersTest {
         assertEquals(one(project, id).getString("mobile"), "+966512345678");
     }
 
-    @Test(description = "A disabled supplier stays in the register and can be enabled", testName = "0bf1d733-1a31-41ba-b6b2-9f72a6baf6b8", priority = 17)
+    @Test(description = "A disabled supplier stays in the register and can be enabled", testName = "0bf1d733-1a31-41ba-b6b2-9f72a6baf6b8", priority = 17, groups = "UC-017")
     public void aDisabledSupplierStaysInTheRegisterAndCanBeEnabled() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = added(project, supplier("Cement Co", ""));
@@ -186,7 +186,7 @@ public class ManageSuppliersTest {
         given(Api.asAdmin()).delete(suppliers(project) + "/" + id).then().statusCode(405);
     }
 
-    @Test(description = "The register lists suppliers by name", testName = "c4f14d88-9a36-4c6f-a188-c356d7fb801f", priority = 18)
+    @Test(description = "The register lists suppliers by name", testName = "c4f14d88-9a36-4c6f-a188-c356d7fb801f", priority = 18, groups = "UC-017")
     public void theRegisterListsSuppliersByName() {
         final @NotNull String project = Projects.approved();
         for (final String name : List.of("Zinc Co", "Alpha Co", "Mid Co")) {
@@ -196,7 +196,7 @@ public class ManageSuppliersTest {
         assertEquals(names, List.of("Alpha Co", "Mid Co", "Zinc Co"));
     }
 
-    @Test(description = "An approved project starts with the general cash supplier", testName = "5620332a-89e5-4705-a05a-4d76d6d3efee", priority = 19)
+    @Test(description = "An approved project starts with the general cash supplier", testName = "5620332a-89e5-4705-a05a-4d76d6d3efee", priority = 19, groups = "UC-017")
     public void anApprovedProjectStartsWithTheGeneralCashSupplier() {
         final @NotNull JsonPath seeded = listed(Projects.approved());
         assertEquals(seeded.getList("$").size(), 1);
@@ -204,14 +204,14 @@ public class ManageSuppliersTest {
         assertEquals(seeded.getString("[0].status"), "approved");
     }
 
-    @Test(description = "The general cash supplier cannot be disabled", testName = "aac4b115-e245-4e83-8540-6d23e2c975ce", priority = 20)
+    @Test(description = "The general cash supplier cannot be disabled", testName = "aac4b115-e245-4e83-8540-6d23e2c975ce", priority = 20, groups = "UC-017")
     public void theGeneralCashSupplierCannotBeDisabled() {
         final @NotNull String project = Projects.approved();
         refusedAs(given(Api.asAdmin()).post(suppliers(project) + "/" + general(project) + "/disable"), 409, "generalCashSupplier");
         assertEquals(one(project, general(project)).getString("isActive"), "true");
     }
 
-    @Test(description = "The general cash supplier can be renamed and stays the general one", testName = "a48d113b-f36d-4712-a30f-6dbe90b1adcf", priority = 21)
+    @Test(description = "The general cash supplier can be renamed and stays the general one", testName = "a48d113b-f36d-4712-a30f-6dbe90b1adcf", priority = 21, groups = "UC-017")
     public void theGeneralCashSupplierCanBeRenamedAndStaysTheGeneralOne() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = general(project);
@@ -220,7 +220,7 @@ public class ManageSuppliersTest {
         refusedAs(given(Api.asAdmin()).post(suppliers(project) + "/" + id + "/disable"), 409, "generalCashSupplier");
     }
 
-    @Test(description = "A supplier named like the general one can be disabled", testName = "af0ca404-7655-47fd-9c96-4b67207aad6d", priority = 22)
+    @Test(description = "A supplier named like the general one can be disabled", testName = "af0ca404-7655-47fd-9c96-4b67207aad6d", priority = 22, groups = "UC-017")
     public void aSupplierNamedLikeTheGeneralOneCanBeDisabled() {
         final @NotNull String project = Projects.approved();
         final @NotNull String twin = added(project, supplier(listed(project).getString("[0].name"), ""));
@@ -228,12 +228,12 @@ public class ManageSuppliersTest {
         assertEquals(one(project, twin).getString("isActive"), "false");
     }
 
-    @Test(description = "The migration marks the row the approval named in a project approved before it", testName = "6efbc552-fe07-4ae0-b725-9d2feccd75ea", priority = 23, enabled = false)
+    @Test(description = "The migration marks the row the approval named in a project approved before it", testName = "6efbc552-fe07-4ae0-b725-9d2feccd75ea", priority = 23, enabled = false, groups = "UC-017")
     public void theMigrationMarksTheRowTheApprovalNamedInAProjectApprovedBeforeIt() {
         throw new AssertionError("about the migration that set the flag on projects approved before it, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
-    @Test(description = "Everyone with access reads the register", testName = "f4c6e7bb-dfa6-4e94-97d6-016e954f887b", priority = 25)
+    @Test(description = "Everyone with access reads the register", testName = "f4c6e7bb-dfa6-4e94-97d6-016e954f887b", priority = 25, groups = "UC-017")
     public void everyoneWithAccessReadsTheRegister() {
         final @NotNull String project = Projects.approved();
         added(project, supplier("Cement Co", ""));
@@ -241,7 +241,7 @@ public class ManageSuppliersTest {
         given(People.in(Projects.approved()).asked()).get(suppliers(project)).then().statusCode(403);
     }
 
-    @Test(description = "Only finance changes suppliers", testName = "ea09945d-e3cc-4290-861b-acb8d05c445b", priority = 26)
+    @Test(description = "Only finance changes suppliers", testName = "ea09945d-e3cc-4290-861b-acb8d05c445b", priority = 26, groups = "UC-017")
     public void onlyFinanceChangesSuppliers() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = added(project, supplier("Cement Co", ""));
@@ -252,7 +252,7 @@ public class ManageSuppliersTest {
         given(People.in(project, "editSuppliers").asked()).body(supplier("Taken", "")).put(suppliers(project) + "/" + id).then().statusCode(200);
     }
 
-    @Test(description = "One projects suppliers are never anothers", testName = "66f08d7a-1fc6-42e2-91d2-a867c84283d9", priority = 27)
+    @Test(description = "One projects suppliers are never anothers", testName = "66f08d7a-1fc6-42e2-91d2-a867c84283d9", priority = 27, groups = "UC-017")
     public void oneProjectsSuppliersAreNeverAnothers() {
         final @NotNull String project = Projects.approved();
         final @NotNull String other = Projects.approved();
@@ -263,7 +263,7 @@ public class ManageSuppliersTest {
         assertEquals(one(other, theirs).getString("name"), "Cement Co");
     }
 
-    @Test(description = "A finished project refuses every change and stays readable", testName = "c5f1823a-aa5b-4b7c-be19-44da10d2e2a9", priority = 28)
+    @Test(description = "A finished project refuses every change and stays readable", testName = "c5f1823a-aa5b-4b7c-be19-44da10d2e2a9", priority = 28, groups = "UC-017")
     public void aFinishedProjectRefusesEveryChangeAndStaysReadable() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = added(project, supplier("Cement Co", ""));

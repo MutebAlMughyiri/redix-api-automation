@@ -36,6 +36,10 @@ given(Api.asAdmin()).body(request).post("/projects").then().statusCode(201);
 Start the Dev server from redix-api (`go-backend`, `REDIX_Environment=Dev`), then run `mvn test`, or a test from Testin with `F5`. Only the permissions, three classes at once and every permission's sweep on threads of its own: `mvn test -Dsurefire.suiteXmlFiles=permissions.xml`. Never
 point them at qa: they make projects, users and entries.
 
+Each test case's Testin file lists its feature in `groups`, its module such as `UC-077`, and its `@Test` carries the same groups. After a change,
+run only that feature's cases: `mvn test -Dgroups=UC-077 -DexcludedGroups=telegram,none`. The whole suite runs once at the day's end, and in CI every night at midnight
+in Riyadh (the owner, 15 Dec 2026).
+
 Each run writes `target/extent-report/index.html`: a page per test, named by its test case, with every request and the API's answer.
 Requests under `/auth/` show only their method, path and status, since their bodies hold codes and tokens.
 

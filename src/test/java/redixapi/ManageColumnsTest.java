@@ -79,7 +79,7 @@ public class ManageColumnsTest {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/entries/" + entryId).then().statusCode(200).extract().path("entry.columnValues");
     }
 
-    @Test(description = "A column is added last renamed and removed", testName = "b9bd9b81-dc05-4c5d-afa1-4478a0db9c80", priority = 1)
+    @Test(description = "A column is added last renamed and removed", testName = "b9bd9b81-dc05-4c5d-afa1-4478a0db9c80", priority = 1, groups = "UC-013")
     public void aColumnIsAddedLastRenamedAndRemoved() {
         final @NotNull String project = Projects.approved();
         final @NotNull String weight = send("POST", columns(project), column("Weight", "number")).then().statusCode(201).extract().path("id");
@@ -91,7 +91,7 @@ public class ManageColumnsTest {
         assertFalse(Structure.columns(project).getList("id").contains(weight));
     }
 
-    @Test(description = "A column says how many tables tick it and how many entries hold its value", testName = "34df6f25-214f-45f0-b802-7f4f80f53ae8", priority = 2)
+    @Test(description = "A column says how many tables tick it and how many entries hold its value", testName = "34df6f25-214f-45f0-b802-7f4f80f53ae8", priority = 2, groups = "UC-013")
     public void aColumnSaysHowManyTablesTickItAndHowManyEntriesHoldItsValue() {
         final @NotNull String project = Projects.approved();
         final @NotNull String key = Structure.addColumn(project, "Weight", "number", false);
@@ -102,7 +102,7 @@ public class ManageColumnsTest {
         given(Api.asAdmin()).get(use + "?tableId=" + tableOf(project, "الخرسانة")).then().statusCode(200).body("entries", equalTo(0));
     }
 
-    @Test(description = "Unticking a column takes its values off that tables entries alone", testName = "418556c5-86e2-41c5-9357-e317915f966c", priority = 3)
+    @Test(description = "Unticking a column takes its values off that tables entries alone", testName = "418556c5-86e2-41c5-9357-e317915f966c", priority = 3, groups = "UC-013")
     public void untickingAColumnTakesItsValuesOffThatTablesEntriesAlone() {
         final @NotNull String project = Projects.approved();
         final @NotNull String key = Structure.addColumn(project, "Weight", "number", false);
@@ -116,7 +116,7 @@ public class ManageColumnsTest {
         assertTrue(columnValuesOf(project, kept).contains("13.5"), "the other table's entry lost its value");
     }
 
-    @Test(description = "A column needs a name of at most 100 characters that the project has not", testName = "6c6bf101-8fc9-403f-8838-48fa00ec3e46", priority = 5)
+    @Test(description = "A column needs a name of at most 100 characters that the project has not", testName = "6c6bf101-8fc9-403f-8838-48fa00ec3e46", priority = 5, groups = "UC-013")
     public void aColumnNeedsANameOfAtMost100CharactersThatTheProjectHasNot() {
         final @NotNull String project = Projects.approved();
         refusedAs(send("POST", columns(project), column("n".repeat(101), "text")), 400, "invalidName");
@@ -126,7 +126,7 @@ public class ManageColumnsTest {
         send("POST", columns(project), column("n".repeat(100), "text")).then().statusCode(201);
     }
 
-    @Test(description = "A list column gains choices keeps them in their order and is reordered", testName = "7f8c5ea8-2e5c-4200-a1ec-96c959e6c9b3", priority = 6)
+    @Test(description = "A list column gains choices keeps them in their order and is reordered", testName = "7f8c5ea8-2e5c-4200-a1ec-96c959e6c9b3", priority = 6, groups = "UC-013")
     public void aListColumnGainsChoicesKeepsThemInTheirOrderAndIsReordered() {
         final @NotNull String project = Projects.approved();
         final @NotNull String choices = columns(project) + "/" + addList(project, "Grade", "B", "A") + "/choices";
@@ -141,7 +141,7 @@ public class ManageColumnsTest {
         refusedAs(send("POST", choices + "/reorder", Map.of("ids", ids.subList(1, 3))), 400, "invalidOrder");
     }
 
-    @Test(description = "An entry can hold the choice a list column gained", testName = "62455902-2ceb-4460-ac48-88bfb8357e5c", priority = 7)
+    @Test(description = "An entry can hold the choice a list column gained", testName = "62455902-2ceb-4460-ac48-88bfb8357e5c", priority = 7, groups = "UC-013")
     public void anEntryCanHoldTheChoiceAListColumnGained() {
         final @NotNull String project = Projects.approved();
         final @NotNull String grade = addList(project, "Grade", "A");
@@ -152,7 +152,7 @@ public class ManageColumnsTest {
         assertTrue(columnValuesOf(project, entry).contains(gained));
     }
 
-    @Test(description = "A list column is added with its choices or nothing is and a blank choice is left out", testName = "02d3096b-8fc1-4a30-b7e6-4d4c8c5431bc", priority = 8)
+    @Test(description = "A list column is added with its choices or nothing is and a blank choice is left out", testName = "02d3096b-8fc1-4a30-b7e6-4d4c8c5431bc", priority = 8, groups = "UC-013")
     public void aListColumnIsAddedWithItsChoicesOrNothingIsAndABlankChoiceIsLeftOut() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> floor = column("Floor", "list");
@@ -170,7 +170,7 @@ public class ManageColumnsTest {
         assertEquals(columnNamed(project, "Floor").getList("choices.name"), List.of("Ground", "First"));
     }
 
-    @Test(description = "A new column goes last in the projects one order", testName = "1559bf20-d83b-5382-8b0c-389c2e0ce8ae", priority = 29)
+    @Test(description = "A new column goes last in the projects one order", testName = "1559bf20-d83b-5382-8b0c-389c2e0ce8ae", priority = 29, groups = "UC-013")
     public void aNewColumnGoesLastInTheProjectsOneOrder() {
         final @NotNull String project = Projects.approved();
         Structure.newColumn(project, "Weight", "number");
@@ -183,7 +183,7 @@ public class ManageColumnsTest {
         assertEquals(Structure.columns(project).getList("id").subList(0, ids.size()), ids);
     }
 
-    @Test(description = "An entry keeps the ID of the choice chosen and is refused its name", testName = "ba46916f-67d8-48f5-b0d8-c10867f4df18", priority = 9)
+    @Test(description = "An entry keeps the ID of the choice chosen and is refused its name", testName = "ba46916f-67d8-48f5-b0d8-c10867f4df18", priority = 9, groups = "UC-013")
     public void anEntryKeepsTheIdOfTheChoiceChosenAndIsRefusedItsName() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> returned = Structure.chosen(project, Structure.ENTRY_TYPE, "مرتجع");
@@ -193,7 +193,7 @@ public class ManageColumnsTest {
         draft(project, Structure.ITEM, Map.of(key, "مرتجع")).then().statusCode(400).body("code", equalTo("invalidColumnValue")).body("columnKey", equalTo(key));
     }
 
-    @Test(description = "A value that fits its column is kept", testName = "4521345b-3c37-4969-8774-f9e8406bb73c", priority = 10)
+    @Test(description = "A value that fits its column is kept", testName = "4521345b-3c37-4969-8774-f9e8406bb73c", priority = 10, groups = "UC-013")
     public void aValueThatFitsItsColumnIsKept() {
         final @NotNull String project = Projects.approved();
         final @NotNull String key = Structure.addColumn(project, "Weight", "number", false);
@@ -202,7 +202,7 @@ public class ManageColumnsTest {
         draft(project, Structure.ITEM, Map.of(key, "heavy")).then().statusCode(400).body("code", equalTo("invalidColumnValue")).body("columnKey", equalTo(key));
     }
 
-    @Test(description = "Every column is removed but the four fixed ones", testName = "a54f7072-ecd9-4bf2-bdad-6205e64afd35", priority = 11)
+    @Test(description = "Every column is removed but the four fixed ones", testName = "a54f7072-ecd9-4bf2-bdad-6205e64afd35", priority = 11, groups = "UC-013")
     public void everyColumnIsRemovedButTheFourFixedOnes() {
         final @NotNull String project = Projects.approved();
         for (final @NotNull String name : Structure.columns(project).<String>getList("name")) {
@@ -216,7 +216,7 @@ public class ManageColumnsTest {
         assertEquals(Structure.columns(project).getList("name"), Structure.FIXED_COLUMNS);
     }
 
-    @Test(description = "The fixed columns are renamed and moved, and stay in the reports but the account", testName = "13d74bf6-3fc1-4c5a-9513-65757b0d25ec", priority = 12)
+    @Test(description = "The fixed columns are renamed and moved, and stay in the reports but the account", testName = "13d74bf6-3fc1-4c5a-9513-65757b0d25ec", priority = 12, groups = "UC-013")
     public void theFixedColumnsAreRenamedAndMovedAndStayInTheReportsButTheAccount() {
         final @NotNull String project = Projects.approved();
         for (final @NotNull String name : Structure.FIXED_COLUMNS.stream().filter(name -> !name.equals(ACCOUNT)).toList()) {
@@ -233,7 +233,7 @@ public class ManageColumnsTest {
         assertEquals(Structure.columns(project).getList("id"), ids);
     }
 
-    @Test(description = "The account leaves the reports when unticked, and comes back when ticked", testName = "841610ba-3e01-44c5-9558-0f785f52e707", priority = 12)
+    @Test(description = "The account leaves the reports when unticked, and comes back when ticked", testName = "841610ba-3e01-44c5-9558-0f785f52e707", priority = 12, groups = "UC-013")
     public void theAccountLeavesTheReportsWhenUntickedAndComesBackWhenTicked() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = Structure.columnId(project, ACCOUNT);
@@ -246,7 +246,7 @@ public class ManageColumnsTest {
         assertTrue(given(Api.asAdmin()).get(report).then().statusCode(200).extract().jsonPath().getList("tables[0].columns.name").contains(ACCOUNT));
     }
 
-    @Test(description = "A column that is not a fixed one is renamed taken out of the reports and required by its table", testName = "3adc1c73-a051-468d-a33f-cb972109d299", priority = 13)
+    @Test(description = "A column that is not a fixed one is renamed taken out of the reports and required by its table", testName = "3adc1c73-a051-468d-a33f-cb972109d299", priority = 13, groups = "UC-013")
     public void aColumnThatIsNotAFixedOneIsRenamedTakenOutOfTheReportsAndRequiredByItsTable() {
         final @NotNull String project = Projects.approved();
         final @NotNull String supplier = Structure.columnId(project, "المورد");
@@ -258,7 +258,7 @@ public class ManageColumnsTest {
         assertFalse(Structure.tablesOf(project, Structure.itemId(project, "الخرسانة")).getBoolean("[0].columns.find { it.columnId == '" + supplier + "' }.isRequired"));
     }
 
-    @Test(description = "Every table requires the date the account and the amount and the description and the movement type where it says so", testName = "5c0e2a47-8d1b-4f39-a6e2-3b7d9c41f8a5", priority = 30)
+    @Test(description = "Every table requires the date the account and the amount and the description and the movement type where it says so", testName = "5c0e2a47-8d1b-4f39-a6e2-3b7d9c41f8a5", priority = 30, groups = "UC-013")
     public void everyTableRequiresTheDateTheAccountAndTheAmountAndTheDescriptionAndTheMovementTypeWhereItSaysSo() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
@@ -281,7 +281,7 @@ public class ManageColumnsTest {
         refusedAs(Entries.record(Api.asAdmin(), project, body), 400, "requiredColumnMissing");
     }
 
-    @Test(description = "Removing a column takes it from every table and its values off every entry", testName = "51ed72a5-a22c-4965-8c2c-073057b44175", priority = 14)
+    @Test(description = "Removing a column takes it from every table and its values off every entry", testName = "51ed72a5-a22c-4965-8c2c-073057b44175", priority = 14, groups = "UC-013")
     public void removingAColumnTakesItFromEveryTableAndItsValuesOffEveryEntry() {
         final @NotNull String project = Projects.approved();
         final @NotNull String key = Structure.addColumn(project, "Weight", "number", false);
@@ -298,7 +298,7 @@ public class ManageColumnsTest {
         assertFalse(columnValuesOf(project, first).contains("12.5") || columnValuesOf(project, second).contains("13.5"), "its value is still on an entry");
     }
 
-    @Test(description = "A removed column can be removed or changed no more and its name is free again", testName = "79268d64-6b0d-4067-84bb-ff22ae064c2c", priority = 15)
+    @Test(description = "A removed column can be removed or changed no more and its name is free again", testName = "79268d64-6b0d-4067-84bb-ff22ae064c2c", priority = 15, groups = "UC-013")
     public void aRemovedColumnCanBeRemovedOrChangedNoMoreAndItsNameIsFreeAgain() {
         final @NotNull String project = Projects.approved();
         final @NotNull String weight = Structure.newColumn(project, "Weight", "number");
@@ -309,7 +309,7 @@ public class ManageColumnsTest {
         send("POST", columns(project), column("Weight", "text")).then().statusCode(201);
     }
 
-    @Test(description = "What a column holds never changes", testName = "8a365586-0b2d-498d-8bd9-c42560b35262", priority = 16)
+    @Test(description = "What a column holds never changes", testName = "8a365586-0b2d-498d-8bd9-c42560b35262", priority = 16, groups = "UC-013")
     public void whatAColumnHoldsNeverChanges() {
         final @NotNull String project = Projects.approved();
         Structure.newColumn(project, "Weight", "number");
@@ -317,7 +317,7 @@ public class ManageColumnsTest {
         assertEquals(columnNamed(project, "Weight").getString("holds"), "number");
     }
 
-    @Test(description = "An order must name every column of the project exactly once", testName = "9c6a08e1-1937-4b61-86e3-e291e8439902", priority = 17)
+    @Test(description = "An order must name every column of the project exactly once", testName = "9c6a08e1-1937-4b61-86e3-e291e8439902", priority = 17, groups = "UC-013")
     public void anOrderMustNameEveryColumnOfTheProjectExactlyOnce() {
         final @NotNull String project = Projects.approved();
         final @NotNull List<String> ids = Structure.columns(project).getList("id");
@@ -328,7 +328,7 @@ public class ManageColumnsTest {
         assertEquals(Structure.columns(project).getList("id"), ids);
     }
 
-    @Test(description = "Everyone with access reads the columns and only whoever holds a column permission changes them", testName = "8c3f63cf-3860-44e1-a28f-1b70784dc02a", priority = 18)
+    @Test(description = "Everyone with access reads the columns and only whoever holds a column permission changes them", testName = "8c3f63cf-3860-44e1-a28f-1b70784dc02a", priority = 18, groups = "UC-013")
     public void everyoneWithAccessReadsTheColumnsAndOnlyWhoeverHoldsAColumnPermissionChangesThem() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person reader = People.in(project);
@@ -340,7 +340,7 @@ public class ManageColumnsTest {
         given(People.in(project, "addColumns").asked()).body(column("Weight", "number")).post(columns(project)).then().statusCode(201);
     }
 
-    @Test(description = "A route of one project never reaches anothers columns", testName = "8ffd3d9d-a9fe-4929-a8c2-863b9327b08d", priority = 19)
+    @Test(description = "A route of one project never reaches anothers columns", testName = "8ffd3d9d-a9fe-4929-a8c2-863b9327b08d", priority = 19, groups = "UC-013")
     public void aRouteOfOneProjectNeverReachesAnothersColumns() {
         final @NotNull String project = Projects.approved();
         final @NotNull String other = Projects.approved();
@@ -353,7 +353,7 @@ public class ManageColumnsTest {
         assertFalse(columnNamed(other, Structure.ENTRY_TYPE).getList("choices.name").contains("Taken"));
     }
 
-    @Test(description = "A finished project refuses every change of its columns and stays readable", testName = "e1dcb412-fa4a-42f9-8bcd-8f2dc0041094", priority = 20)
+    @Test(description = "A finished project refuses every change of its columns and stays readable", testName = "e1dcb412-fa4a-42f9-8bcd-8f2dc0041094", priority = 20, groups = "UC-013")
     public void aFinishedProjectRefusesEveryChangeOfItsColumnsAndStaysReadable() {
         final @NotNull String project = Projects.approved();
         final @NotNull List<String> ids = Structure.columns(project).getList("id");
@@ -365,7 +365,7 @@ public class ManageColumnsTest {
         assertEquals(Structure.columns(project).getList("id"), ids);
     }
 
-    @Test(description = "Two tables of one item each ask the columns they tick and no other", testName = "9dec5f14-e4c9-4fb0-a67b-ee0308de1472", priority = 21)
+    @Test(description = "Two tables of one item each ask the columns they tick and no other", testName = "9dec5f14-e4c9-4fb0-a67b-ee0308de1472", priority = 21, groups = "UC-013")
     public void twoTablesOfOneItemEachAskTheColumnsTheyTickAndNoOther() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
@@ -375,7 +375,7 @@ public class ManageColumnsTest {
         refusedAs(Entries.draftIn(project, item, tableOf(project, Structure.ITEM), Map.of(key, "7")), 400, "unknownColumn");
     }
 
-    @Test(description = "The project has one column of each fact of the entry and any number of values", testName = "c9d848c5-af56-4b69-8068-6a7211a21a15", priority = 22)
+    @Test(description = "The project has one column of each fact of the entry and any number of values", testName = "c9d848c5-af56-4b69-8068-6a7211a21a15", priority = 22, groups = "UC-013")
     public void theProjectHasOneColumnOfEachFactOfTheEntryAndAnyNumberOfValues() {
         final @NotNull String project = Projects.approved();
         for (final @NotNull String fact : List.of("entryDate", "movement", "account", "entryAmount", "description", "supplier", "paymentMethod", "file", "agreement")) {
@@ -390,7 +390,7 @@ public class ManageColumnsTest {
         send("POST", columns(project), column("الشركة", "supplier")).then().statusCode(201);
     }
 
-    @Test(description = "What an entry keeps in its own place stays on it when its column is removed", testName = "dc0871b3-f3ec-40f6-aab2-ecd432ac8de2", priority = 23)
+    @Test(description = "What an entry keeps in its own place stays on it when its column is removed", testName = "dc0871b3-f3ec-40f6-aab2-ecd432ac8de2", priority = 23, groups = "UC-013")
     public void whatAnEntryKeepsInItsOwnPlaceStaysOnItWhenItsColumnIsRemoved() {
         final @NotNull String project = Projects.approved();
         final @NotNull String entry = draft(project, Structure.ITEM, Map.of()).then().statusCode(201).extract().path("id");
@@ -399,7 +399,7 @@ public class ManageColumnsTest {
         given(Api.asAdmin()).get("/projects/" + project + "/entries/" + entry).then().statusCode(200).body("entry.paymentMethodId", equalTo(method));
     }
 
-    @Test(description = "Every table asks the account and an entry is not sent without it", testName = "76b8290a-be35-4678-af67-68e5dad17fe8", priority = 24)
+    @Test(description = "Every table asks the account and an entry is not sent without it", testName = "76b8290a-be35-4678-af67-68e5dad17fe8", priority = 24, groups = "UC-013")
     public void everyTableAsksTheAccountAndAnEntryIsNotSentWithoutIt() {
         final @NotNull String project = Projects.approved();
         refusedAs(given(Api.asAdmin()).delete(columnOf(project, "الحساب")), 409, "fixedColumn");
@@ -411,7 +411,7 @@ public class ManageColumnsTest {
         Entries.record(Api.asAdmin(), project, body).then().statusCode(201);
     }
 
-    @Test(description = "A choices name is taken once in its column and free in another", testName = "8df9c399-daa9-44c1-a16b-9eb32907719e", priority = 25)
+    @Test(description = "A choices name is taken once in its column and free in another", testName = "8df9c399-daa9-44c1-a16b-9eb32907719e", priority = 25, groups = "UC-013")
     public void aChoicesNameIsTakenOnceInItsColumnAndFreeInAnother() {
         final @NotNull String project = Projects.approved();
         final @NotNull String grade = addList(project, "Grade", "A", "B");
@@ -423,7 +423,7 @@ public class ManageColumnsTest {
         assertEquals(columnNamed(project, "Class").getList("choices.name"), List.of("A"));
     }
 
-    @Test(description = "A choice is renamed stopped and offered again and never deleted", testName = "06bb0fd9-16ad-4c2f-a494-1adc4902d9e5", priority = 26)
+    @Test(description = "A choice is renamed stopped and offered again and never deleted", testName = "06bb0fd9-16ad-4c2f-a494-1adc4902d9e5", priority = 26, groups = "UC-013")
     public void aChoiceIsRenamedStoppedAndOfferedAgainAndNeverDeleted() {
         final @NotNull String project = Projects.approved();
         final @NotNull String grade = addList(project, "Grade", "A", "B");
@@ -435,7 +435,7 @@ public class ManageColumnsTest {
         assertEquals(columnNamed(project, "Grade").getList("choices.collect { it.name + ' ' + it.isOffered }"), List.of("First true", "B true"));
     }
 
-    @Test(description = "A choice of a list moves no amount", testName = "cd61c921-df42-4fb4-954c-232c71686db8", priority = 27)
+    @Test(description = "A choice of a list moves no amount", testName = "cd61c921-df42-4fb4-954c-232c71686db8", priority = 27, groups = "UC-013")
     public void aChoiceOfAListMovesNoAmount() {
         final @NotNull String project = Projects.approved();
         for (final @NotNull String choice : List.of("شراء", "مرتجع")) {
@@ -444,7 +444,7 @@ public class ManageColumnsTest {
         assertFalse(columnNamed(project, Structure.ENTRY_TYPE).getMap("choices[0]").containsKey("sign"));
     }
 
-    @Test(description = "Every change of a column and a choice is in the history", testName = "a0e14822-b4f2-465e-be3d-24dfa11bfafb", priority = 28)
+    @Test(description = "Every change of a column and a choice is in the history", testName = "a0e14822-b4f2-465e-be3d-24dfa11bfafb", priority = 28, groups = "UC-013")
     public void everyChangeOfAColumnAndAChoiceIsInTheHistory() {
         final @NotNull String project = Projects.approved();
         final @NotNull String grade = addList(project, "Grade", "A");
@@ -456,7 +456,7 @@ public class ManageColumnsTest {
         }
     }
 
-    @Test(description = "A new table is offered the columns the last table of an item of its side ticks", testName = "e8a3f1c6-2b74-4d95-9c0e-71d5a4b8f203", priority = 31)
+    @Test(description = "A new table is offered the columns the last table of an item of its side ticks", testName = "e8a3f1c6-2b74-4d95-9c0e-71d5a4b8f203", priority = 31, groups = "UC-012")
     public void aNewTableIsOfferedTheColumnsTheLastTableOfAnItemOfItsSideTicks() {
         final @NotNull String project = Projects.started();
         final @NotNull String fixed = "/projects/" + project + "/items/";
@@ -472,7 +472,7 @@ public class ManageColumnsTest {
         assertEquals(given(Api.asAdmin()).get(fixed + revenue + "/tables/new").then().statusCode(200).extract().jsonPath().getList("columns"), List.of());
     }
 
-    @Test(description = "A contract added on its own ticks the columns of the last contract", testName = "4b9d7e21-c3a8-4f50-8d16-a2e9f05c7b38", priority = 32)
+    @Test(description = "A contract added on its own ticks the columns of the last contract", testName = "4b9d7e21-c3a8-4f50-8d16-a2e9f05c7b38", priority = 32, groups = "UC-020")
     public void aContractAddedOnItsOwnTicksTheColumnsOfTheLastContract() {
         final @NotNull String project = Projects.approved();
         final @NotNull String stage = Structure.newColumn(project, "Stage", "text");
@@ -485,7 +485,7 @@ public class ManageColumnsTest {
         assertTrue(Structure.tablesOf(project, item).getList("find { it.kind == 'contract' }.columns.columnId").contains(stage));
     }
 
-    @Test(description = "An items report shows its columns in the projects one order once it is changed", testName = "94805b19-f8a9-4f03-8224-09effbefd920", priority = 33)
+    @Test(description = "An items report shows its columns in the projects one order once it is changed", testName = "94805b19-f8a9-4f03-8224-09effbefd920", priority = 33, groups = "UC-013")
     public void anItemsReportShowsItsColumnsInTheProjectsOneOrderOnceItIsChanged() {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of());

@@ -40,7 +40,7 @@ public class TellPeopleWhatHappenedTest {
         return entry;
     }
 
-    @Test(description = "Sending an entry tells whoever decides and not who sent it", testName = "7af8f836-4eff-4582-97f4-7a3b3d8f7bed", priority = 1)
+    @Test(description = "Sending an entry tells whoever decides and not who sent it", testName = "7af8f836-4eff-4582-97f4-7a3b3d8f7bed", priority = 1, groups = "UC-036")
     public void sendingAnEntryTellsWhoeverDecidesAndNotWhoSentIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person decider = People.in(project, "approveEntries");
@@ -51,7 +51,7 @@ public class TellPeopleWhatHappenedTest {
         assertEquals(kindsAbout(People.in(project).asked(), entry), List.of());
     }
 
-    @Test(description = "Saving a draft tells nobody", testName = "03a2976b-9088-40d8-9882-fc6119996988", priority = 2)
+    @Test(description = "Saving a draft tells nobody", testName = "03a2976b-9088-40d8-9882-fc6119996988", priority = 2, groups = "UC-036")
     public void savingADraftTellsNobody() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person decider = People.in(project, "approveEntries");
@@ -59,7 +59,7 @@ public class TellPeopleWhatHappenedTest {
         assertEquals(kindsAbout(decider.asked(), draft), List.of());
     }
 
-    @Test(description = "Sending a draft later tells whoever decides", testName = "6581c63a-09ae-471a-bc73-fae5e098018b", priority = 3)
+    @Test(description = "Sending a draft later tells whoever decides", testName = "6581c63a-09ae-471a-bc73-fae5e098018b", priority = 3, groups = "UC-036")
     public void sendingADraftLaterTellsWhoeverDecides() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person decider = People.in(project, "approveEntries");
@@ -69,7 +69,7 @@ public class TellPeopleWhatHappenedTest {
         assertEquals(kindsAbout(decider.asked(), draft), List.of("entrySubmitted"));
     }
 
-    @Test(description = "Approving tells its author", testName = "d5ff00b0-6fb9-4d06-a37c-d1782a1d4672", priority = 4)
+    @Test(description = "Approving tells its author", testName = "d5ff00b0-6fb9-4d06-a37c-d1782a1d4672", priority = 4, groups = "UC-036")
     public void approvingTellsItsAuthor() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person author = author(project);
@@ -78,7 +78,7 @@ public class TellPeopleWhatHappenedTest {
         assertEquals(kindsAbout(author.asked(), entry), List.of("entryApproved"));
     }
 
-    @Test(description = "Rejecting tells its author", testName = "c8f5c153-2fac-4295-822a-c30b5c674d21", priority = 5)
+    @Test(description = "Rejecting tells its author", testName = "c8f5c153-2fac-4295-822a-c30b5c674d21", priority = 5, groups = "UC-036")
     public void rejectingTellsItsAuthor() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person author = author(project);
@@ -87,7 +87,7 @@ public class TellPeopleWhatHappenedTest {
         assertEquals(kindsAbout(author.asked(), entry), List.of("entryRejected"));
     }
 
-    @Test(description = "Nobody is told of their own decision", testName = "1de537ac-0b10-425f-9b41-37c91092f94c", priority = 6)
+    @Test(description = "Nobody is told of their own decision", testName = "1de537ac-0b10-425f-9b41-37c91092f94c", priority = 6, groups = "UC-036")
     public void nobodyIsToldOfTheirOwnDecision() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person decider = People.in(project, "approveEntries", "rejectEntries", "recordEntries", "sendEntries", "chargeAnyAccount");
@@ -99,7 +99,7 @@ public class TellPeopleWhatHappenedTest {
         assertEquals(kindsAbout(decider.asked(), rejected), List.of());
     }
 
-    @Test(description = "The admins decision tells the manager of the project", testName = "77cd614d-e7f5-42f7-8379-15e3b8b543cb", priority = 7)
+    @Test(description = "The admins decision tells the manager of the project", testName = "77cd614d-e7f5-42f7-8379-15e3b8b543cb", priority = 7, groups = "UC-036")
     public void theAdminsDecisionTellsTheManagerOfTheProject() {
         final @NotNull Registered person = Projects.waiting();
         Projects.approve(person.id());
@@ -112,7 +112,7 @@ public class TellPeopleWhatHappenedTest {
         }
     }
 
-    @Test(description = "Marking one read changes only your own", testName = "905c7320-0e16-488c-8836-a37273566f68", priority = 8)
+    @Test(description = "Marking one read changes only your own", testName = "905c7320-0e16-488c-8836-a37273566f68", priority = 8, groups = "UC-036")
     public void markingOneReadChangesOnlyYourOwn() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person decider = People.in(project, "approveEntries");
@@ -126,7 +126,7 @@ public class TellPeopleWhatHappenedTest {
         assertEquals(told(other.asked()).getString("find { it.entryId == '" + entry + "' }.isRead"), "false");
     }
 
-    @Test(description = "Deleting a draft takes what was told about it", testName = "a2759345-2635-4aaf-a0ad-b8b5f3efb621", priority = 9)
+    @Test(description = "Deleting a draft takes what was told about it", testName = "a2759345-2635-4aaf-a0ad-b8b5f3efb621", priority = 9, groups = "UC-036")
     public void deletingADraftTakesWhatWasToldAboutIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person decider = People.in(project, "approveEntries");
@@ -139,7 +139,7 @@ public class TellPeopleWhatHappenedTest {
         assertEquals(kindsAbout(decider.asked(), entry), List.of());
     }
 
-    @Test(description = "Someone who left a project is no longer told of it", testName = "3df479e5-34ba-4d75-9c9f-2f1b4b3c07be", priority = 10)
+    @Test(description = "Someone who left a project is no longer told of it", testName = "3df479e5-34ba-4d75-9c9f-2f1b4b3c07be", priority = 10, groups = "UC-036")
     public void someoneWhoLeftAProjectIsNoLongerToldOfIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person decider = People.in(project, "approveEntries");
@@ -149,37 +149,37 @@ public class TellPeopleWhatHappenedTest {
         assertEquals(told(decider.asked()).getList("findAll { it.projectId == '" + project + "' }"), List.of());
     }
 
-    @Test(description = "Nobody reads them without signing in", testName = "11847f8a-0127-4cdd-be52-f1b1d7169898", priority = 11)
+    @Test(description = "Nobody reads them without signing in", testName = "11847f8a-0127-4cdd-be52-f1b1d7169898", priority = 11, groups = "UC-036")
     public void nobodyReadsThemWithoutSigningIn() {
         given(Api.anonymous()).get("/notifications").then().statusCode(401);
     }
 
-    @Test(description = "A notification about an entry names it in a row of its own and one about the project has none", testName = "b960d471-d697-46f7-ab9c-cb195349f891", priority = 12, enabled = false)
+    @Test(description = "A notification about an entry names it in a row of its own and one about the project has none", testName = "b960d471-d697-46f7-ab9c-cb195349f891", priority = 12, enabled = false, groups = "UC-036")
     public void aNotificationAboutAnEntryNamesItInARowOfItsOwnAndOneAboutTheProjectHasNone() {
         throw new AssertionError("about the row that keeps a notification's entry, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
-    @Test(description = "The database refuses a notification naming an entry that is not", testName = "ea4345ee-e5ea-43b4-907e-d3cee67a51a7", priority = 13, enabled = false)
+    @Test(description = "The database refuses a notification naming an entry that is not", testName = "ea4345ee-e5ea-43b4-907e-d3cee67a51a7", priority = 13, enabled = false, groups = "UC-036")
     public void theDatabaseRefusesANotificationNamingAnEntryThatIsNot() {
         throw new AssertionError("about the table's foreign key, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
-    @Test(description = "The database keeps a notification naming its project", testName = "e30d3943-182e-475e-9a4d-b9df110faaca", priority = 14, enabled = false)
+    @Test(description = "The database keeps a notification naming its project", testName = "e30d3943-182e-475e-9a4d-b9df110faaca", priority = 14, enabled = false, groups = "UC-036")
     public void theDatabaseKeepsANotificationNamingItsProject() {
         throw new AssertionError("about the table's foreign key, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
-    @Test(description = "The database refuses a notification naming no project", testName = "53a87daf-0f7c-4aaf-8655-2a149e254bb4", priority = 15, enabled = false)
+    @Test(description = "The database refuses a notification naming no project", testName = "53a87daf-0f7c-4aaf-8655-2a149e254bb4", priority = 15, enabled = false, groups = "UC-036")
     public void theDatabaseRefusesANotificationNamingNoProject() {
         throw new AssertionError("about the table's foreign key, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
-    @Test(description = "Notification project key_every notification keeps its project which the database now names", testName = "14b5911f-8eb5-4a4c-9725-95063c7119be", priority = 16, enabled = false)
+    @Test(description = "Notification project key_every notification keeps its project which the database now names", testName = "14b5911f-8eb5-4a4c-9725-95063c7119be", priority = 16, enabled = false, groups = "UC-036")
     public void notificationProjectKeyEveryNotificationKeepsItsProjectWhichTheDatabaseNowNames() {
         throw new AssertionError("about the migration that gave every notification its project's key, inside the server; no test proves it since redix-api's Go tests were removed");
     }
 
-    @Test(description = "A user who cannot see the entry table is not notified about the entry", testName = "b17b2162-f346-4fa8-97f1-08b00b90bc16", priority = 17)
+    @Test(description = "A user who cannot see the entry table is not notified about the entry", testName = "b17b2162-f346-4fa8-97f1-08b00b90bc16", priority = 17, groups = "UC-036")
     public void aUserWhoCannotSeeTheEntryTableIsNotNotifiedAboutTheEntry() {
         final @NotNull String project = Projects.approved();
         final @NotNull String table = given(Api.asAdmin()).get("/projects/" + project + "/entry-tables").then().statusCode(200).extract().jsonPath().getString("[0].items[0].tables[0].id");

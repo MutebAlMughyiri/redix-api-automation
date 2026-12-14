@@ -24,7 +24,7 @@ import static org.testng.Assert.assertEquals;
 import static redix.support.Api.refusedAs;
 
 public class BuildTheVatStatementForAPeriodTest {
-    @Test(description = "The statement lists the approved purchases per quarter", testName = "41aac227-a5c1-4b8b-8493-9518a941f7d9", priority = 1)
+    @Test(description = "The statement lists the approved purchases per quarter", testName = "41aac227-a5c1-4b8b-8493-9518a941f7d9", priority = 1, groups = "UC-056")
     public void theStatementListsTheApprovedPurchasesPerQuarter() {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of("amount", 100.01, "supplierId", Suppliers.add(project, "شركة النخيل", "325856719869553"), "description", "بلاط"));
@@ -48,7 +48,7 @@ public class BuildTheVatStatementForAPeriodTest {
         given(Api.anonymous()).get("/translations/ar").then().body("'reports.invalidPeriod'", equalTo("تنتهي الفترة قبل أن تبدأ."));
     }
 
-    @Test(description = "A purchase with no supplier is on the VAT statement with no party and no VAT number", testName = "3cadb2e7-ff46-4062-840b-5fc8f4711ca5", priority = 2)
+    @Test(description = "A purchase with no supplier is on the VAT statement with no party and no VAT number", testName = "3cadb2e7-ff46-4062-840b-5fc8f4711ca5", priority = 2, groups = "UC-056")
     public void aPurchaseWithNoSupplierIsOnTheVatStatementWithNoPartyAndNoVatNumber() {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of("amount", 115, "description", ""));
@@ -56,7 +56,7 @@ public class BuildTheVatStatementForAPeriodTest {
         assertEquals(book.row(book.sheets().get(0), 3).subList(0, 5), List.of(String.valueOf(Workbook.day(Projects.today())), "", Structure.ITEM, "", "115"));
     }
 
-    @Test(description = "A payment into a contract is not on the VAT statement", testName = "9dfab535-43bd-4970-ab4c-b3b1753bdad9", priority = 3)
+    @Test(description = "A payment into a contract is not on the VAT statement", testName = "9dfab535-43bd-4970-ab4c-b3b1753bdad9", priority = 3, groups = "UC-056")
     public void aPaymentIntoAContractIsNotOnTheVatStatement() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.EMPTY_ITEM);
@@ -71,7 +71,7 @@ public class BuildTheVatStatementForAPeriodTest {
         assertEquals(book.row(sheet, 4).get(0), "الإجمالي");
     }
 
-    @Test(description = "The VAT statements file asks seeVat beside downloadVatStatement", testName = "edb7252c-30dd-4674-a533-71a5c0dc5851", priority = 4)
+    @Test(description = "The VAT statements file asks seeVat beside downloadVatStatement", testName = "edb7252c-30dd-4674-a533-71a5c0dc5851", priority = 4, groups = "UC-056")
     public void theVatStatementsFileAsksSeeVatBesideDownloadVatStatement() {
         final @NotNull String project = Projects.approved();
         final @NotNull String file = "/projects/" + project + "/vat-statement/xlsx" + Projects.quarter();

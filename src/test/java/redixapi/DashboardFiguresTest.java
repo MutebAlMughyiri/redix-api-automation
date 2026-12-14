@@ -27,7 +27,7 @@ public class DashboardFiguresTest {
         return given(as).get("/projects/" + projectId + "/summary").then().statusCode(200).extract().jsonPath();
     }
 
-    @Test(description = "An approval shows at once in the surplus the pending and the categories", testName = "02e12c95-a9b4-4de0-b2a0-cc8d00b26765", priority = 1)
+    @Test(description = "An approval shows at once in the surplus the pending and the categories", testName = "02e12c95-a9b4-4de0-b2a0-cc8d00b26765", priority = 1, groups = "UC-049")
     public void anApprovalShowsAtOnceInTheSurplusThePendingAndTheCategories() {
         final @NotNull String project = Projects.approved();
         final @NotNull String expense = Entries.waiting(project, Map.of("amount", 300));
@@ -40,7 +40,7 @@ public class DashboardFiguresTest {
                 approved.getDouble("categories.find { it.name == 'العظم' }.total")), List.of(300.0, -300.0, 0.0, 300.0));
     }
 
-    @Test(description = "The summary carries the reconciliation difference once there is one", testName = "4dc973e4-9615-43bf-995d-7b3f2ab28c9e", priority = 2)
+    @Test(description = "The summary carries the reconciliation difference once there is one", testName = "4dc973e4-9615-43bf-995d-7b3f2ab28c9e", priority = 2, groups = "UC-049")
     public void theSummaryCarriesTheReconciliationDifferenceOnceThereIsOne() {
         final @NotNull String project = Projects.approved();
         final @NotNull String bank = Accounts.bank(project);
@@ -51,7 +51,7 @@ public class DashboardFiguresTest {
         assertEquals(List.of(after.getBoolean("wasReconciled"), after.getDouble("reconciliationDifference")), List.of(true, 25.0));
     }
 
-    @Test(description = "Completion is expenses as a percentage of revenue everyone sees it and nobody types it", testName = "c6879e11-f0d5-4c1b-a797-fefb3369888e", priority = 3)
+    @Test(description = "Completion is expenses as a percentage of revenue everyone sees it and nobody types it", testName = "c6879e11-f0d5-4c1b-a797-fefb3369888e", priority = 3, groups = "UC-049")
     public void completionIsExpensesAsAPercentageOfRevenueEveryoneSeesItAndNobodyTypesIt() {
         final @NotNull String project = Projects.approved();
         Entries.sold(project, 1000);
@@ -69,7 +69,7 @@ public class DashboardFiguresTest {
     }
 
     @Test(description = "A disabled item holding no approved entry leaves the summary and a line left showing nothing leaves with it",
-            testName = "d7ce0623-653e-4c6c-ad34-b7309ce5e0e2", priority = 4)
+            testName = "d7ce0623-653e-4c6c-ad34-b7309ce5e0e2", priority = 4, groups = "UC-049")
     public void aDisabledItemHoldingNoApprovedEntryLeavesTheSummaryAndALineLeftShowingNothingLeavesWithIt() {
         final @NotNull String project = Projects.approved();
         disableItemsOf(project, "إيرادات أخرى");
@@ -83,7 +83,7 @@ public class DashboardFiguresTest {
         assertFalse(read.<String>getList("categories.find { it.name == 'العظم' }.items.name").contains(Structure.EMPTY_ITEM));
     }
 
-    @Test(description = "A disabled item holding approved money stays in the summary", testName = "d81f7e93-d9ff-45f7-b609-d161f2f25f90", priority = 5)
+    @Test(description = "A disabled item holding approved money stays in the summary", testName = "d81f7e93-d9ff-45f7-b609-d161f2f25f90", priority = 5, groups = "UC-049")
     public void aDisabledItemHoldingApprovedMoneyStaysInTheSummary() {
         final @NotNull String project = Projects.approved();
         Entries.sold(project, 1000);
@@ -94,7 +94,7 @@ public class DashboardFiguresTest {
         assertTrue(read.<String>getList("revenueCategories.find { it.name == 'فلوس البيع المودعة بالحساب' }.items.name").contains(Structure.SALE));
     }
 
-    @Test(description = "Completion at a midpoint rounds half away from zero", testName = "4b40355a-46c0-4b7a-8795-00e6607d4b56", priority = 6)
+    @Test(description = "Completion at a midpoint rounds half away from zero", testName = "4b40355a-46c0-4b7a-8795-00e6607d4b56", priority = 6, groups = "UC-049")
     public void completionAtAMidpointRoundsHalfAwayFromZero() {
         final @NotNull String project = Projects.approved();
         Entries.sold(project, 800);
@@ -102,7 +102,7 @@ public class DashboardFiguresTest {
         assertEquals(summary(Api.asAdmin(), project).getDouble("completionPercent"), 0.13);
     }
 
-    @Test(description = "Without seeExpenses or seeRevenue the summary names each category with its total but none of its items", testName = "db028f86-f30a-42de-b471-740316b0c246", priority = 7)
+    @Test(description = "Without seeExpenses or seeRevenue the summary names each category with its total but none of its items", testName = "db028f86-f30a-42de-b471-740316b0c246", priority = 7, groups = "UC-049")
     public void withoutSeeExpensesOrSeeRevenueTheSummaryNamesEachCategoryWithItsTotalButNoneOfItsItems() {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of("amount", 300));
@@ -112,7 +112,7 @@ public class DashboardFiguresTest {
         assertEquals(read.getList("revenueCategories.collectMany { it.items }"), List.of());
     }
 
-    @Test(description = "Each side's categories hold their items for whoever holds that side's see permission alone", testName = "428b1a03-86b5-4858-ac83-d18c6ddd8eb4", priority = 8)
+    @Test(description = "Each side's categories hold their items for whoever holds that side's see permission alone", testName = "428b1a03-86b5-4858-ac83-d18c6ddd8eb4", priority = 8, groups = "UC-049")
     public void eachSidesCategoriesHoldTheirItemsForWhoeverHoldsThatSidesSeePermissionAlone() {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of("amount", 300));

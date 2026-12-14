@@ -108,13 +108,13 @@ public class TellTheDaysWithdrawalsTest {
         }
     }
 
-    @Test(description = "UC-076 R1, R2, R3, R10: at the minute a person chose, each of their projects tells its day once, in its own zone, to someone who records alone", testName = "5c1f6e2a-8d4b-4f0e-9a51-3e7b2c9d1a40", priority = 1)
+    @Test(description = "UC-076 R1, R2, R3, R10: at the minute a person chose, each of their projects tells its day once, in its own zone, to someone who records alone", testName = "5c1f6e2a-8d4b-4f0e-9a51-3e7b2c9d1a40", priority = 1, groups = "UC-076")
     public void theDaysWithdrawalsAreToldAtThePersonsTimeOncePerProject() {
         assertEquals(toldOfDays(supervisor.asked()), Stream.of(List.of(first, dayIn(RIYADH)), List.of(second, dayIn(RIYADH))).sorted(BY_PROJECT).toList());
         assertEquals(toldOfDays(farAway.asked()), List.of(List.of(far, dayIn(SHANGHAI))));
     }
 
-    @Test(description = "UC-076 R3, R5, R11: the notice opens the expense kinds' entries entered on its day, and the count under the filters says as many", testName = "9e3d7b14-2a6c-4f85-b0d9-7c1e4a8f2b63", priority = 2)
+    @Test(description = "UC-076 R3, R5, R11: the notice opens the expense kinds' entries entered on its day, and the count under the filters says as many", testName = "9e3d7b14-2a6c-4f85-b0d9-7c1e4a8f2b63", priority = 2, groups = "UC-076")
     public void theNoticeOpensTheEntriesEnteredThatDayAndCountsAsTheListDoes() {
         final @NotNull String opens = "?enteredFrom=" + dayIn(RIYADH) + "&enteredTo=" + dayIn(RIYADH) + "&kinds=purchase&kinds=contractorPayment";
         final @NotNull List<String> listed = given(supervisor.asked()).get("/projects/" + first + "/entries" + opens).then().statusCode(200).extract().jsonPath().getList("id");
@@ -123,18 +123,18 @@ public class TellTheDaysWithdrawalsTest {
         given(supervisor.asked()).get("/projects/" + first + "/entries/count" + opens).then().statusCode(200).body("shown", equalTo(listed.size()));
     }
 
-    @Test(description = "UC-076 R3, BR-31: a day with no withdrawal a person may see tells nothing: revenue alone, or others' entries to someone who sees only their own", testName = "2b8f6c90-4d1e-47a3-8f25-6a9e0c3d7b18", priority = 3)
+    @Test(description = "UC-076 R3, BR-31: a day with no withdrawal a person may see tells nothing: revenue alone, or others' entries to someone who sees only their own", testName = "2b8f6c90-4d1e-47a3-8f25-6a9e0c3d7b18", priority = 3, groups = "UC-076")
     public void aDayWithNoWithdrawalsTheyMaySeeTellsNothing() {
         assertEquals(toldOfDays(revenuePerson.asked()), List.of());
         assertEquals(toldOfDays(ownOnly.asked()), List.of());
     }
 
-    @Test(description = "UC-076 R4: a person who turned the notice off is told nothing", testName = "7d4a1e38-5f2b-4c96-a3e0-1b8d6f9c2e75", priority = 4)
+    @Test(description = "UC-076 R4: a person who turned the notice off is told nothing", testName = "7d4a1e38-5f2b-4c96-a3e0-1b8d6f9c2e75", priority = 4, groups = "UC-076")
     public void aPersonWhoTurnedTheNoticeOffIsToldNothing() {
         assertEquals(toldOfDays(turnedOff.asked()), List.of());
     }
 
-    @Test(description = "UC-076 R6: the setting is the person's own, on at midnight until they choose, and a time that is not HH:mm is refused invalidTime", testName = "4f9c2d71-8b3e-4a06-9d5f-2e7a1c8b6d39", priority = 5)
+    @Test(description = "UC-076 R6: the setting is the person's own, on at midnight until they choose, and a time that is not HH:mm is refused invalidTime", testName = "4f9c2d71-8b3e-4a06-9d5f-2e7a1c8b6d39", priority = 5, groups = "UC-076")
     public void theDailyNoticeSettingIsKeptPerPersonAndAnInvalidTimeIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person one = People.in(project), other = People.in(project);
@@ -150,7 +150,7 @@ public class TellTheDaysWithdrawalsTest {
         given(one.asked()).get("/me/daily-notice").then().statusCode(200).body("at", equalTo("07:30"));
     }
 
-    @Test(description = "UC-076 R7: the Entries search finds an entry by the day it was entered, beside its own date", testName = "8a2e5f17-3c9d-4b60-a7e4-9f1b2d6c3a85", priority = 6)
+    @Test(description = "UC-076 R7: the Entries search finds an entry by the day it was entered, beside its own date", testName = "8a2e5f17-3c9d-4b60-a7e4-9f1b2d6c3a85", priority = 6, groups = "UC-076")
     public void entriesAreFoundByTheDayTheyWereEnteredBesideTheirOwnDate() {
         final @NotNull LocalDate today = Projects.today(), lastMonth = today.minusDays(35);
         final @NotNull String project = Projects.approvedFrom(today.minusDays(40));

@@ -6,7 +6,8 @@ name: API tests
 on:
   push:
   schedule:
-    - cron: '0 22 * * *'
+    # The whole suite once a night, at midnight in Riyadh; after a change the PC runs only its feature's group (the owner, 15 Dec 2026).
+    - cron: '0 21 * * *'
   workflow_dispatch:
 
 jobs:

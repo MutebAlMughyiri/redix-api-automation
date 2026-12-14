@@ -39,7 +39,7 @@ public class PagedListsTest {
         assertTrue(next.getFirst() < first.getLast(), path);
     }
 
-    @Test(description = "The entries answer a page of pageSize when no take is sent, and before reads the next", testName = "570ae50b-ae51-4d4b-b62d-4bc2e394d8e6", priority = 1)
+    @Test(description = "The entries answer a page of pageSize when no take is sent, and before reads the next", testName = "570ae50b-ae51-4d4b-b62d-4bc2e394d8e6", priority = 1, groups = "UC-031")
     public void theEntriesAnswerAPageOfPageSizeWhenNoTakeIsSentAndBeforeReadsTheNext() {
         final @NotNull Paging paging = Paging.configured();
         final @NotNull String project = Projects.approved();
@@ -49,7 +49,7 @@ public class PagedListsTest {
         assertEquals(ids(project, "?before=" + first.getLast()).size(), 1);
     }
 
-    @Test(description = "A take above pageMost is cut to it, and a take that is no number answers pageSize", testName = "b507ee87-71ce-455a-a793-b112511cb150", priority = 2)
+    @Test(description = "A take above pageMost is cut to it, and a take that is no number answers pageSize", testName = "b507ee87-71ce-455a-a793-b112511cb150", priority = 2, groups = "UC-031")
     public void aTakeAbovePageMostIsCutToItAndATakeThatIsNoNumberAnswersPageSize() {
         final @NotNull Paging paging = Paging.configured();
         final @NotNull String project = Projects.approved();
@@ -59,7 +59,7 @@ public class PagedListsTest {
         answered.forEach((query, count) -> assertEquals(ids(project, query).size(), (int) count, query));
     }
 
-    @Test(description = "Each history answers a page of pageSize", testName = "5de2b762-c286-436d-b289-ce300e1dfca4", priority = 3)
+    @Test(description = "Each history answers a page of pageSize", testName = "5de2b762-c286-436d-b289-ce300e1dfca4", priority = 3, groups = "UC-069")
     public void eachHistoryAnswersAPageOfPageSize() {
         final @NotNull Paging paging = Paging.configured();
         final @NotNull String project = Projects.approved();

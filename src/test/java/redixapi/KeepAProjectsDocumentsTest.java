@@ -35,7 +35,7 @@ public class KeepAProjectsDocumentsTest {
         return (words + " " + System.nanoTime()).getBytes(StandardCharsets.UTF_8);
     }
 
-    @Test(description = "The manager keeps documents and everyone reads them ungrouped first then by group", testName = "ef8822cf-5fcf-4c83-83ef-8eee7c7c100b", priority = 1)
+    @Test(description = "The manager keeps documents and everyone reads them ungrouped first then by group", testName = "ef8822cf-5fcf-4c83-83ef-8eee7c7c100b", priority = 1, groups = "UC-064")
     public void theManagerKeepsDocumentsAndEveryoneReadsThemUngroupedFirstThenByGroup() {
         final @NotNull String project = Projects.approved();
         keep(Api.asAdmin(), project, "Permit", "Licences", "permit.txt", text("permit")).then().statusCode(200);
@@ -48,7 +48,7 @@ public class KeepAProjectsDocumentsTest {
         keep(People.in(project, "recordEntries").asked(), project, "Mine", "", "mine.txt", text("mine")).then().statusCode(403);
     }
 
-    @Test(description = "A document is any file named by its extension while an invoice stays a picture or a PDF", testName = "12771d20-c085-4836-9c64-c2e567478c61", priority = 2)
+    @Test(description = "A document is any file named by its extension while an invoice stays a picture or a PDF", testName = "12771d20-c085-4836-9c64-c2e567478c61", priority = 2, groups = "UC-064")
     public void aDocumentIsAnyFileNamedByItsExtensionWhileAnInvoiceStaysAPictureOrAPdf() {
         final @NotNull String project = Projects.approved();
         keep(Api.asAdmin(), project, "Contract", "", "contract.docx", text("word document")).then().statusCode(200);
@@ -57,7 +57,7 @@ public class KeepAProjectsDocumentsTest {
                 .body("code", equalTo("invalidFileType"));
     }
 
-    @Test(description = "A document needs a name a group of100 letters at most a file of25 mb at most and one file may be kept as two documents", testName = "ba6ef143-c771-40ec-9236-cec4bbd91a08", priority = 3)
+    @Test(description = "A document needs a name a group of100 letters at most a file of25 mb at most and one file may be kept as two documents", testName = "ba6ef143-c771-40ec-9236-cec4bbd91a08", priority = 3, groups = "UC-064")
     public void aDocumentNeedsANameAGroupOf100LettersAtMostAFileOf25MbAtMostAndOneFileMayBeKeptAsTwoDocuments() {
         final @NotNull String project = Projects.approved();
         refusedAs(keep(Api.asAdmin(), project, " ", "", "deed.txt", text("deed")), 400, "invalidName");
@@ -68,13 +68,13 @@ public class KeepAProjectsDocumentsTest {
         assertEquals(documents(Api.asAdmin(), project).getList("name").stream().sorted().toList(), List.of("Deed", "Deed again"));
     }
 
-    @Test(description = "Findings137_a documents request may hold as much as a form so a file over25 mb is answered rather than cut off", testName = "72dd8102-a763-49d0-a332-0e7ee16f0d35", priority = 4)
+    @Test(description = "Findings137_a documents request may hold as much as a form so a file over25 mb is answered rather than cut off", testName = "72dd8102-a763-49d0-a332-0e7ee16f0d35", priority = 4, groups = "UC-064")
     public void findings137ADocumentsRequestMayHoldAsMuchAsAFormSoAFileOver25MbIsAnsweredRatherThanCutOff() {
         final @NotNull String project = Projects.approved();
         refusedAs(keep(Api.asAdmin(), project, "Survey", "", "survey.bin", new byte[30_000_000]), 400, "fileTooLarge");
     }
 
-    @Test(description = "A removed document leaves the list but its file stays", testName = "e235c2d6-9ad5-424f-9723-ad705d5e2174", priority = 5)
+    @Test(description = "A removed document leaves the list but its file stays", testName = "e235c2d6-9ad5-424f-9723-ad705d5e2174", priority = 5, groups = "UC-064")
     public void aRemovedDocumentLeavesTheListButItsFileStays() {
         final @NotNull String project = Projects.approved();
         keep(Api.asAdmin(), project, "Deed", "", "deed.txt", text("deed")).then().statusCode(200);
@@ -84,14 +84,14 @@ public class KeepAProjectsDocumentsTest {
         given(Api.asAdmin()).get("/projects/" + project + "/attachments/" + kept.getString("[0].attachmentId")).then().statusCode(200);
     }
 
-    @Test(description = "A document form with no file is refused file required", testName = "54a64c1f-cee7-4f18-ab8d-357364c9627e", priority = 6)
+    @Test(description = "A document form with no file is refused file required", testName = "54a64c1f-cee7-4f18-ab8d-357364c9627e", priority = 6, groups = "UC-064")
     public void aDocumentFormWithNoFileIsRefusedFileRequired() {
         final @NotNull String project = Projects.approved();
         given(Api.asAdmin()).contentType("multipart/form-data").multiPart("name", "مستند").post("/projects/" + project + "/documents").then().statusCode(400)
                 .body("code", equalTo("fileRequired"));
     }
 
-    @Test(description = "A documents file is kept by whoever adds documents or attaches a contracts documents", testName = "91e2529d-84aa-4339-9c63-bfb1364e0a6b", priority = 7)
+    @Test(description = "A documents file is kept by whoever adds documents or attaches a contracts documents", testName = "91e2529d-84aa-4339-9c63-bfb1364e0a6b", priority = 7, groups = "UC-064")
     public void aDocumentsFileIsKeptByWhoeverAddsDocumentsOrAttachesAContractsDocuments() {
         final @NotNull String project = Projects.approved();
         final @NotNull String path = "/projects/" + project + "/attachments/document";

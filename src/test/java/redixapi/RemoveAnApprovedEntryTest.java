@@ -53,7 +53,7 @@ public class RemoveAnApprovedEntryTest {
         return given(Api.asAdmin()).get("/projects/" + projectId + path).then().statusCode(200).extract().jsonPath().getList("findAll { it.amount == " + amount + " }").size();
     }
 
-    @Test(description = "Whoever holds the removal removes an approved entry and the history says who", testName = "0c5f799e-40a1-41d3-b630-34d3a0697bdf", priority = 1)
+    @Test(description = "Whoever holds the removal removes an approved entry and the history says who", testName = "0c5f799e-40a1-41d3-b630-34d3a0697bdf", priority = 1, groups = "UC-035")
     public void whoeverHoldsTheRemovalRemovesAnApprovedEntryAndTheHistorySaysWho() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person remover = remover(project);
@@ -64,7 +64,7 @@ public class RemoveAnApprovedEntryTest {
         assertEquals(line.get("by"), History.nameOf(project, remover.id()));
     }
 
-    @Test(description = "Without the removal an approved entry stays whatever else one holds", testName = "070743c7-4d10-43f4-81dc-3a04ceae0456", priority = 2)
+    @Test(description = "Without the removal an approved entry stays whatever else one holds", testName = "070743c7-4d10-43f4-81dc-3a04ceae0456", priority = 2, groups = "UC-035")
     public void withoutTheRemovalAnApprovedEntryStaysWhateverElseOneHolds() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = Entries.approved(project, Map.of("amount", 200));
@@ -73,13 +73,13 @@ public class RemoveAnApprovedEntryTest {
         assertTrue(listed(project, "/entries").contains(id));
     }
 
-    @Test(description = "The removal alone deletes nothing that is not approved", testName = "5477c0a0-2ba8-4ed0-ac00-2f12a4821cca", priority = 3)
+    @Test(description = "The removal alone deletes nothing that is not approved", testName = "5477c0a0-2ba8-4ed0-ac00-2f12a4821cca", priority = 3, groups = "UC-035")
     public void theRemovalAloneDeletesNothingThatIsNotApproved() {
         final @NotNull String project = Projects.approved();
         remove(remover(project).asked(), project, Entries.draft(project)).then().statusCode(403);
     }
 
-    @Test(description = "A removed entry leaves every list and is changed no more", testName = "831dd7d4-da05-4ae6-936c-85cbabc3432c", priority = 4)
+    @Test(description = "A removed entry leaves every list and is changed no more", testName = "831dd7d4-da05-4ae6-936c-85cbabc3432c", priority = 4, groups = "UC-035")
     public void aRemovedEntryLeavesEveryListAndIsChangedNoMore() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person remover = remover(project);
@@ -101,7 +101,7 @@ public class RemoveAnApprovedEntryTest {
         remove(remover.asked(), project, id).then().statusCode(404);
     }
 
-    @Test(description = "A removed entry leaves the summary its account and its item", testName = "5717d2b6-910a-4e89-ae1f-4fe89ac8c6de", priority = 5)
+    @Test(description = "A removed entry leaves the summary its account and its item", testName = "5717d2b6-910a-4e89-ae1f-4fe89ac8c6de", priority = 5, groups = "UC-035")
     public void aRemovedEntryLeavesTheSummaryItsAccountAndItsItem() {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of("amount", 100));
@@ -114,7 +114,7 @@ public class RemoveAnApprovedEntryTest {
                 .getDouble("total"), 100.0);
     }
 
-    @Test(description = "A removed payment leaves what its contract paid", testName = "8b7a0c6e-984a-4ccb-8c6f-bd26e0255187", priority = 6)
+    @Test(description = "A removed payment leaves what its contract paid", testName = "8b7a0c6e-984a-4ccb-8c6f-bd26e0255187", priority = 6, groups = "UC-035")
     public void aRemovedPaymentLeavesWhatItsContractPaid() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.EMPTY_ITEM);
@@ -128,7 +128,7 @@ public class RemoveAnApprovedEntryTest {
         assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/contracts").then().extract().jsonPath().getDouble(paid), 0.0);
     }
 
-    @Test(description = "A removed movement leaves its tables total and keeps its table", testName = "6f6cff43-56db-4be0-8eec-cc19d6dccd69", priority = 7)
+    @Test(description = "A removed movement leaves its tables total and keeps its table", testName = "6f6cff43-56db-4be0-8eec-cc19d6dccd69", priority = 7, groups = "UC-035")
     public void aRemovedMovementLeavesItsTablesTotalAndKeepsItsTable() {
         final @NotNull String project = Projects.approved();
         final @NotNull String capital = Structure.addCapital(project, "خالد", "سعد");
@@ -145,7 +145,7 @@ public class RemoveAnApprovedEntryTest {
         refusedAs(given(Api.asAdmin()).delete(tables), 409, "tableHasEntries");
     }
 
-    @Test(description = "The histories leave the removed entrys approval", testName = "62ae095e-50f4-4514-8de8-40200f2fedbb", priority = 8)
+    @Test(description = "The histories leave the removed entrys approval", testName = "62ae095e-50f4-4514-8de8-40200f2fedbb", priority = 8, groups = "UC-035")
     public void theHistoriesLeaveTheRemovedEntrysApproval() {
         final @NotNull String project = Projects.approved();
         final @NotNull String id = Entries.approved(project, Map.of("amount", 200));
@@ -156,7 +156,7 @@ public class RemoveAnApprovedEntryTest {
         assertEquals(linesOf(project, "/accounts/history", 200), 0);
     }
 
-    @Test(description = "A report issued before keeps the removed entry and the next shows the difference", testName = "23a73259-187e-49b0-986b-d7656b02d29b", priority = 9)
+    @Test(description = "A report issued before keeps the removed entry and the next shows the difference", testName = "23a73259-187e-49b0-986b-d7656b02d29b", priority = 9, groups = "UC-035")
     public void aReportIssuedBeforeKeepsTheRemovedEntryAndTheNextShowsTheDifference() {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of("amount", 100));
@@ -171,13 +171,13 @@ public class RemoveAnApprovedEntryTest {
         assertEquals(next.getDouble("expenses"), 100.0);
     }
 
-    @Test(description = "Nothing is reversed any more", testName = "be72683d-083b-4237-9bb9-f5a7d96a6989", priority = 10)
+    @Test(description = "Nothing is reversed any more", testName = "be72683d-083b-4237-9bb9-f5a7d96a6989", priority = 10, groups = "UC-035")
     public void nothingIsReversedAnyMore() {
         final @NotNull String project = Projects.approved();
         given(Api.asAdmin()).post("/projects/" + project + "/entries/" + Entries.approved(project, Map.of("amount", 200)) + "/reverse").then().statusCode(404);
     }
 
-    @Test(description = "Only a removed entry comes back and only for whoever restores entries", testName = "6958230a-fd8b-436b-9fd8-9b32113c640e", priority = 11)
+    @Test(description = "Only a removed entry comes back and only for whoever restores entries", testName = "6958230a-fd8b-436b-9fd8-9b32113c640e", priority = 11, groups = "UC-035")
     public void onlyARemovedEntryComesBackAndOnlyForWhoeverRestoresEntries() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person remover = remover(project);
@@ -187,7 +187,7 @@ public class RemoveAnApprovedEntryTest {
         restore(Api.asAdmin(), project, id).then().statusCode(403);
     }
 
-    @Test(description = "A removed entry comes back with every figure and the history says who", testName = "4f58b8b6-21ca-47e8-b5df-02a552f0dc1c", priority = 12)
+    @Test(description = "A removed entry comes back with every figure and the history says who", testName = "4f58b8b6-21ca-47e8-b5df-02a552f0dc1c", priority = 12, groups = "UC-035")
     public void aRemovedEntryComesBackWithEveryFigureAndTheHistorySaysWho() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person remover = remover(project);

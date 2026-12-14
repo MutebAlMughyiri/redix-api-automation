@@ -93,7 +93,7 @@ public class ManageCategoriesAndItemsTest {
         return asAdmin("PUT", "/projects/" + projectId + "/items/" + itemId + "/category", categoryId.isEmpty() ? Map.of() : Map.of("categoryId", categoryId));
     }
 
-    @Test(description = "An item holding a contract keeps its side", testName = "4a606dd6-be2e-403e-8487-749fe3d3b7d2", priority = 1)
+    @Test(description = "An item holding a contract keeps its side", testName = "4a606dd6-be2e-403e-8487-749fe3d3b7d2", priority = 1, groups = "UC-012")
     public void anItemHoldingAContractKeepsItsSide() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = addItem(project, "", "Guarding", "expenses");
@@ -102,7 +102,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.item(project, "Guarding").get("type"), "expenses");
     }
 
-    @Test(description = "Ras al mal is an ordinary revenue item whose tables are added like any others", testName = "7b212b86-c05a-448e-a888-d51b2da70898", priority = 2)
+    @Test(description = "Ras al mal is an ordinary revenue item whose tables are added like any others", testName = "7b212b86-c05a-448e-a888-d51b2da70898", priority = 2, groups = "UC-012")
     public void rasAlMalIsAnOrdinaryRevenueItemWhoseTablesAreAddedLikeAnyOthers() {
         final @NotNull String project = Projects.approved();
         final @NotNull String capital = Structure.addCapital(project, "Partner One");
@@ -111,7 +111,7 @@ public class ManageCategoriesAndItemsTest {
         changeSide(project, capital, "expenses").then().statusCode(200);
     }
 
-    @Test(description = "A new project holds no item and the four fixed columns and the movement type alone", testName = "34c2ece3-c74b-4478-8c57-29ccb2ea52de", priority = 3)
+    @Test(description = "A new project holds no item and the four fixed columns and the movement type alone", testName = "34c2ece3-c74b-4478-8c57-29ccb2ea52de", priority = 3, groups = "UC-012")
     public void aNewProjectHoldsNoItemAndTheFourFixedColumnsAndTheMovementTypeAlone() {
         final @NotNull String project = Projects.started();
         assertEquals(Structure.of(project).getList("$"), List.of());
@@ -122,7 +122,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(columns.getList("showInReports"), List.of(true, true, true, true, true));
     }
 
-    @Test(description = "The tables of ras al mal show to whoever ticks tables and to anyone else those ticked for them", testName = "3ce63de0-c0fb-4f7c-b453-be5e08e5ae70", priority = 4)
+    @Test(description = "The tables of ras al mal show to whoever ticks tables and to anyone else those ticked for them", testName = "3ce63de0-c0fb-4f7c-b453-be5e08e5ae70", priority = 4, groups = "UC-012")
     public void theTablesOfRasAlMalShowToWhoeverTicksTablesAndToAnyoneElseThoseTickedForThem() {
         final @NotNull String project = Projects.approved();
         final @NotNull String capital = Structure.addCapital(project, "Partner One", "Partner Two");
@@ -136,7 +136,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(given(reader.asked()).get(tables(project, capital)).then().statusCode(200).extract().path("name"), List.of("Partner One"));
     }
 
-    @Test(description = "Revenue goes into every revenue item and ras al mal is one of them", testName = "6c3f80a3-e421-4a2c-98ae-b1652a26ff6e", priority = 5)
+    @Test(description = "Revenue goes into every revenue item and ras al mal is one of them", testName = "6c3f80a3-e421-4a2c-98ae-b1652a26ff6e", priority = 5, groups = "UC-012")
     public void revenueGoesIntoEveryRevenueItemAndRasAlMalIsOneOfThem() {
         final @NotNull String project = Projects.approved();
         Structure.addCapital(project, "Partner One");
@@ -144,7 +144,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(entryTables(Api.asAdmin(), project).getList("collectMany { it.items }.find { it.name == '" + Structure.CAPITAL + "' }.tables.name"), List.of("Partner One"));
     }
 
-    @Test(description = "Land cost can be recorded because its category holds one item with a table", testName = "c268fdce-dccb-4e3d-b317-73e0e58be5c3", priority = 6)
+    @Test(description = "Land cost can be recorded because its category holds one item with a table", testName = "c268fdce-dccb-4e3d-b317-73e0e58be5c3", priority = 6, groups = "UC-012")
     public void landCostCanBeRecordedBecauseItsCategoryHoldsOneItemWithATable() {
         final @NotNull String project = Projects.approved();
         final @NotNull JsonPath structure = Structure.of(project);
@@ -153,7 +153,7 @@ public class ManageCategoriesAndItemsTest {
         Entries.draftIn(project, land, Structure.firstTableId(project, land));
     }
 
-    @Test(description = "A table no entry is in is removed", testName = "8d419d17-129c-4f0c-a7d5-5c6e927ae22b", priority = 7)
+    @Test(description = "A table no entry is in is removed", testName = "8d419d17-129c-4f0c-a7d5-5c6e927ae22b", priority = 7, groups = "UC-012")
     public void aTableNoEntryIsInIsRemoved() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
@@ -162,7 +162,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.tablesOf(project, item).getList("name"), List.of(Structure.OTHER_ITEM));
     }
 
-    @Test(description = "A table added after a removal still goes last", testName = "1f9676c4-cf82-4761-a8a6-04d2afbe4b17", priority = 8)
+    @Test(description = "A table added after a removal still goes last", testName = "1f9676c4-cf82-4761-a8a6-04d2afbe4b17", priority = 8, groups = "UC-012")
     public void aTableAddedAfterARemovalStillGoesLast() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
@@ -173,7 +173,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.tablesOf(project, item).getList("name"), List.of(Structure.OTHER_ITEM, "Villa 2", "Villa 1"));
     }
 
-    @Test(description = "A table holding entries becomes a contract whose entries are its payments but is never removed", testName = "379252f5-42ad-4e5b-a45c-9f72c25b4f47", priority = 9)
+    @Test(description = "A table holding entries becomes a contract whose entries are its payments but is never removed", testName = "379252f5-42ad-4e5b-a45c-9f72c25b4f47", priority = 9, groups = "UC-012")
     public void aTableHoldingEntriesBecomesAContractWhoseEntriesAreItsPaymentsButIsNeverRemoved() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
@@ -189,7 +189,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.tablesOf(project, item).getList("collect { it.name + ' ' + it.kind }"), List.of(Structure.OTHER_ITEM + " table", "Contractor Co contract"));
     }
 
-    @Test(description = "An items only table is removed too and the item then offers none", testName = "3e30255c-034f-46cb-9624-07d2c77e7fa1", priority = 10)
+    @Test(description = "An items only table is removed too and the item then offers none", testName = "3e30255c-034f-46cb-9624-07d2c77e7fa1", priority = 10, groups = "UC-012")
     public void anItemsOnlyTableIsRemovedTooAndTheItemThenOffersNone() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
@@ -198,7 +198,7 @@ public class ManageCategoriesAndItemsTest {
         assertFalse(enteredItemIds(Api.asAdmin(), project).contains(item));
     }
 
-    @Test(description = "An items tables are reordered as one list contracts too", testName = "41750933-8228-4de6-a2e6-1382d4953abe", priority = 11)
+    @Test(description = "An items tables are reordered as one list contracts too", testName = "41750933-8228-4de6-a2e6-1382d4953abe", priority = 11, groups = "UC-012")
     public void anItemsTablesAreReorderedAsOneListContractsToo() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
@@ -210,7 +210,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.tablesOf(project, item).getList("id"), order);
     }
 
-    @Test(description = "An item lists its tables and contracts with their entries and a new table goes last", testName = "afa28b04-88ab-4e14-9e51-7bb2149efc0d", priority = 12)
+    @Test(description = "An item lists its tables and contracts with their entries and a new table goes last", testName = "afa28b04-88ab-4e14-9e51-7bb2149efc0d", priority = 12, groups = "UC-012")
     public void anItemListsItsTablesAndContractsWithTheirEntriesAndANewTableGoesLast() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
@@ -223,7 +223,7 @@ public class ManageCategoriesAndItemsTest {
         assertTrue(listed.getList("count").stream().allMatch(count -> ((Integer) count) == 0));
     }
 
-    @Test(description = "An order of tables names every table exactly once", testName = "40e66a45-b514-4497-8538-f4940b25690e", priority = 13)
+    @Test(description = "An order of tables names every table exactly once", testName = "40e66a45-b514-4497-8538-f4940b25690e", priority = 13, groups = "UC-012")
     public void anOrderOfTablesNamesEveryTableExactlyOnce() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
@@ -236,7 +236,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.tablesOf(project, item).getList("id"), List.of(own, first));
     }
 
-    @Test(description = "One projects routes never reach anothers tables", testName = "52371f77-163c-46a2-bb0c-956aaa3c7497", priority = 14)
+    @Test(description = "One projects routes never reach anothers tables", testName = "52371f77-163c-46a2-bb0c-956aaa3c7497", priority = 14, groups = "UC-012")
     public void oneProjectsRoutesNeverReachAnothersTables() {
         final @NotNull String project = Projects.approved();
         final @NotNull String other = Projects.approved();
@@ -247,7 +247,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.tablesOf(other, Structure.itemId(other, Structure.OTHER_ITEM)).getList("name"), List.of(Structure.OTHER_ITEM, "Villa 1"));
     }
 
-    @Test(description = "Table_an item of either side takes tables and one with none takes its first", testName = "6976695a-8d17-47b3-a786-5266ecaad691", priority = 15)
+    @Test(description = "Table_an item of either side takes tables and one with none takes its first", testName = "6976695a-8d17-47b3-a786-5266ecaad691", priority = 15, groups = "UC-012")
     public void tableAnItemOfEitherSideTakesTablesAndOneWithNoneTakesItsFirst() {
         final @NotNull String project = Projects.approved();
         for (final @NotNull String name : List.of(Structure.EMPTY_ITEM, Structure.SALE)) {
@@ -256,7 +256,7 @@ public class ManageCategoriesAndItemsTest {
         }
     }
 
-    @Test(description = "Table_a table added is offered and takes a purchase", testName = "45534bbe-7eb9-4c2a-9680-deaa52d75c84", priority = 16)
+    @Test(description = "Table_a table added is offered and takes a purchase", testName = "45534bbe-7eb9-4c2a-9680-deaa52d75c84", priority = 16, groups = "UC-012")
     public void tableATableAddedIsOfferedAndTakesAPurchase() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
@@ -265,7 +265,7 @@ public class ManageCategoriesAndItemsTest {
         Entries.draftIn(project, item, table);
     }
 
-    @Test(description = "An item offers an expense each named table and each active contract in its sheets order", testName = "952c622a-ccbd-45da-a0f6-40aba46380a9", priority = 17)
+    @Test(description = "An item offers an expense each named table and each active contract in its sheets order", testName = "952c622a-ccbd-45da-a0f6-40aba46380a9", priority = 17, groups = "UC-012")
     public void anItemOffersAnExpenseEachNamedTableAndEachActiveContractInItsSheetsOrder() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
@@ -277,7 +277,7 @@ public class ManageCategoriesAndItemsTest {
                 List.of(Structure.firstTableId(project, item), table, active));
     }
 
-    @Test(description = "No disabled item or category and no item without a table is offered", testName = "5825d823-7bbc-46e6-b48d-a8a5bdf71a13", priority = 18)
+    @Test(description = "No disabled item or category and no item without a table is offered", testName = "5825d823-7bbc-46e6-b48d-a8a5bdf71a13", priority = 18, groups = "UC-012")
     public void noDisabledItemOrCategoryAndNoItemWithoutATableIsOffered() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
@@ -294,7 +294,7 @@ public class ManageCategoriesAndItemsTest {
         assertTrue(enteredItemIds(People.in(project, "recordEntries", "recordRevenue").asked(), project).containsAll(revenue));
     }
 
-    @Test(description = "An items side changes while it has no entry and it is offered on its new side", testName = "bf528b3a-49f0-4818-a28b-c70d38c2aee0", priority = 19)
+    @Test(description = "An items side changes while it has no entry and it is offered on its new side", testName = "bf528b3a-49f0-4818-a28b-c70d38c2aee0", priority = 19, groups = "UC-012")
     public void anItemsSideChangesWhileItHasNoEntryAndItIsOfferedOnItsNewSide() {
         final @NotNull String project = Projects.approved();
         changeSide(project, addItem(project, "", "Guarding", "expenses"), "revenue").then().statusCode(200);
@@ -302,7 +302,7 @@ public class ManageCategoriesAndItemsTest {
         assertFalse(offeredItemNames(project, "expenses").contains("Guarding"));
     }
 
-    @Test(description = "A changed side is in the history old and new", testName = "20a3d49e-d6ab-43b8-a927-527e9c947728", priority = 20)
+    @Test(description = "A changed side is in the history old and new", testName = "20a3d49e-d6ab-43b8-a927-527e9c947728", priority = 20, groups = "UC-012")
     public void aChangedSideIsInTheHistoryOldAndNew() {
         final @NotNull String project = Projects.approved();
         final @NotNull String name = "Item " + UUID.randomUUID().toString().substring(0, 6);
@@ -310,7 +310,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(History.said(Api.asAdmin(), project, "?area=structure").get(0), "changed item " + name);
     }
 
-    @Test(description = "An item with an entry keeps its side", testName = "c942df83-48d7-4e0f-860c-baf0f5f7e9e9", priority = 21)
+    @Test(description = "An item with an entry keeps its side", testName = "c942df83-48d7-4e0f-860c-baf0f5f7e9e9", priority = 21, groups = "UC-012")
     public void anItemWithAnEntryKeepsItsSide() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = addItem(project, "", "Guarding", "expenses");
@@ -326,7 +326,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.item(project, "Rent").get("type"), "revenue");
     }
 
-    @Test(description = "Only finance changes a side and never another projects", testName = "ceb94af0-59d0-4bdf-9b36-2a0828e38895", priority = 22)
+    @Test(description = "Only finance changes a side and never another projects", testName = "ceb94af0-59d0-4bdf-9b36-2a0828e38895", priority = 22, groups = "UC-012")
     public void onlyFinanceChangesASideAndNeverAnotherProjects() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = addItem(project, "", "Guarding", "expenses");
@@ -336,7 +336,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.item(project, "Guarding").get("type"), "expenses");
     }
 
-    @Test(description = "A table takes another name and other columns at any time", testName = "cd0184d9-7bda-43fe-8756-5bd44bc7f0b8", priority = 23)
+    @Test(description = "A table takes another name and other columns at any time", testName = "cd0184d9-7bda-43fe-8756-5bd44bc7f0b8", priority = 23, groups = "UC-012")
     public void aTableTakesAnotherNameAndOtherColumnsAtAnyTime() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
@@ -353,7 +353,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.tablesOf(project, item).getString("[0].name"), "Steel");
     }
 
-    @Test(description = "An item is added on its side and revenue entry offers every revenue item and no expense one", testName = "36f4c864-2dde-44b6-83d1-41155d6149f9", priority = 24)
+    @Test(description = "An item is added on its side and revenue entry offers every revenue item and no expense one", testName = "36f4c864-2dde-44b6-83d1-41155d6149f9", priority = 24, groups = "UC-012")
     public void anItemIsAddedOnItsSideAndRevenueEntryOffersEveryRevenueItemAndNoExpenseOne() {
         final @NotNull String project = Projects.approved();
         addItem(project, Structure.categoryId(project, "إيرادات أخرى"), "Rent", "revenue");
@@ -363,7 +363,7 @@ public class ManageCategoriesAndItemsTest {
         assertTrue(revenue.stream().noneMatch(expenses::contains), "revenue offers an expense item: " + revenue);
     }
 
-    @Test(description = "An item is added with its tables each with its name and its columns", testName = "7f766d99-eb66-44f0-9100-0b390a64e2a4", priority = 25)
+    @Test(description = "An item is added with its tables each with its name and its columns", testName = "7f766d99-eb66-44f0-9100-0b390a64e2a4", priority = 25, groups = "UC-012")
     public void anItemIsAddedWithItsTablesEachWithItsNameAndItsColumns() {
         final @NotNull String project = Projects.approved();
         final @NotNull List<Map<String, Object>> purchases = Structure.ticks(project, Structure.PURCHASE_COLUMNS);
@@ -377,7 +377,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/contracts").then().extract().jsonPath().getFloat("find { it.itemId == '" + item + "' }.value"), 5000f);
     }
 
-    @Test(description = "An item is added on its side at the end of its category", testName = "07022213-5818-49b4-bd3f-add2f759ec88", priority = 26)
+    @Test(description = "An item is added on its side at the end of its category", testName = "07022213-5818-49b4-bd3f-add2f759ec88", priority = 26, groups = "UC-012")
     public void anItemIsAddedOnItsSideAtTheEndOfItsCategory() {
         final @NotNull String project = Projects.approved();
         Structure.addItem(Api.asAdmin(), project, Structure.categoryId(project, "الإشراف"), "  Safety  ", "expenses").then().statusCode(201).body("name", equalTo("Safety"))
@@ -385,7 +385,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.of(project).getList("find { it.name == 'الإشراف' }.items.name").getLast(), "Safety");
     }
 
-    @Test(description = "A waiting or rejected project has no structure to read", testName = "ca7e32cc-2e58-416a-a7c9-c6520a3917b3", priority = 27)
+    @Test(description = "A waiting or rejected project has no structure to read", testName = "ca7e32cc-2e58-416a-a7c9-c6520a3917b3", priority = 27, groups = "UC-012")
     public void aWaitingOrRejectedProjectHasNoStructureToRead() {
         final @NotNull String waiting = Projects.pending();
         final @NotNull String rejected = Projects.pending();
@@ -396,7 +396,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.of(waiting).getList("name"), List.of());
     }
 
-    @Test(description = "A change in one project leaves other projects alone", testName = "08e83dbd-eca2-4aa0-8b4a-a8aed569af8d", priority = 28)
+    @Test(description = "A change in one project leaves other projects alone", testName = "08e83dbd-eca2-4aa0-8b4a-a8aed569af8d", priority = 28, groups = "UC-012")
     public void aChangeInOneProjectLeavesOtherProjectsAlone() {
         final @NotNull String project = Projects.approved();
         final @NotNull String other = Projects.approved();
@@ -405,7 +405,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.of(other).getList("name"), Structure.LINES);
     }
 
-    @Test(description = "A route of one project never reaches anothers rows", testName = "cddc0cde-8d23-4b95-8c46-b42358521910", priority = 29)
+    @Test(description = "A route of one project never reaches anothers rows", testName = "cddc0cde-8d23-4b95-8c46-b42358521910", priority = 29, groups = "UC-012")
     public void aRouteOfOneProjectNeverReachesAnothersRows() {
         final @NotNull String project = Projects.approved();
         final @NotNull String other = Projects.approved();
@@ -418,7 +418,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.of(other).getList("name"), Structure.LINES);
     }
 
-    @Test(description = "The order of categories is the order the report reads", testName = "8a0368a9-77e6-4575-aa6b-1361ea2824ab", priority = 30)
+    @Test(description = "The order of categories is the order the report reads", testName = "8a0368a9-77e6-4575-aa6b-1361ea2824ab", priority = 30, groups = "UC-012")
     public void theOrderOfCategoriesIsTheOrderTheReportReads() {
         final @NotNull String project = Projects.approved();
         final @NotNull List<String> ids = new ArrayList<>(Structure.of(project).getList("findAll { !it.isRevenue }.id"));
@@ -427,7 +427,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.of(project).getList("findAll { !it.isRevenue }.id"), ids);
     }
 
-    @Test(description = "The order of items is the order the report reads", testName = "f3609143-e0b3-4fbb-8cc5-7968eb66ed52", priority = 31)
+    @Test(description = "The order of items is the order the report reads", testName = "f3609143-e0b3-4fbb-8cc5-7968eb66ed52", priority = 31, groups = "UC-012")
     public void theOrderOfItemsIsTheOrderTheReportReads() {
         final @NotNull String project = Projects.approved();
         final @NotNull String category = Structure.categoryId(project, "العظم");
@@ -437,7 +437,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.of(project).getList("find { it.name == 'العظم' }.items.id"), ids);
     }
 
-    @Test(description = "An order must name every row exactly once", testName = "1268e6dc-f30a-48c8-a4cc-814d4f168f12", priority = 32)
+    @Test(description = "An order must name every row exactly once", testName = "1268e6dc-f30a-48c8-a4cc-814d4f168f12", priority = 32, groups = "UC-012")
     public void anOrderMustNameEveryRowExactlyOnce() {
         final @NotNull String project = Projects.approved();
         final @NotNull List<String> ids = Structure.of(project).getList("findAll { !it.isRevenue }.id");
@@ -451,7 +451,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.of(project).getList("name"), Structure.LINES);
     }
 
-    @Test(description = "A disabled item disappears from entry and stays listed", testName = "39cb2598-ad12-41f0-b475-727b0af2739c", priority = 33)
+    @Test(description = "A disabled item disappears from entry and stays listed", testName = "39cb2598-ad12-41f0-b475-727b0af2739c", priority = 33, groups = "UC-012")
     public void aDisabledItemDisappearsFromEntryAndStaysListed() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
@@ -460,14 +460,14 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.item(project, Structure.ITEM).get("isActive"), false);
     }
 
-    @Test(description = "No item is ever deleted", testName = "796448d9-5db2-4389-9db2-a15c8f4b0e51", priority = 34)
+    @Test(description = "No item is ever deleted", testName = "796448d9-5db2-4389-9db2-a15c8f4b0e51", priority = 34, groups = "UC-012")
     public void noItemIsEverDeleted() {
         final @NotNull String project = Projects.approved();
         given(Api.asAdmin()).delete("/projects/" + project + "/items/" + Structure.itemId(project, Structure.ITEM)).then().statusCode(405);
         assertEquals(Structure.of(project).getList("name"), Structure.LINES);
     }
 
-    @Test(description = "A disabled category takes its items out of entry and stays listed", testName = "fb5abc46-2bd1-4441-a3c4-95c6c7ba3446", priority = 35)
+    @Test(description = "A disabled category takes its items out of entry and stays listed", testName = "fb5abc46-2bd1-4441-a3c4-95c6c7ba3446", priority = 35, groups = "UC-012")
     public void aDisabledCategoryTakesItsItemsOutOfEntryAndStaysListed() {
         final @NotNull String project = Projects.approved();
         final @NotNull List<String> items = Structure.of(project).getList("find { it.name == 'العظم' }.items.id");
@@ -476,7 +476,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.of(project).getString("find { it.name == 'العظم' }.isActive"), "false");
     }
 
-    @Test(description = "A disabled item comes back when enabled", testName = "32850aba-f7ec-41d5-8c39-4f23dc17ae82", priority = 36)
+    @Test(description = "A disabled item comes back when enabled", testName = "32850aba-f7ec-41d5-8c39-4f23dc17ae82", priority = 36, groups = "UC-012")
     public void aDisabledItemComesBackWhenEnabled() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
@@ -486,14 +486,14 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.item(project, Structure.ITEM).get("isActive"), true);
     }
 
-    @Test(description = "An expense item is not offered for revenue", testName = "062c8c7d-f94f-4658-9af1-8c48bba6627c", priority = 37)
+    @Test(description = "An expense item is not offered for revenue", testName = "062c8c7d-f94f-4658-9af1-8c48bba6627c", priority = 37, groups = "UC-012")
     public void anExpenseItemIsNotOfferedForRevenue() {
         final @NotNull String project = Projects.approved();
         assertFalse(offeredItemNames(project, "revenue").contains(Structure.ITEM));
         assertTrue(offeredItemNames(project, "expenses").contains(Structure.ITEM));
     }
 
-    @Test(description = "A revenue item is not offered for expenses", testName = "ab91d5fc-b11d-449c-abce-85f50f3eda0b", priority = 38)
+    @Test(description = "A revenue item is not offered for expenses", testName = "ab91d5fc-b11d-449c-abce-85f50f3eda0b", priority = 38, groups = "UC-012")
     public void aRevenueItemIsNotOfferedForExpenses() {
         final @NotNull String project = Projects.approved();
         assertFalse(offeredItemNames(project, "expenses").contains(Structure.SALE));
@@ -501,7 +501,7 @@ public class ManageCategoriesAndItemsTest {
         given(Api.asAdmin()).get("/projects/" + project + "/categories/offered?itemType=sideways").then().statusCode(400);
     }
 
-    @Test(description = "A new item is offered to field at once", testName = "de7dc3b8-cd9b-4506-b7e2-1879315346f6", priority = 39)
+    @Test(description = "A new item is offered to field at once", testName = "de7dc3b8-cd9b-4506-b7e2-1879315346f6", priority = 39, groups = "UC-012")
     public void aNewItemIsOfferedToFieldAtOnce() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = People.in(project, "recordEntries");
@@ -509,7 +509,7 @@ public class ManageCategoriesAndItemsTest {
         assertTrue(enteredItemIds(field.asked(), project).contains(item));
     }
 
-    @Test(description = "A category or an item needs a name of at most100 characters and a table may have none", testName = "ee865f9e-e950-40b5-ac2c-f2833899070d", priority = 40)
+    @Test(description = "A category or an item needs a name of at most100 characters and a table may have none", testName = "ee865f9e-e950-40b5-ac2c-f2833899070d", priority = 40, groups = "UC-012")
     public void aCategoryOrAnItemNeedsANameOfAtMost100CharactersAndATableMayHaveNone() {
         final @NotNull String project = Projects.approved();
         final @NotNull String category = Structure.categoryId(project, "الإشراف");
@@ -524,7 +524,7 @@ public class ManageCategoriesAndItemsTest {
         Structure.addTable(project, item, "");
     }
 
-    @Test(description = "Two tables of one item never have one name nor two of them none", testName = "685d6eaf-1830-4583-90da-152991819b06", priority = 41)
+    @Test(description = "Two tables of one item never have one name nor two of them none", testName = "685d6eaf-1830-4583-90da-152991819b06", priority = 41, groups = "UC-012")
     public void twoTablesOfOneItemNeverHaveOneNameNorTwoOfThemNone() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
@@ -535,7 +535,7 @@ public class ManageCategoriesAndItemsTest {
         Structure.addTable(project, Structure.itemId(project, Structure.ITEM), "Villa 1");
     }
 
-    @Test(description = "Everyone with access reads the structure and only finance changes it", testName = "4c1ca8b1-c36b-4852-a5bb-0c9778d0bf13", priority = 42)
+    @Test(description = "Everyone with access reads the structure and only finance changes it", testName = "4c1ca8b1-c36b-4852-a5bb-0c9778d0bf13", priority = 42, groups = "UC-012")
     public void everyoneWithAccessReadsTheStructureAndOnlyFinanceChangesIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person reader = People.in(project);
@@ -545,7 +545,7 @@ public class ManageCategoriesAndItemsTest {
         given(People.in(Projects.approved()).asked()).get("/projects/" + project + "/categories").then().statusCode(403);
     }
 
-    @Test(description = "A finished project refuses every change and stays readable", testName = "257818a8-e014-4f01-b909-896671373ccb", priority = 43)
+    @Test(description = "A finished project refuses every change and stays readable", testName = "257818a8-e014-4f01-b909-896671373ccb", priority = 43, groups = "UC-012")
     public void aFinishedProjectRefusesEveryChangeAndStaysReadable() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
@@ -557,7 +557,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.of(project).getList("name"), Structure.LINES);
     }
 
-    @Test(description = "The expenses are listed first and the revenue after each in its order", testName = "171c5689-4a33-41f3-b452-214d9e7106d2", priority = 44)
+    @Test(description = "The expenses are listed first and the revenue after each in its order", testName = "171c5689-4a33-41f3-b452-214d9e7106d2", priority = 44, groups = "UC-012")
     public void theExpensesAreListedFirstAndTheRevenueAfterEachInItsOrder() {
         final @NotNull JsonPath structure = Structure.of(Projects.approved());
         assertEquals(structure.getList("name"), Structure.LINES);
@@ -565,7 +565,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(structure.getList("collect { it.items.size() }"), List.of(1, 6, 9, 14, 2, 1, 1, 1));
     }
 
-    @Test(description = "An item added standing alone is a line of its side by itself", testName = "1387f9dc-25e7-40cc-b80c-cf7bf454d4af", priority = 45)
+    @Test(description = "An item added standing alone is a line of its side by itself", testName = "1387f9dc-25e7-40cc-b80c-cf7bf454d4af", priority = 45, groups = "UC-012")
     public void anItemAddedStandingAloneIsALineOfItsSideByItself() {
         final @NotNull String project = Projects.approved();
         Structure.addItem(Api.asAdmin(), project, "", "Guarding", "expenses").then().statusCode(201);
@@ -576,7 +576,7 @@ public class ManageCategoriesAndItemsTest {
         assertTrue(summary.prettify().contains("Guarding") && summary.prettify().contains("Rent"), summary.prettify());
     }
 
-    @Test(description = "An item goes to a category of its side alone", testName = "8cecba76-4acc-48cd-9437-c27e6c22b195", priority = 46)
+    @Test(description = "An item goes to a category of its side alone", testName = "8cecba76-4acc-48cd-9437-c27e6c22b195", priority = 46, groups = "UC-012")
     public void anItemGoesToACategoryOfItsSideAlone() {
         final @NotNull String project = Projects.approved();
         final @NotNull String expenses = Structure.categoryId(project, "الإشراف");
@@ -587,7 +587,7 @@ public class ManageCategoriesAndItemsTest {
         refusedAs(changeSide(project, Structure.itemId(project, "الخرسانة"), "revenue"), 409, "itemOfOtherSide");
     }
 
-    @Test(description = "An item moves into and out of a category of its side at any time", testName = "da3becfd-7e19-43a2-b03b-b5ea16b26a5c", priority = 47)
+    @Test(description = "An item moves into and out of a category of its side at any time", testName = "da3becfd-7e19-43a2-b03b-b5ea16b26a5c", priority = 47, groups = "UC-012")
     public void anItemMovesIntoAndOutOfACategoryOfItsSideAtAnyTime() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
@@ -599,7 +599,7 @@ public class ManageCategoriesAndItemsTest {
         move(project, item, UUID.randomUUID().toString()).then().statusCode(404);
     }
 
-    @Test(description = "A main category is added to a side renamed and deleted while it holds no item", testName = "e3126420-d5c8-4207-a5f8-7b714f8ab6b2", priority = 48)
+    @Test(description = "A main category is added to a side renamed and deleted while it holds no item", testName = "e3126420-d5c8-4207-a5f8-7b714f8ab6b2", priority = 48, groups = "UC-012")
     public void aMainCategoryIsAddedToASideRenamedAndDeletedWhileItHoldsNoItem() {
         final @NotNull String project = Projects.approved();
         final @NotNull String path = "/projects/" + project + "/categories";
@@ -614,7 +614,7 @@ public class ManageCategoriesAndItemsTest {
         assertFalse(Structure.of(project).getList("name").contains("Lands"));
     }
 
-    @Test(description = "A contracts tick needs the contract permissions beside the table ones", testName = "f9d54d8e-79fc-49a8-b56a-6387edc7b89e", priority = 49)
+    @Test(description = "A contracts tick needs the contract permissions beside the table ones", testName = "f9d54d8e-79fc-49a8-b56a-6387edc7b89e", priority = 49, groups = "UC-012")
     public void aContractsTickNeedsTheContractPermissionsBesideTheTableOnes() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person structure = People.in(project, "addItems", "addTables", "editTables", "deleteTables");
@@ -629,7 +629,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.tablesOf(project, item).getList("collect { it.name + ' ' + it.kind }"), List.of(Structure.OTHER_ITEM + " table", "Contractor Co contract"));
     }
 
-    @Test(description = "A contract holding no payment is unticked back to a table", testName = "98a5afec-ade9-4042-b1b4-979135289890", priority = 50)
+    @Test(description = "A contract holding no payment is unticked back to a table", testName = "98a5afec-ade9-4042-b1b4-979135289890", priority = 50, groups = "UC-012")
     public void aContractHoldingNoPaymentIsUntickedBackToATable() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
@@ -639,14 +639,14 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/contracts").then().extract().jsonPath().getList("$"), List.of());
     }
 
-    @Test(description = "A revenue item takes no contract", testName = "0da4b838-12fc-4b49-b058-83b6f6dea42f", priority = 51)
+    @Test(description = "A revenue item takes no contract", testName = "0da4b838-12fc-4b49-b058-83b6f6dea42f", priority = 51, groups = "UC-012")
     public void aRevenueItemTakesNoContract() {
         final @NotNull String project = Projects.approved();
         refusedAs(asAdmin("POST", tables(project, Structure.itemId(project, Structure.SALE)), contractTable(project)), 400, "itemNotOffered");
         refusedAs(Structure.addItem(Api.asAdmin(), project, "", "Rent", "revenue", List.of(contractTable(project))), 400, "itemNotOffered");
     }
 
-    @Test(description = "A table ticking a column the project lacks is refused and adds nothing", testName = "1976f34e-e21c-4119-8322-a423a9fbb220", priority = 53)
+    @Test(description = "A table ticking a column the project lacks is refused and adds nothing", testName = "1976f34e-e21c-4119-8322-a423a9fbb220", priority = 53, groups = "UC-012")
     public void aTableTickingAColumnTheProjectLacksIsRefusedAndAddsNothing() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> table = Map.of("name", "Extra", "columns", List.of(Map.of("columnId", "00000000-0000-0000-0000-000000000000", "isRequired", false)));
@@ -658,7 +658,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.tablesOf(project, item).getList("name"), List.of("Partner One"));
     }
 
-    @Test(description = "A contract holding a payment is unticked its payments becoming purchases but is never removed", testName = "97e14620-a54c-4703-95e4-42678cb6b3a2", priority = 54)
+    @Test(description = "A contract holding a payment is unticked its payments becoming purchases but is never removed", testName = "97e14620-a54c-4703-95e4-42678cb6b3a2", priority = 54, groups = "UC-012")
     public void aContractHoldingAPaymentIsUntickedItsPaymentsBecomingPurchasesButNeverRemoved() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
@@ -670,7 +670,7 @@ public class ManageCategoriesAndItemsTest {
         refusedAs(given(Api.asAdmin()).delete(tables(project, item) + "/" + contract), 409, "tableHasEntries");
     }
 
-    @Test(description = "Each table counts its approved entries alone", testName = "85cbdb60-40fd-4e9e-b74e-d737834b316f", priority = 55)
+    @Test(description = "Each table counts its approved entries alone", testName = "85cbdb60-40fd-4e9e-b74e-d737834b316f", priority = 55, groups = "UC-012")
     public void eachTableCountsItsApprovedEntriesAlone() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
@@ -685,7 +685,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.tablesOf(project, item).getInt("find { it.id == '" + table + "' }.count"), 2);
     }
 
-    @Test(description = "A table moves to another item of its side with its entries, last among its tables, and History says so", testName = "cd89644c-d25d-43e2-a6a5-a65f21d6b5e9", priority = 56)
+    @Test(description = "A table moves to another item of its side with its entries, last among its tables, and History says so", testName = "cd89644c-d25d-43e2-a6a5-a65f21d6b5e9", priority = 56, groups = "UC-012")
     public void aTableMovesToAnotherItemOfItsSideWithItsEntriesLastAmongItsTablesAndHistorySaysSo() {
         final @NotNull String project = Projects.approved();
         final @NotNull String from = Structure.itemId(project, Structure.OTHER_ITEM), to = Structure.itemId(project, Structure.ITEM);
@@ -702,7 +702,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(History.said(Api.asAdmin(), project, "?area=structure").getFirst(), "changed table Villa 1");
     }
 
-    @Test(description = "A table with no name of its own keeps the title it showed when it moves", testName = "3e236bc4-3c2c-437e-b0a6-b8fca1a8512d", priority = 57)
+    @Test(description = "A table with no name of its own keeps the title it showed when it moves", testName = "3e236bc4-3c2c-437e-b0a6-b8fca1a8512d", priority = 57, groups = "UC-012")
     public void aTableWithNoNameOfItsOwnKeepsTheTitleItShowedWhenItMoves() {
         final @NotNull String project = Projects.approved();
         final @NotNull String from = Structure.itemId(project, Structure.OTHER_ITEM), to = Structure.itemId(project, Structure.ITEM);
@@ -711,7 +711,7 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.tableName(project, to, own), Structure.OTHER_ITEM);
     }
 
-    @Test(description = "A table moves only to an enabled item of its side, and a refused move leaves it where it was", testName = "08e9cbe5-d6d0-47da-a759-ff157ff4c6cc", priority = 58)
+    @Test(description = "A table moves only to an enabled item of its side, and a refused move leaves it where it was", testName = "08e9cbe5-d6d0-47da-a759-ff157ff4c6cc", priority = 58, groups = "UC-012")
     public void aTableMovesOnlyToAnEnabledItemOfItsSideAndARefusedMoveLeavesItWhereItWas() {
         final @NotNull String project = Projects.approved();
         final @NotNull String from = Structure.itemId(project, Structure.OTHER_ITEM);
@@ -723,7 +723,7 @@ public class ManageCategoriesAndItemsTest {
         assertTrue(Structure.tablesOf(project, from).getList("id").contains(table));
     }
 
-    @Test(description = "A table named as a table of the item it moves to is refused", testName = "a2d85f32-d940-4b81-9dbb-6165232e69e5", priority = 59)
+    @Test(description = "A table named as a table of the item it moves to is refused", testName = "a2d85f32-d940-4b81-9dbb-6165232e69e5", priority = 59, groups = "UC-012")
     public void aTableNamedAsATableOfTheItemItMovesToIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull String from = Structure.itemId(project, Structure.OTHER_ITEM), to = Structure.itemId(project, Structure.ITEM);
@@ -733,7 +733,7 @@ public class ManageCategoriesAndItemsTest {
         assertTrue(Structure.tablesOf(project, from).getList("id").contains(table));
     }
 
-    @Test(description = "A table moves only for whoever may edit tables, and never in a finished project", testName = "19b78a56-1d8c-40fd-97f2-1240f10d5705", priority = 60)
+    @Test(description = "A table moves only for whoever may edit tables, and never in a finished project", testName = "19b78a56-1d8c-40fd-97f2-1240f10d5705", priority = 60, groups = "UC-012")
     public void aTableMovesOnlyForWhoeverMayEditTablesAndNeverInAFinishedProject() {
         final @NotNull String project = Projects.approved();
         final @NotNull String from = Structure.itemId(project, Structure.OTHER_ITEM), to = Structure.itemId(project, Structure.ITEM);
@@ -746,7 +746,7 @@ public class ManageCategoriesAndItemsTest {
         assertTrue(Structure.tablesOf(project, to).getList("id").contains(table));
     }
 
-    @Test(description = "A moved tables approved entries count in the report of its new item and leave the old one", testName = "54f6545e-d5e5-4ff7-b845-2a9571d00e23", priority = 61)
+    @Test(description = "A moved tables approved entries count in the report of its new item and leave the old one", testName = "54f6545e-d5e5-4ff7-b845-2a9571d00e23", priority = 61, groups = "UC-012")
     public void aMovedTablesApprovedEntriesCountInTheReportOfItsNewItemAndLeaveTheOldOne() {
         final @NotNull String project = Projects.approved();
         final @NotNull String from = Structure.itemId(project, Structure.OTHER_ITEM), to = Structure.itemId(project, Structure.ITEM);
@@ -767,7 +767,7 @@ public class ManageCategoriesAndItemsTest {
         assertFalse(fromAfter.getList("tables.id").contains(table));
     }
 
-    @Test(description = "Deleting a contracts table asks to edit contracts beside deleting tables", testName = "2039a1ea-bb6f-4c33-9b03-b77dde00c58d", priority = 62)
+    @Test(description = "Deleting a contracts table asks to edit contracts beside deleting tables", testName = "2039a1ea-bb6f-4c33-9b03-b77dde00c58d", priority = 62, groups = "UC-012")
     public void deletingAContractsTableAsksToEditContractsBesideDeletingTables() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);

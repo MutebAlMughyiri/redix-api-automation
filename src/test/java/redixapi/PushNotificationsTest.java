@@ -58,7 +58,7 @@ public class PushNotificationsTest {
         project = Projects.approved();
     }
 
-    @Test(description = "UC-036 R1, R5: an entry sent is pushed to whoever decides it, the project's name its title, the bell's words its text, the bell row its data", testName = "e592b61a-2bc8-4383-8345-f8c8bb27da2c", priority = 1)
+    @Test(description = "UC-036 R1, R5: an entry sent is pushed to whoever decides it, the project's name its title, the bell's words its text, the bell row its data", testName = "e592b61a-2bc8-4383-8345-f8c8bb27da2c", priority = 1, groups = "UC-036")
     public void anEntrySentIsPushedToWhoeverDecidesIt() {
         final @NotNull Person decider = People.in(project, "approveEntries");
         final @NotNull String token = Push.token();
@@ -74,7 +74,7 @@ public class PushNotificationsTest {
         assertEquals(told.get("entryId"), entry);
     }
 
-    @Test(description = "UC-036 R1, R2: an entry approved or rejected is pushed to whoever recorded it, through Huawei Push Kit for a phone without Google's services", testName = "a0ccf370-f84d-4554-a01e-2efee5abc357", priority = 2)
+    @Test(description = "UC-036 R1, R2: an entry approved or rejected is pushed to whoever recorded it, through Huawei Push Kit for a phone without Google's services", testName = "a0ccf370-f84d-4554-a01e-2efee5abc357", priority = 2, groups = "UC-036")
     public void aDecisionIsPushedToWhoeverRecordedTheEntry() {
         final @NotNull Person recorder = People.in(project, "recordEntries", "sendEntries", "chargeAnyAccount");
         final @NotNull String token = Push.token();
@@ -96,7 +96,7 @@ public class PushNotificationsTest {
         assertEquals(rejected.row().get("entryId"), entries.getLast());
     }
 
-    @Test(description = "UC-036 R5: each phone is pushed in the language its app is set to, Arabic for one the words do not hold", testName = "3687b8de-f555-4aeb-bbeb-6b9c304216f0", priority = 3)
+    @Test(description = "UC-036 R5: each phone is pushed in the language its app is set to, Arabic for one the words do not hold", testName = "3687b8de-f555-4aeb-bbeb-6b9c304216f0", priority = 3, groups = "UC-036")
     public void eachPhoneIsPushedInItsAppsLanguage() {
         final @NotNull Person decider = People.in(project, "approveEntries");
         final @NotNull String arabic = Push.token(), english = Push.token(), french = Push.token();
@@ -110,7 +110,7 @@ public class PushNotificationsTest {
         assertEquals(Push.next(french).text(), Words.of("ar", "notifications.entrySubmitted"));
     }
 
-    @Test(description = "UC-036 R4: a phone signed out is pushed nothing, and the person's other phones still are", testName = "2699ecd1-2a2b-45c7-bd0b-87b9feb003c3", priority = 4)
+    @Test(description = "UC-036 R4: a phone signed out is pushed nothing, and the person's other phones still are", testName = "2699ecd1-2a2b-45c7-bd0b-87b9feb003c3", priority = 4, groups = "UC-036")
     public void aPhoneSignedOutIsPushedNothing() {
         final @NotNull Person decider = People.in(project, "approveEntries");
         final @NotNull String signedOut = Push.token(), signedIn = Push.token();
@@ -123,7 +123,7 @@ public class PushNotificationsTest {
         assertTrue(Push.nothingTo(signedOut), "the phone signed out");
     }
 
-    @Test(description = "UC-036 R6: a token its service calls gone is forgotten, and the person's other phones are pushed all the same", testName = "83915ea9-5d58-433e-956a-9f7bd663e523", priority = 5)
+    @Test(description = "UC-036 R6: a token its service calls gone is forgotten, and the person's other phones are pushed all the same", testName = "83915ea9-5d58-433e-956a-9f7bd663e523", priority = 5, groups = "UC-036")
     public void aTokenItsServiceCallsGoneIsForgotten() {
         final @NotNull Person decider = People.in(project, "approveEntries");
         final @NotNull String gone = Push.goneToken(), working = Push.token();
@@ -138,7 +138,7 @@ public class PushNotificationsTest {
         assertEquals(Push.askedFor(gone), 1, "forgotten once its service called it gone");
     }
 
-    @Test(description = "UC-036 R2: every kind the bell tells is pushed, a person added to a project told so on their phone; a token kept again by another person's phone moves to it", testName = "7fd7795e-1c06-4b2f-b6c8-fece9c458aa3", priority = 6)
+    @Test(description = "UC-036 R2: every kind the bell tells is pushed, a person added to a project told so on their phone; a token kept again by another person's phone moves to it", testName = "7fd7795e-1c06-4b2f-b6c8-fece9c458aa3", priority = 6, groups = "UC-036")
     public void aTokenMovesToThePhoneThatKeepsItLast() {
         final @NotNull Person first = People.in(project), second = People.in(project);
         final @NotNull String token = Push.token();
@@ -153,7 +153,7 @@ public class PushNotificationsTest {
         assertEquals(welcome.text(), Words.of("ar", "notifications.addedToProject"));
     }
 
-    @Test(description = "UC-036 R3: a change refused tells nobody and pushes nothing", testName = "44d66e7a-c37d-437d-9bd2-9f52fdb16bd5", priority = 7)
+    @Test(description = "UC-036 R3: a change refused tells nobody and pushes nothing", testName = "44d66e7a-c37d-437d-9bd2-9f52fdb16bd5", priority = 7, groups = "UC-036")
     public void aRefusedChangePushesNothing() {
         final @NotNull Person person = People.in(project);
         final @NotNull String token = Push.token();
@@ -163,7 +163,7 @@ public class PushNotificationsTest {
         assertTrue(Push.nothingTo(token));
     }
 
-    @Test(description = "UC-036: a push token is kept only for a signed-in phone, through firebase or huawei, of 1 to 4,096 characters", testName = "73d6d6d1-2d22-422e-9713-2b2d36cea54b", priority = 8)
+    @Test(description = "UC-036: a push token is kept only for a signed-in phone, through firebase or huawei, of 1 to 4,096 characters", testName = "73d6d6d1-2d22-422e-9713-2b2d36cea54b", priority = 8, groups = "UC-036")
     public void aPushTokenIsRefusedWhenItsServiceOrItsTokenIsNotOne() {
         final @NotNull RequestSpecification phone = People.in(project).asked();
         refusedAs(keep(phone, "apple", Push.token(), "ar"), 400, "invalidPushService");

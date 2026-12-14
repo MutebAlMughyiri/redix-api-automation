@@ -65,7 +65,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         return given(as).get("/projects/" + projectId + "/entry-tables").then().statusCode(200).extract().jsonPath().getList("collectMany { it.items.collectMany { it.tables.id } }");
     }
 
-    @Test(description = "Add entry offers revenue tables only to whoever records revenue", testName = "5c589f1e-b937-4074-b9f1-017ebe2057cf", priority = 1)
+    @Test(description = "Add entry offers revenue tables only to whoever records revenue", testName = "5c589f1e-b937-4074-b9f1-017ebe2057cf", priority = 1, groups = "UC-047")
     public void addEntryOffersRevenueTablesOnlyToWhoeverRecordsRevenue() {
         final @NotNull Revenue revenue = revenue();
         final @NotNull String purchases = (String) Entries.purchaseOf(revenue.project(), Structure.itemId(revenue.project(), Structure.ITEM)).get("tableId");
@@ -77,7 +77,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         assertEquals(offered(People.in(revenue.project(), "seeReports").asked(), revenue.project()), List.of());
     }
 
-    @Test(description = "A rejected revenue entry is fixed and sent again in one edit", testName = "48433a31-65a0-4942-8362-1e61d4db877d", priority = 2)
+    @Test(description = "A rejected revenue entry is fixed and sent again in one edit", testName = "48433a31-65a0-4942-8362-1e61d4db877d", priority = 2, groups = "UC-047")
     public void aRejectedRevenueEntryIsFixedAndSentAgainInOneEdit() {
         final @NotNull Revenue revenue = revenue();
         final @NotNull Map<String, Object> body = money(revenue.project(), revenue.capital(), revenue.partner(), 500, true);
@@ -89,7 +89,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
                 .body("amount", equalTo(600f));
     }
 
-    @Test(description = "An entry read to be changed names its table whatever its kind", testName = "a22833e8-6641-47fc-a5c4-00e99e567abe", priority = 3)
+    @Test(description = "An entry read to be changed names its table whatever its kind", testName = "a22833e8-6641-47fc-a5c4-00e99e567abe", priority = 3, groups = "UC-047")
     public void anEntryReadToBeChangedNamesItsTableWhateverItsKind() {
         final @NotNull Revenue revenue = revenue();
         final @NotNull Map<String, Object> purchase = Entries.purchaseOf(revenue.project(), Structure.itemId(revenue.project(), Structure.ITEM));
@@ -105,7 +105,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         });
     }
 
-    @Test(description = "A revenue entry posted twice is one entry", testName = "ce1e80f6-79ea-4bdb-8006-73d56bcd5ded", priority = 4)
+    @Test(description = "A revenue entry posted twice is one entry", testName = "ce1e80f6-79ea-4bdb-8006-73d56bcd5ded", priority = 4, groups = "UC-047")
     public void aRevenueEntryPostedTwiceIsOneEntry() {
         final @NotNull Revenue revenue = revenue();
         final @NotNull Map<String, Object> body = money(revenue.project(), revenue.capital(), revenue.partner(), 500, true);
@@ -114,7 +114,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         assertEquals(given(Api.asAdmin()).get("/projects/" + revenue.project() + "/entries").then().extract().jsonPath().getList("findAll { it.id == '" + body.get("id") + "' }").size(), 1);
     }
 
-    @Test(description = "Revenue kept as a draft tells nobody", testName = "2c06687f-3a10-4284-9517-a070b8c29fa1", priority = 5)
+    @Test(description = "Revenue kept as a draft tells nobody", testName = "2c06687f-3a10-4284-9517-a070b8c29fa1", priority = 5, groups = "UC-047")
     public void revenueKeptAsADraftTellsNobody() {
         final @NotNull Revenue revenue = revenue();
         final @NotNull RequestSpecification approver = People.in(revenue.project(), "approveEntries").asked();
@@ -123,7 +123,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         assertEquals(given(approver).get("/notifications").then().statusCode(200).extract().jsonPath().getList("findAll { it.kind != 'addedToProject' }"), List.of());
     }
 
-    @Test(description = "A draft moved to another kind of table becomes that kind and keeps nothing of the old", testName = "21a0848f-c488-45f6-ac26-213715196867", priority = 6)
+    @Test(description = "A draft moved to another kind of table becomes that kind and keeps nothing of the old", testName = "21a0848f-c488-45f6-ac26-213715196867", priority = 6, groups = "UC-047")
     public void aDraftMovedToAnotherKindOfTableBecomesThatKindAndKeepsNothingOfTheOld() {
         final @NotNull Revenue revenue = revenue();
         final @NotNull Map<String, Object> purchase = Entries.purchaseOf(revenue.project(), Structure.itemId(revenue.project(), Structure.ITEM));
@@ -139,7 +139,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         assertNull(read.getString("entry.supplierId"));
     }
 
-    @Test(description = "Revenue is above zero and asks no payment method", testName = "0f12c3a0-c99c-4ec9-9adb-c562c7d75966", priority = 7)
+    @Test(description = "Revenue is above zero and asks no payment method", testName = "0f12c3a0-c99c-4ec9-9adb-c562c7d75966", priority = 7, groups = "UC-047")
     public void revenueIsAboveZeroAndAsksNoPaymentMethod() {
         final @NotNull Revenue revenue = revenue();
         for (final @NotNull Map<String, Object> negative : List.of(money(revenue.project(), revenue.sale(), revenue.saleTable(), -70, true),
@@ -157,7 +157,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         record(Api.asAdmin(), revenue.project(), money(revenue.project(), revenue.sale(), revenue.saleTable(), 70, true)).then().statusCode(201);
     }
 
-    @Test(description = "Revenue waits for approval counts once approved and reaches its account", testName = "80023e5e-dd6b-4646-a966-3092ca3719bc", priority = 8)
+    @Test(description = "Revenue waits for approval counts once approved and reaches its account", testName = "80023e5e-dd6b-4646-a966-3092ca3719bc", priority = 8, groups = "UC-047")
     public void revenueWaitsForApprovalCountsOnceApprovedAndReachesItsAccount() {
         final @NotNull Revenue revenue = revenue();
         final @NotNull Map<String, Object> body = money(revenue.project(), revenue.sale(), revenue.saleTable(), 70, true);
@@ -175,7 +175,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
                 .getDouble("find { it.id == '" + body.get("accountId") + "' }.balance"), 70.0);
     }
 
-    @Test(description = "An item of a disabled category takes no revenue", testName = "8b43bb5e-2aea-4763-9902-ba2839cf125d", priority = 9)
+    @Test(description = "An item of a disabled category takes no revenue", testName = "8b43bb5e-2aea-4763-9902-ba2839cf125d", priority = 9, groups = "UC-047")
     public void anItemOfADisabledCategoryTakesNoRevenue() {
         final @NotNull Revenue revenue = revenue();
         sold(revenue, 70);
@@ -184,7 +184,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         refusedAs(record(Api.asAdmin(), revenue.project(), money(revenue.project(), revenue.sale(), revenue.saleTable(), 70, true)), 400, "unknownTable");
     }
 
-    @Test(description = "The summary keeps revenue categories apart and they add up to the revenue for every reader", testName = "c5d3508b-098e-4fd5-bcc1-62cdfcf6c092", priority = 10)
+    @Test(description = "The summary keeps revenue categories apart and they add up to the revenue for every reader", testName = "c5d3508b-098e-4fd5-bcc1-62cdfcf6c092", priority = 10, groups = "UC-047")
     public void theSummaryKeepsRevenueCategoriesApartAndTheyAddUpToTheRevenueForEveryReader() {
         final @NotNull Revenue revenue = revenue();
         final @NotNull String moved = record(Api.asAdmin(), revenue.project(), money(revenue.project(), revenue.capital(), revenue.partner(), 500, true)).then().statusCode(201)
@@ -199,7 +199,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         assertFalse(summary.getList("revenueCategories.id").stream().anyMatch(expenses::contains), summary.prettify());
     }
 
-    @Test(description = "A waiting revenue entry is deleted", testName = "ec534746-cc3e-48d2-bc8d-99146e38dfcc", priority = 11)
+    @Test(description = "A waiting revenue entry is deleted", testName = "ec534746-cc3e-48d2-bc8d-99146e38dfcc", priority = 11, groups = "UC-047")
     public void aWaitingRevenueEntryIsDeleted() {
         final @NotNull Revenue revenue = revenue();
         final @NotNull String sale = sold(revenue, 70);
@@ -211,7 +211,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         assertEquals(given(Api.asAdmin()).get("/projects/" + revenue.project() + "/entries").then().statusCode(200).extract().jsonPath().getList("$"), List.of());
     }
 
-    @Test(description = "Removing an approved sale takes it out of the revenue", testName = "0e8eebaa-8d08-4811-8909-ebbdd153c0d4", priority = 12)
+    @Test(description = "Removing an approved sale takes it out of the revenue", testName = "0e8eebaa-8d08-4811-8909-ebbdd153c0d4", priority = 12, groups = "UC-047")
     public void removingAnApprovedSaleTakesItOutOfTheRevenue() {
         final @NotNull Revenue revenue = revenue();
         final @NotNull String sale = sold(revenue, 1150);
@@ -220,14 +220,14 @@ public class RecordAVatRefundOrSaleRevenueTest {
         assertEquals(summary(Api.asAdmin(), revenue.project()).getDouble("revenue"), 0.0);
     }
 
-    @Test(description = "The revenue list and the sales invoice are gone", testName = "50ca1c04-b5c4-4dcc-bbd8-fd1b45f3336b", priority = 13)
+    @Test(description = "The revenue list and the sales invoice are gone", testName = "50ca1c04-b5c4-4dcc-bbd8-fd1b45f3336b", priority = 13, groups = "UC-047")
     public void theRevenueListAndTheSalesInvoiceAreGone() {
         final @NotNull String project = Projects.approved();
         given(Api.asAdmin()).get("/projects/" + project + "/revenue").then().statusCode(404);
         given(Api.asAdmin()).body(Map.of("buyerName", "أحمد")).post("/projects/" + project + "/sales-invoices").then().statusCode(404);
     }
 
-    @Test(description = "Revenue comes into any active account even for whoever may charge none", testName = "42b0e502-9a4a-4e9e-80b9-e4e479dee9b4", priority = 14)
+    @Test(description = "Revenue comes into any active account even for whoever may charge none", testName = "42b0e502-9a4a-4e9e-80b9-e4e479dee9b4", priority = 14, groups = "UC-047")
     public void revenueComesIntoAnyActiveAccountEvenForWhoeverMayChargeNone() {
         final @NotNull Revenue revenue = revenue();
         final @NotNull RequestSpecification recorder = People.in(revenue.project(), "recordEntries", "recordRevenue").asked();

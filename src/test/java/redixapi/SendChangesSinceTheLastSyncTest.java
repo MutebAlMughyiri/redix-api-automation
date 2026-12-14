@@ -36,7 +36,7 @@ public class SendChangesSinceTheLastSyncTest {
         return synced.getString("lists.'" + address + "'");
     }
 
-    @Test(description = "A first sync answers every list at the address the app reads it at", testName = "1fba9ff3-dd60-43e7-91bc-b8eeea35d7a4", priority = 1)
+    @Test(description = "A first sync answers every list at the address the app reads it at", testName = "1fba9ff3-dd60-43e7-91bc-b8eeea35d7a4", priority = 1, groups = "UC-030")
     public void aFirstSyncAnswersEveryListAtTheAddressTheAppReadsItAt() {
         final @NotNull String project = Projects.approved();
         final @NotNull JsonPath synced = sync(Api.asAdmin(), project, "");
@@ -46,7 +46,7 @@ public class SendChangesSinceTheLastSyncTest {
         }
     }
 
-    @Test(description = "Each list holds what its own read answers", testName = "ff9f2df3-413c-49e3-8874-e6b96dfb7a67", priority = 2)
+    @Test(description = "Each list holds what its own read answers", testName = "ff9f2df3-413c-49e3-8874-e6b96dfb7a67", priority = 2, groups = "UC-030")
     public void eachListHoldsWhatItsOwnReadAnswers() {
         final @NotNull String project = Projects.approved();
         final @NotNull JsonPath synced = sync(Api.asAdmin(), project, "");
@@ -56,7 +56,7 @@ public class SendChangesSinceTheLastSyncTest {
         }
     }
 
-    @Test(description = "Nothing changed answers no lists", testName = "5590a573-405a-499c-bab6-042e599a910f", priority = 3)
+    @Test(description = "Nothing changed answers no lists", testName = "5590a573-405a-499c-bab6-042e599a910f", priority = 3, groups = "UC-030")
     public void nothingChangedAnswersNoLists() {
         final @NotNull String project = Projects.approved();
         final @NotNull String stamp = sync(Api.asAdmin(), project, "").getString("stamp");
@@ -65,7 +65,7 @@ public class SendChangesSinceTheLastSyncTest {
         assertEquals(again.getMap("lists"), Map.of());
     }
 
-    @Test(description = "An item finance added reaches the field at the next sync", testName = "aa748b85-6e4b-4196-9e86-225cc20b777d", priority = 4)
+    @Test(description = "An item finance added reaches the field at the next sync", testName = "aa748b85-6e4b-4196-9e86-225cc20b777d", priority = 4, groups = "UC-030")
     public void anItemFinanceAddedReachesTheFieldAtTheNextSync() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = People.in(project, "recordEntries");
@@ -77,7 +77,7 @@ public class SendChangesSinceTheLastSyncTest {
         assertTrue(list(next, "/projects/" + project + "/entry-tables").contains("Safety"));
     }
 
-    @Test(description = "A row that left a list changes the stamp too", testName = "0935677e-7478-433a-a09d-adf5925174bd", priority = 5)
+    @Test(description = "A row that left a list changes the stamp too", testName = "0935677e-7478-433a-a09d-adf5925174bd", priority = 5, groups = "UC-030")
     public void aRowThatLeftAListChangesTheStampToo() {
         final @NotNull String project = Projects.approved();
         final @NotNull String stamp = sync(Api.asAdmin(), project, "").getString("stamp");
@@ -87,7 +87,7 @@ public class SendChangesSinceTheLastSyncTest {
         assertFalse(list(next, "/projects/" + project + "/entry-tables").contains(Structure.itemId(project, Structure.ITEM)));
     }
 
-    @Test(description = "The field keeps only the accounts they may charge", testName = "8b7904ed-cbdc-440e-b2af-58303d0fc0c1", priority = 6)
+    @Test(description = "The field keeps only the accounts they may charge", testName = "8b7904ed-cbdc-440e-b2af-58303d0fc0c1", priority = 6, groups = "UC-030")
     public void theFieldKeepsOnlyTheAccountsTheyMayCharge() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = People.in(project, "recordEntries");
@@ -97,7 +97,7 @@ public class SendChangesSinceTheLastSyncTest {
         assertEquals(synced.getList("lists.'/projects/" + project + "/accounts/offered'.name"), List.of("Site cash"));
     }
 
-    @Test(description = "The sync carries no entries", testName = "2fdf469d-d3e3-4ecb-9dd9-632f99b638ef", priority = 7)
+    @Test(description = "The sync carries no entries", testName = "2fdf469d-d3e3-4ecb-9dd9-632f99b638ef", priority = 7, groups = "UC-030")
     public void theSyncCarriesNoEntries() {
         final @NotNull String project = Projects.approved();
         Entries.draft(project);
@@ -106,14 +106,14 @@ public class SendChangesSinceTheLastSyncTest {
         given(Api.asAdmin()).get("/projects/" + project + "/entries/mine").then().statusCode(404);
     }
 
-    @Test(description = "Someone outside the project gets nothing", testName = "3292df03-b222-4edb-8e58-c307cf6db6c7", priority = 8)
+    @Test(description = "Someone outside the project gets nothing", testName = "3292df03-b222-4edb-8e58-c307cf6db6c7", priority = 8, groups = "UC-030")
     public void someoneOutsideTheProjectGetsNothing() {
         final @NotNull String project = Projects.approved();
         given(People.in(Projects.approved()).asked()).get("/projects/" + project + "/sync").then().statusCode(403);
         given(Api.anonymous()).get("/projects/" + project + "/sync").then().statusCode(401);
     }
 
-    @Test(description = "The sync leaves out a list the person may not read and answers the rest", testName = "ae64db67-0daa-49ee-855f-8cf691169fa5", priority = 9)
+    @Test(description = "The sync leaves out a list the person may not read and answers the rest", testName = "ae64db67-0daa-49ee-855f-8cf691169fa5", priority = 9, groups = "UC-030")
     public void theSyncLeavesOutAListThePersonMayNotReadAndAnswersTheRest() {
         final @NotNull String project = Projects.approved();
         final @NotNull String path = "/projects/" + project;

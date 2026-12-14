@@ -97,7 +97,7 @@ public class ManageAccountsAndCashCustodiesTest {
         return Accounts.history(person.asked(), projectId, query).stream().map(line -> line.get("id")).toList();
     }
 
-    @Test(description = "Finance adds a bank account with its opening balance", testName = "60b84ca4-2ff6-47d7-a5f6-e8e9dff7757e", priority = 1)
+    @Test(description = "Finance adds a bank account with its opening balance", testName = "60b84ca4-2ff6-47d7-a5f6-e8e9dff7757e", priority = 1, groups = "UC-015")
     public void financeAddsABankAccountWithItsOpeningBalance() {
         final @NotNull String project = Projects.approved();
         add(project, "bank", "  Bank A  ", "").then().statusCode(200);
@@ -109,7 +109,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertFalse(bank.getBoolean("isUsed"), "an account nothing names is not used");
     }
 
-    @Test(description = "Finance adds a cash custody held by someone in the project", testName = "f926d554-b580-4616-80d9-42b113bf5e28", priority = 2)
+    @Test(description = "Finance adds a cash custody held by someone in the project", testName = "f926d554-b580-4616-80d9-42b113bf5e28", priority = 2, groups = "UC-015")
     public void financeAddsACashCustodyHeldBySomeoneInTheProject() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person custodian = People.in(project);
@@ -120,7 +120,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertFalse(custody.getString("custodianName").isEmpty());
     }
 
-    @Test(description = "A bank account may have a custodian", testName = "5aad66ae-b2ca-4230-a1d8-3e68b4f7a235", priority = 3)
+    @Test(description = "A bank account may have a custodian", testName = "5aad66ae-b2ca-4230-a1d8-3e68b4f7a235", priority = 3, groups = "UC-015")
     public void aBankAccountMayHaveACustodian() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person custodian = People.in(project);
@@ -128,19 +128,19 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(listed(project).getString("find { it.name == 'Bank A' }.custodianId"), custodian.id());
     }
 
-    @Test(description = "An overdrawn account may open below zero", testName = "8f840cad-c9ce-4e22-be72-1405d7f98e4c", priority = 4, enabled = false)
+    @Test(description = "An overdrawn account may open below zero", testName = "8f840cad-c9ce-4e22-be72-1405d7f98e4c", priority = 4, enabled = false, groups = "UC-015")
     public void anOverdrawnAccountMayOpenBelowZero() {
         throw new AssertionError(RETIRED);
     }
 
-    @Test(description = "A cash custody needs a custodian", testName = "104dc725-fd06-4bc3-b9e7-15f5bfdc65dd", priority = 5)
+    @Test(description = "A cash custody needs a custodian", testName = "104dc725-fd06-4bc3-b9e7-15f5bfdc65dd", priority = 5, groups = "UC-015")
     public void aCashCustodyNeedsACustodian() {
         final @NotNull String project = Projects.approved();
         refusedAs(add(project, "cashCustody", "Site cash", ""), 400, "custodianRequired");
         assertEquals(listed(project).getList("name"), List.of());
     }
 
-    @Test(description = "An edit cannot leave a cash custody with nobody", testName = "6abdeb7d-0185-4b08-930e-87d90bd3b3b5", priority = 6)
+    @Test(description = "An edit cannot leave a cash custody with nobody", testName = "6abdeb7d-0185-4b08-930e-87d90bd3b3b5", priority = 6, groups = "UC-015")
     public void anEditCannotLeaveACashCustodyWithNobody() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person custodian = People.in(project);
@@ -149,7 +149,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(listed(project).getString("find { it.id == '" + custody + "' }.custodianId"), custodian.id());
     }
 
-    @Test(description = "A custodian must be in the project", testName = "e6bf7092-60e5-4492-901c-2e77f2e1c8c4", priority = 7)
+    @Test(description = "A custodian must be in the project", testName = "e6bf7092-60e5-4492-901c-2e77f2e1c8c4", priority = 7, groups = "UC-015")
     public void aCustodianMustBeInTheProject() {
         final @NotNull String project = Projects.approved();
         refusedAs(add(project, "cashCustody", "Site cash", People.in(Projects.approved()).id()), 400, "unknownCustodian");
@@ -157,7 +157,7 @@ public class ManageAccountsAndCashCustodiesTest {
         refusedAs(edit(project, bank, "Bank A", People.in(Projects.approved()).id()), 400, "unknownCustodian");
     }
 
-    @Test(description = "An account needs a name of at most100 characters", testName = "5d22d102-34db-40d8-bf77-15c9a9c3db56", priority = 8)
+    @Test(description = "An account needs a name of at most100 characters", testName = "5d22d102-34db-40d8-bf77-15c9a9c3db56", priority = 8, groups = "UC-015")
     public void anAccountNeedsANameOfAtMost100Characters() {
         final @NotNull String project = Projects.approved();
         refusedAs(add(project, "bank", "a".repeat(101), ""), 400, "invalidName");
@@ -169,17 +169,17 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(listed(project).getString("find { it.id == '" + bank + "' }.name"), "a".repeat(100));
     }
 
-    @Test(description = "An opening balance has two decimals and a limit", testName = "6046e2fd-3070-4306-b970-a10642f04ce3", priority = 9, enabled = false)
+    @Test(description = "An opening balance has two decimals and a limit", testName = "6046e2fd-3070-4306-b970-a10642f04ce3", priority = 9, enabled = false, groups = "UC-015")
     public void anOpeningBalanceHasTwoDecimalsAndALimit() {
         throw new AssertionError(RETIRED);
     }
 
-    @Test(description = "An edit changes the name the opening balance and the custodian", testName = "4f823c2b-f305-46f8-9192-9418f326f7aa", priority = 10, enabled = false)
+    @Test(description = "An edit changes the name the opening balance and the custodian", testName = "4f823c2b-f305-46f8-9192-9418f326f7aa", priority = 10, enabled = false, groups = "UC-015")
     public void anEditChangesTheNameTheOpeningBalanceAndTheCustodian() {
         throw new AssertionError(RETIRED + "; an edit of the name and the custodian is the 11th test, the type's staying the 3rd");
     }
 
-    @Test(description = "An edit can leave a bank account with nobody", testName = "e5c90d3b-fb51-4f56-8972-dcb1001fea87", priority = 11)
+    @Test(description = "An edit can leave a bank account with nobody", testName = "e5c90d3b-fb51-4f56-8972-dcb1001fea87", priority = 11, groups = "UC-015")
     public void anEditCanLeaveABankAccountWithNobody() {
         final @NotNull String project = Projects.approved();
         final @NotNull String bank = added(project, "bank", "Bank A", People.in(project).id());
@@ -190,17 +190,17 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(edited.getString("type"), "bank");
     }
 
-    @Test(description = "A changed opening balance is in the history old and new", testName = "d929184e-4c6b-4994-a5af-b0b10737412e", priority = 12, enabled = false)
+    @Test(description = "A changed opening balance is in the history old and new", testName = "d929184e-4c6b-4994-a5af-b0b10737412e", priority = 12, enabled = false, groups = "UC-015")
     public void aChangedOpeningBalanceIsInTheHistoryOldAndNew() {
         throw new AssertionError(RETIRED);
     }
 
-    @Test(description = "An opening balance cannot change once the account has an entry", testName = "197ff5d5-697f-4a76-b483-c80363a313f4", priority = 13, enabled = false)
+    @Test(description = "An opening balance cannot change once the account has an entry", testName = "197ff5d5-697f-4a76-b483-c80363a313f4", priority = 13, enabled = false, groups = "UC-015")
     public void anOpeningBalanceCannotChangeOnceTheAccountHasAnEntry() {
         throw new AssertionError(RETIRED);
     }
 
-    @Test(description = "An account with an entry still changes its name", testName = "8d2cedd3-ad6e-4fc6-b830-30e98878f43e", priority = 14)
+    @Test(description = "An account with an entry still changes its name", testName = "8d2cedd3-ad6e-4fc6-b830-30e98878f43e", priority = 14, groups = "UC-015")
     public void anAccountWithAnEntryStillChangesItsName() {
         final @NotNull String project = Projects.approved();
         Entries.draft(project);
@@ -209,7 +209,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(listed(project).getString("find { it.id == '" + bank + "' }.name"), "Renamed bank");
     }
 
-    @Test(description = "A disabled account leaves entry and stays on the list", testName = "fe6c8def-a6fb-410a-a575-8d311e999826", priority = 15)
+    @Test(description = "A disabled account leaves entry and stays on the list", testName = "fe6c8def-a6fb-410a-a575-8d311e999826", priority = 15, groups = "UC-015")
     public void aDisabledAccountLeavesEntryAndStaysOnTheList() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person finance = People.in(project, "recordEntries", "chargeAnyAccount");
@@ -219,7 +219,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(listed(project).getString("find { it.id == '" + bank + "' }.isActive"), "false");
     }
 
-    @Test(description = "Enabling brings an account back into entry", testName = "87ab739a-9794-4a89-a89c-eccf149f4529", priority = 16)
+    @Test(description = "Enabling brings an account back into entry", testName = "87ab739a-9794-4a89-a89c-eccf149f4529", priority = 16, groups = "UC-015")
     public void enablingBringsAnAccountBackIntoEntry() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person finance = People.in(project, "recordEntries", "chargeAnyAccount");
@@ -229,7 +229,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertTrue(offeredTo(finance, project).contains("Bank A"));
     }
 
-    @Test(description = "Banks come first then in the order they were added", testName = "fbe62904-c704-4887-930e-a7f1e29cbfe4", priority = 17)
+    @Test(description = "Banks come first then in the order they were added", testName = "fbe62904-c704-4887-930e-a7f1e29cbfe4", priority = 17, groups = "UC-015")
     public void banksComeFirstThenInTheOrderTheyWereAdded() {
         final @NotNull String project = Projects.approved();
         final @NotNull String custodian = People.in(project).id();
@@ -240,7 +240,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(listed(project).getList("name"), List.of("Bank one", "Bank two", "Cash one", "Cash two"));
     }
 
-    @Test(description = "A custodian sees their custody and every other account without changing them", testName = "b1f0d897-deb9-447e-9bd6-941ec1085882", priority = 18)
+    @Test(description = "A custodian sees their custody and every other account without changing them", testName = "b1f0d897-deb9-447e-9bd6-941ec1085882", priority = 18, groups = "UC-015")
     public void aCustodianSeesTheirCustodyAndEveryOtherAccountWithoutChangingThem() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person custodian = People.in(project, "recordEntries");
@@ -254,7 +254,7 @@ public class ManageAccountsAndCashCustodiesTest {
         given(custodian.asked()).post(accounts(project) + "/" + custody + "/disable").then().statusCode(403);
     }
 
-    @Test(description = "Field is offered only the accounts they hold", testName = "de546f5b-46b4-4eaf-a149-7b9a666e8a06", priority = 19)
+    @Test(description = "Field is offered only the accounts they hold", testName = "de546f5b-46b4-4eaf-a149-7b9a666e8a06", priority = 19, groups = "UC-015")
     public void fieldIsOfferedOnlyTheAccountsTheyHold() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = People.in(project, "recordEntries");
@@ -263,14 +263,14 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(offeredTo(field, project), List.of("Site cash"));
     }
 
-    @Test(description = "Field holding nothing is offered nothing", testName = "b8bf4cc2-a8d3-4a70-afc6-1c9d843c578e", priority = 20)
+    @Test(description = "Field holding nothing is offered nothing", testName = "b8bf4cc2-a8d3-4a70-afc6-1c9d843c578e", priority = 20, groups = "UC-015")
     public void fieldHoldingNothingIsOfferedNothing() {
         final @NotNull String project = Projects.approved();
         added(project, "bank", "Bank A", "");
         assertEquals(offeredTo(People.in(project, "recordEntries"), project), List.of());
     }
 
-    @Test(description = "Field is not offered a disabled account they hold", testName = "07252876-0ff9-4dbc-8d3a-b21fb006f4e2", priority = 21)
+    @Test(description = "Field is not offered a disabled account they hold", testName = "07252876-0ff9-4dbc-8d3a-b21fb006f4e2", priority = 21, groups = "UC-015")
     public void fieldIsNotOfferedADisabledAccountTheyHold() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = People.in(project, "recordEntries");
@@ -279,7 +279,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(offeredTo(field, project), List.of());
     }
 
-    @Test(description = "Finance is offered every active account", testName = "7537216d-22cb-42ea-931e-b3737160cad8", priority = 22)
+    @Test(description = "Finance is offered every active account", testName = "7537216d-22cb-42ea-931e-b3737160cad8", priority = 22, groups = "UC-015")
     public void financeIsOfferedEveryActiveAccount() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person finance = People.in(project, "recordEntries", "chargeAnyAccount");
@@ -291,7 +291,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertTrue(Routes.of("GET", "/projects/{projectId}/accounts/offered").description().contains("its rule also checks ChargeAnyAccount"));
     }
 
-    @Test(description = "One projects accounts are never anothers", testName = "9c1ef0bd-e29c-4e11-803a-58332f6291a2", priority = 23)
+    @Test(description = "One projects accounts are never anothers", testName = "9c1ef0bd-e29c-4e11-803a-58332f6291a2", priority = 23, groups = "UC-015")
     public void oneProjectsAccountsAreNeverAnothers() {
         final @NotNull String project = Projects.approved();
         final @NotNull String other = Projects.approved();
@@ -303,7 +303,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(listed(other).getList("name"), List.of("Their bank"));
     }
 
-    @Test(description = "A finished project refuses every change and stays readable", testName = "3a7e588e-7b29-4326-ab78-ab2ddafab341", priority = 24)
+    @Test(description = "A finished project refuses every change and stays readable", testName = "3a7e588e-7b29-4326-ab78-ab2ddafab341", priority = 24, groups = "UC-015")
     public void aFinishedProjectRefusesEveryChangeAndStaysReadable() {
         final @NotNull String project = Projects.approved();
         final @NotNull String bank = added(project, "bank", "Bank A", "");
@@ -315,7 +315,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(listed(project).getList("name"), List.of("Bank A"));
     }
 
-    @Test(description = "Everyone with access reads accounts and only finance changes them", testName = "c7fd4902-89ef-46b6-a78e-d4278a70d8ef", priority = 25)
+    @Test(description = "Everyone with access reads accounts and only finance changes them", testName = "c7fd4902-89ef-46b6-a78e-d4278a70d8ef", priority = 25, groups = "UC-015")
     public void everyoneWithAccessReadsAccountsAndOnlyFinanceChangesThem() {
         final @NotNull String project = Projects.approved();
         added(project, "bank", "Bank A", "");
@@ -326,7 +326,7 @@ public class ManageAccountsAndCashCustodiesTest {
         given(People.in(Projects.approved()).asked()).get(accounts(project)).then().statusCode(403);
     }
 
-    @Test(description = "The members list names each active person once with nothing else", testName = "b503ea49-b087-43d3-b865-c519e7df54a9", priority = 26)
+    @Test(description = "The members list names each active person once with nothing else", testName = "b503ea49-b087-43d3-b865-c519e7df54a9", priority = 26, groups = "UC-015")
     public void theMembersListNamesEachActivePersonOnceWithNothingElse() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person active = People.in(project, "recordEntries", "attachInvoices");
@@ -339,7 +339,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(members.getMap("[0]").keySet(), Set.of("id", "displayName"));
     }
 
-    @Test(description = "Everyone with access reads the members and nobody else", testName = "1bc1aa06-6807-4bbf-a537-46ee73d5e0e4", priority = 27)
+    @Test(description = "Everyone with access reads the members and nobody else", testName = "1bc1aa06-6807-4bbf-a537-46ee73d5e0e4", priority = 27, groups = "UC-015")
     public void everyoneWithAccessReadsTheMembersAndNobodyElse() {
         final @NotNull String project = Projects.approved();
         given(People.in(project).asked()).get("/projects/" + project + "/members").then().statusCode(200);
@@ -347,7 +347,7 @@ public class ManageAccountsAndCashCustodiesTest {
         given(Api.anonymous()).get("/projects/" + project + "/members").then().statusCode(401);
     }
 
-    @Test(description = "A member reads every kind of account line with who and when newest first", testName = "3f966af0-8625-41f7-959f-9ea5170a06b0", priority = 28)
+    @Test(description = "A member reads every kind of account line with who and when newest first", testName = "3f966af0-8625-41f7-959f-9ea5170a06b0", priority = 28, groups = "UC-015")
     public void aMemberReadsEveryKindOfAccountLineWithWhoAndWhenNewestFirst() {
         final @NotNull String project = banked();
         moneyMoved(project);
@@ -363,7 +363,7 @@ public class ManageAccountsAndCashCustodiesTest {
         }
     }
 
-    @Test(description = "Each project reads only its own account lines", testName = "523b9221-282f-4e0b-a21f-d2d4e5191bf8", priority = 29)
+    @Test(description = "Each project reads only its own account lines", testName = "523b9221-282f-4e0b-a21f-d2d4e5191bf8", priority = 29, groups = "UC-015")
     public void eachProjectReadsOnlyItsOwnAccountLines() {
         final @NotNull String first = banked();
         moneyMoved(first);
@@ -379,7 +379,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(lineIds(both, first, "?before=" + theirs.getFirst()), ours);
     }
 
-    @Test(description = "Someone outside is refused and another projects account is unknown", testName = "d2c8d0d2-2700-4ec1-971f-a51973e37e2b", priority = 30)
+    @Test(description = "Someone outside is refused and another projects account is unknown", testName = "d2c8d0d2-2700-4ec1-971f-a51973e37e2b", priority = 30, groups = "UC-015")
     public void someoneOutsideIsRefusedAndAnotherProjectsAccountIsUnknown() {
         final @NotNull String project = banked();
         final @NotNull String other = banked();
@@ -391,7 +391,7 @@ public class ManageAccountsAndCashCustodiesTest {
         given(removed.asked()).get(accounts(project) + "/history").then().statusCode(403);
     }
 
-    @Test(description = "A deleted accounts lines stay in its project with its name", testName = "5c4b0d01-125c-499d-be42-eaa2270a6b9d", priority = 31)
+    @Test(description = "A deleted accounts lines stay in its project with its name", testName = "5c4b0d01-125c-499d-be42-eaa2270a6b9d", priority = 31, groups = "UC-015")
     public void aDeletedAccountsLinesStayInItsProjectWithItsName() {
         final @NotNull String project = banked();
         final @NotNull String other = banked();
@@ -400,7 +400,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(Accounts.said(Api.asAdmin(), other, ""), List.of("accountCreated " + BANK));
     }
 
-    @Test(description = "Drafts sends and rejections are not account lines", testName = "b2e09fec-2b17-4e9b-b4d9-f7eed78393c6", priority = 32)
+    @Test(description = "Drafts sends and rejections are not account lines", testName = "b2e09fec-2b17-4e9b-b4d9-f7eed78393c6", priority = 32, groups = "UC-015")
     public void draftsSendsAndRejectionsAreNotAccountLines() {
         final @NotNull String project = banked();
         Entries.draft(project);
@@ -409,14 +409,14 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(Accounts.said(Api.asAdmin(), project, ""), List.of("accountCreated " + BANK));
     }
 
-    @Test(description = "One accounts history keeps its own lines", testName = "6850d742-b9d6-4b3d-9b4b-939b0d1b305c", priority = 33)
+    @Test(description = "One accounts history keeps its own lines", testName = "6850d742-b9d6-4b3d-9b4b-939b0d1b305c", priority = 33, groups = "UC-015")
     public void oneAccountsHistoryKeepsItsOwnLines() {
         final @NotNull String project = banked();
         final @NotNull String treasury = moneyMoved(project);
         assertEquals(Accounts.said(Api.asAdmin(), project, "?account=" + treasury), List.of("check 700", "transfer " + BANK + " " + TREASURY + " 400", "accountCreated " + TREASURY));
     }
 
-    @Test(description = "By narrows the account history to one persons lines", testName = "123252b9-05bf-4ca9-9070-f39e725e6e40", priority = 34)
+    @Test(description = "By narrows the account history to one persons lines", testName = "123252b9-05bf-4ca9-9070-f39e725e6e40", priority = 34, groups = "UC-015")
     public void byNarrowsTheAccountHistoryToOnePersonsLines() {
         final @NotNull String project = banked();
         Entries.sold(project, 1000);
@@ -426,7 +426,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(Accounts.said(Api.asAdmin(), project, "?by=" + mover.id()), List.of("transfer " + BANK + " " + TREASURY + " 100"));
     }
 
-    @Test(description = "A page holds pageSize lines and a search reads Arabic alike", testName = "75cd10d7-987a-4aea-a149-84899d509c3a", priority = 35)
+    @Test(description = "A page holds pageSize lines and a search reads Arabic alike", testName = "75cd10d7-987a-4aea-a149-84899d509c3a", priority = 35, groups = "UC-015")
     public void aPageHoldsPageSizeLinesAndASearchReadsArabicAlike() {
         final @NotNull String project = banked();
         final @NotNull String bank = Accounts.bank(project);
@@ -451,7 +451,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(Accounts.said(Api.asAdmin(), project, "?text=" + "1,000"), List.of("entryIn " + BANK + " 1000"));
     }
 
-    @Test(description = "An entrys money is a line only for whoever sees its table", testName = "ef561ad0-5731-4105-bb4d-dde9f3d8ece4", priority = 36)
+    @Test(description = "An entrys money is a line only for whoever sees its table", testName = "ef561ad0-5731-4105-bb4d-dde9f3d8ece4", priority = 36, groups = "UC-015")
     public void anEntrysMoneyIsALineOnlyForWhoeverSeesItsTable() {
         final @NotNull String project = banked();
         Structure.addCapital(project, "خالد");
@@ -465,7 +465,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertTrue(Accounts.said(People.in(project).asked(), project, "").contains("entryIn " + BANK + " 5000"));
     }
 
-    @Test(description = "An edit changes the name and the custodian and is in the history", testName = "38cf018d-d296-4af4-9e13-fb317ed5797d", priority = 37)
+    @Test(description = "An edit changes the name and the custodian and is in the history", testName = "38cf018d-d296-4af4-9e13-fb317ed5797d", priority = 37, groups = "UC-015")
     public void anEditChangesTheNameAndTheCustodianAndIsInTheHistory() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person first = People.in(project);
@@ -481,7 +481,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(List.of(renamed.get("action"), renamed.get("nameWas")), List.of("changed", "كاش مع B"));
     }
 
-    @Test(description = "An edit is PUT and a POST to it is refused", testName = "30b93b3c-071e-42f9-a9cd-48d9b07f11d1", priority = 38)
+    @Test(description = "An edit is PUT and a POST to it is refused", testName = "30b93b3c-071e-42f9-a9cd-48d9b07f11d1", priority = 38, groups = "UC-015")
     public void anEditIsPutAndAPostToItIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull String bank = added(project, "bank", "حساب المؤسسة", "");
@@ -491,7 +491,7 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(listed(project).getString("find { it.id == '" + bank + "' }.name"), "الحساب الجديد");
     }
 
-    @Test(description = "A delete is DELETE and the old delete route is gone", testName = "e47ec7a8-8d7b-4043-9835-12b8660989bf", priority = 39)
+    @Test(description = "A delete is DELETE and the old delete route is gone", testName = "e47ec7a8-8d7b-4043-9835-12b8660989bf", priority = 39, groups = "UC-015")
     public void aDeleteIsDeleteAndTheOldDeleteRouteIsGone() {
         final @NotNull String project = Projects.approved();
         added(project, "bank", "حساب المؤسسة", "");

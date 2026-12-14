@@ -86,7 +86,7 @@ public class ManageContractsTest {
         Entries.approve(projectId, entry);
     }
 
-    @Test(description = "Finance adds a contract with its name item and value", testName = "5e7a8583-fd35-42cf-9e66-c4ffe5ccf4a2", priority = 1)
+    @Test(description = "Finance adds a contract with its name item and value", testName = "5e7a8583-fd35-42cf-9e66-c4ffe5ccf4a2", priority = 1, groups = "UC-020")
     public void financeAddsAContractWithItsNameItemAndValue() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
@@ -102,7 +102,7 @@ public class ManageContractsTest {
         assertTrue(contract.getBoolean("isActive"));
     }
 
-    @Test(description = "A new contract has its whole value remaining", testName = "76daa69a-5ee9-41af-841a-2ca0c3e88dca", priority = 2)
+    @Test(description = "A new contract has its whole value remaining", testName = "76daa69a-5ee9-41af-841a-2ca0c3e88dca", priority = 2, groups = "UC-020")
     public void aNewContractHasItsWholeValueRemaining() {
         final @NotNull String project = Projects.approved();
         final @NotNull JsonPath contract = one(project, added(project, terms(project)));
@@ -111,7 +111,7 @@ public class ManageContractsTest {
         assertFalse(contract.getBoolean("isOverrun"));
     }
 
-    @Test(description = "The remaining is the value less what was paid inside the contract", testName = "df1b79fd-aed1-460d-923a-4ea125116c94", priority = 3)
+    @Test(description = "The remaining is the value less what was paid inside the contract", testName = "df1b79fd-aed1-460d-923a-4ea125116c94", priority = 3, groups = "UC-020")
     public void theRemainingIsTheValueLessWhatWasPaidInsideTheContract() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = Contracts.add(project, Structure.itemId(project, Structure.EMPTY_ITEM), "Contractor Co");
@@ -121,7 +121,7 @@ public class ManageContractsTest {
         assertEquals(one(project, contract).getDouble("remaining"), 7000.0);
     }
 
-    @Test(description = "A payment beyond the value leaves a negative remaining with an alert", testName = "f6240638-feca-433b-8304-b70642a4aa73", priority = 4)
+    @Test(description = "A payment beyond the value leaves a negative remaining with an alert", testName = "f6240638-feca-433b-8304-b70642a4aa73", priority = 4, groups = "UC-020")
     public void aPaymentBeyondTheValueLeavesANegativeRemainingWithAnAlert() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = added(project, terms(project));
@@ -130,7 +130,7 @@ public class ManageContractsTest {
         assertTrue(one(project, contract).getBoolean("isOverrun"));
     }
 
-    @Test(description = "A contract with no value adds up with no remaining and no alert", testName = "7256496b-53c2-4d19-ab06-e4a91e6baa73", priority = 5)
+    @Test(description = "A contract with no value adds up with no remaining and no alert", testName = "7256496b-53c2-4d19-ab06-e4a91e6baa73", priority = 5, groups = "UC-020")
     public void aContractWithNoValueAddsUpWithNoRemainingAndNoAlert() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
@@ -143,7 +143,7 @@ public class ManageContractsTest {
         assertFalse(open.getBoolean("isOverrun"));
     }
 
-    @Test(description = "A contract whose value is left empty or 0 has none set", testName = "6d61a6e7-3f1f-4ff6-b452-6b7e2098ce5b", priority = 6)
+    @Test(description = "A contract whose value is left empty or 0 has none set", testName = "6d61a6e7-3f1f-4ff6-b452-6b7e2098ce5b", priority = 6, groups = "UC-020")
     public void aContractWhoseValueIsLeftEmptyOr0HasNoneSet() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> empty = terms(project);
@@ -157,7 +157,7 @@ public class ManageContractsTest {
         assertFalse(one(project, added(project, terms(project))).getBoolean("hasNoValue"));
     }
 
-    @Test(description = "A value typed is not below zero with at most two decimals", testName = "40fcafb0-8f76-4830-892a-06d70f9c19db", priority = 7)
+    @Test(description = "A value typed is not below zero with at most two decimals", testName = "40fcafb0-8f76-4830-892a-06d70f9c19db", priority = 7, groups = "UC-020")
     public void aValueTypedIsNotBelowZeroWithAtMostTwoDecimals() {
         final @NotNull String project = Projects.approved();
         for (final Object value : List.of(-5, 100.123, "x")) {
@@ -170,7 +170,7 @@ public class ManageContractsTest {
         assertEquals(one(project, added(project, body)).getDouble("value"), 100.25);
     }
 
-    @Test(description = "A unit price and a quantity are not below zero with at most two decimals", testName = "f2bef77e-44ef-4a17-9bb2-f1244d7fe409", priority = 8)
+    @Test(description = "A unit price and a quantity are not below zero with at most two decimals", testName = "f2bef77e-44ef-4a17-9bb2-f1244d7fe409", priority = 8, groups = "UC-020")
     public void aUnitPriceAndAQuantityAreNotBelowZeroWithAtMostTwoDecimals() {
         final @NotNull String project = Projects.approved();
         for (final Map.Entry<String, String> wrong : List.of(Map.entry("unitPrice", "invalidUnitPrice"), Map.entry("quantity", "invalidQuantity"))) {
@@ -185,7 +185,7 @@ public class ManageContractsTest {
         added(project, body);
     }
 
-    @Test(description = "Notes have at most1000 characters", testName = "12cc0bf1-b548-40b3-8f66-08bb148d2192", priority = 9)
+    @Test(description = "Notes have at most1000 characters", testName = "12cc0bf1-b548-40b3-8f66-08bb148d2192", priority = 9, groups = "UC-020")
     public void notesHaveAtMost1000Characters() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
@@ -195,7 +195,7 @@ public class ManageContractsTest {
         add(project, body).then().statusCode(200);
     }
 
-    @Test(description = "A contract is named by its table and never as another table of the item", testName = "8c47c896-d598-4bd5-9a55-503642074ef2", priority = 10)
+    @Test(description = "A contract is named by its table and never as another table of the item", testName = "8c47c896-d598-4bd5-9a55-503642074ef2", priority = 10, groups = "UC-020")
     public void aContractIsNamedByItsTableAndNeverAsAnotherTableOfTheItem() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
@@ -210,7 +210,7 @@ public class ManageContractsTest {
         refusedAs(add(project, body), 400, "invalidName");
     }
 
-    @Test(description = "An item of expenses takes contracts and one of revenue takes none", testName = "438b80e1-f487-4311-8f46-9d22f408198b", priority = 11)
+    @Test(description = "An item of expenses takes contracts and one of revenue takes none", testName = "438b80e1-f487-4311-8f46-9d22f408198b", priority = 11, groups = "UC-020")
     public void anItemOfExpensesTakesContractsAndOneOfRevenueTakesNone() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
@@ -220,14 +220,14 @@ public class ManageContractsTest {
         add(project, body).then().statusCode(200);
     }
 
-    @Test(description = "A disabled item takes no new contract", testName = "ee7b6532-78fb-4abd-9b41-8aadce525e6f", priority = 12)
+    @Test(description = "A disabled item takes no new contract", testName = "ee7b6532-78fb-4abd-9b41-8aadce525e6f", priority = 12, groups = "UC-020")
     public void aDisabledItemTakesNoNewContract() {
         final @NotNull String project = Projects.approved();
         given(Api.asAdmin()).post("/projects/" + project + "/items/" + Structure.itemId(project, Structure.EMPTY_ITEM) + "/disable").then().statusCode(200);
         refusedAs(add(project, terms(project)), 400, "itemNotOffered");
     }
 
-    @Test(description = "An amendment changes the terms and the name", testName = "da2dd624-4591-4dc6-86ae-ea36189ce8f6", priority = 13)
+    @Test(description = "An amendment changes the terms and the name", testName = "da2dd624-4591-4dc6-86ae-ea36189ce8f6", priority = 13, groups = "UC-020")
     public void anAmendmentChangesTheTermsAndTheName() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
@@ -240,7 +240,7 @@ public class ManageContractsTest {
         assertEquals(amended.getString("itemId"), body.get("itemId"));
     }
 
-    @Test(description = "An amendment with the value left empty leaves the contract with none", testName = "657761e0-b894-4fc0-9f6c-9c473f87e621", priority = 14)
+    @Test(description = "An amendment with the value left empty leaves the contract with none", testName = "657761e0-b894-4fc0-9f6c-9c473f87e621", priority = 14, groups = "UC-020")
     public void anAmendmentWithTheValueLeftEmptyLeavesTheContractWithNone() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
@@ -252,7 +252,7 @@ public class ManageContractsTest {
         assertEquals(one(project, contract).getDouble("value"), 0.0);
     }
 
-    @Test(description = "An amendment answers as adding does", testName = "48541e2f-1ef8-468f-bacb-98bf6379ee2e", priority = 15)
+    @Test(description = "An amendment answers as adding does", testName = "48541e2f-1ef8-468f-bacb-98bf6379ee2e", priority = 15, groups = "UC-020")
     public void anAmendmentAnswersAsAddingDoes() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
@@ -263,7 +263,7 @@ public class ManageContractsTest {
         assertEquals(one(project, contract).getDouble("value"), 10000.0);
     }
 
-    @Test(description = "A contract answers its name and item", testName = "c24a6cf5-286b-47f4-a9c4-601dcd33a9c1", priority = 16)
+    @Test(description = "A contract answers its name and item", testName = "c24a6cf5-286b-47f4-a9c4-601dcd33a9c1", priority = 16, groups = "UC-020")
     public void aContractAnswersItsNameAndItem() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
@@ -272,7 +272,7 @@ public class ManageContractsTest {
         assertEquals(contract.getString("itemId"), body.get("itemId"));
     }
 
-    @Test(description = "A contracts item changes while it has no payments", testName = "9b3bb22f-e0c5-4724-b7ed-36eeea161160", priority = 17)
+    @Test(description = "A contracts item changes while it has no payments", testName = "9b3bb22f-e0c5-4724-b7ed-36eeea161160", priority = 17, groups = "UC-020")
     public void aContractsItemChangesWhileItHasNoPayments() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
@@ -283,7 +283,7 @@ public class ManageContractsTest {
         assertEquals(Structure.tablesOf(project, item).getString("last().id"), contract);
     }
 
-    @Test(description = "A new item answers as adding does", testName = "9c3a94f9-6f37-4942-b4b0-61001b2c31f5", priority = 18)
+    @Test(description = "A new item answers as adding does", testName = "9c3a94f9-6f37-4942-b4b0-61001b2c31f5", priority = 18, groups = "UC-020")
     public void aNewItemAnswersAsAddingDoes() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
@@ -292,7 +292,7 @@ public class ManageContractsTest {
         assertEquals(one(project, contract).getString("itemId"), body.get("itemId"));
     }
 
-    @Test(description = "A contract with payments moves to another item with them", testName = "b7fe778b-d7ea-4f35-b985-4d0d293117e0", priority = 19)
+    @Test(description = "A contract with payments moves to another item with them", testName = "b7fe778b-d7ea-4f35-b985-4d0d293117e0", priority = 19, groups = "UC-020")
     public void aContractWithPaymentsMovesToAnotherItemWithThem() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
@@ -305,7 +305,7 @@ public class ManageContractsTest {
         assertEquals(one(project, contract).getDouble("value"), 20000.0);
     }
 
-    @Test(description = "A contract with a payment still changes its terms", testName = "cdd8f952-f4f3-47d1-8104-ac270a982c44", priority = 20)
+    @Test(description = "A contract with a payment still changes its terms", testName = "cdd8f952-f4f3-47d1-8104-ac270a982c44", priority = 20, groups = "UC-020")
     public void aContractWithAPaymentStillChangesItsTerms() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
@@ -315,7 +315,7 @@ public class ManageContractsTest {
         assertEquals(one(project, contract).getDouble("remaining"), 19000.0);
     }
 
-    @Test(description = "Every change of a contract is in the history", testName = "b97a2413-6aca-4b90-bcbd-1530e7a116b7", priority = 21)
+    @Test(description = "Every change of a contract is in the history", testName = "b97a2413-6aca-4b90-bcbd-1530e7a116b7", priority = 21, groups = "UC-020")
     public void everyChangeOfAContractIsInTheHistory() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = terms(project);
@@ -328,7 +328,7 @@ public class ManageContractsTest {
         assertEquals(actions, List.of("disabled", "changed", "created"));
     }
 
-    @Test(description = "A disabled contract stays on the list and can be enabled", testName = "761320a9-8b3b-41bf-8edd-68f0d8f2dbcf", priority = 22)
+    @Test(description = "A disabled contract stays on the list and can be enabled", testName = "761320a9-8b3b-41bf-8edd-68f0d8f2dbcf", priority = 22, groups = "UC-020")
     public void aDisabledContractStaysOnTheListAndCanBeEnabled() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = added(project, terms(project));
@@ -339,14 +339,14 @@ public class ManageContractsTest {
         given(Api.asAdmin()).delete(contracts(project) + "/" + contract).then().statusCode(405);
     }
 
-    @Test(description = "Contracts show in the order they were added", testName = "e86b24e1-38a1-4a1c-ad3d-abeb92e50a43", priority = 23)
+    @Test(description = "Contracts show in the order they were added", testName = "e86b24e1-38a1-4a1c-ad3d-abeb92e50a43", priority = 23, groups = "UC-020")
     public void contractsShowInTheOrderTheyWereAdded() {
         final @NotNull String project = Projects.approved();
         final @NotNull List<String> ids = List.of(added(project, terms(project)), added(project, terms(project)), added(project, terms(project)));
         assertEquals(listed(project).getList("id"), ids);
     }
 
-    @Test(description = "Everyone with access reads contracts and only finance changes them", testName = "f79c6fa5-f860-41e6-aa00-b32ac07e1404", priority = 24)
+    @Test(description = "Everyone with access reads contracts and only finance changes them", testName = "f79c6fa5-f860-41e6-aa00-b32ac07e1404", priority = 24, groups = "UC-020")
     public void everyoneWithAccessReadsContractsAndOnlyFinanceChangesThem() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = added(project, terms(project));
@@ -357,7 +357,7 @@ public class ManageContractsTest {
         given(People.in(project, "addContracts").asked()).body(terms(project)).post(contracts(project)).then().statusCode(200);
     }
 
-    @Test(description = "One projects contracts are never anothers", testName = "3228616f-241c-41ed-95a6-f02a11fbe2d9", priority = 25)
+    @Test(description = "One projects contracts are never anothers", testName = "3228616f-241c-41ed-95a6-f02a11fbe2d9", priority = 25, groups = "UC-020")
     public void oneProjectsContractsAreNeverAnothers() {
         final @NotNull String project = Projects.approved();
         final @NotNull String other = Projects.approved();
@@ -367,7 +367,7 @@ public class ManageContractsTest {
         given(Api.asAdmin()).post(contracts(project) + "/" + theirs + "/disable").then().statusCode(404);
     }
 
-    @Test(description = "A finished project refuses every change and stays readable", testName = "f46b4498-8370-4b1d-9dfd-154135aaf5ba", priority = 26)
+    @Test(description = "A finished project refuses every change and stays readable", testName = "f46b4498-8370-4b1d-9dfd-154135aaf5ba", priority = 26, groups = "UC-020")
     public void aFinishedProjectRefusesEveryChangeAndStaysReadable() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = added(project, terms(project));
@@ -379,7 +379,7 @@ public class ManageContractsTest {
         assertEquals(listed(project).getList("id"), List.of(contract));
     }
 
-    @Test(description = "A contract answers what remains once its waiting payments are approved", testName = "f77e52e6-7e46-47cd-83ea-e8e7875dd207", priority = 27)
+    @Test(description = "A contract answers what remains once its waiting payments are approved", testName = "f77e52e6-7e46-47cd-83ea-e8e7875dd207", priority = 27, groups = "UC-020")
     public void aContractAnswersWhatRemainsOnceItsWaitingPaymentsAreApproved() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = added(project, terms(project));
@@ -390,7 +390,7 @@ public class ManageContractsTest {
         assertEquals(counted.getDouble("remainingAfterApproval"), 5500.0);
     }
 
-    @Test(description = "A contract answers the word of how it stands", testName = "f8550576-f527-4fbb-a52d-e1c30ccc7b37", priority = 28)
+    @Test(description = "A contract answers the word of how it stands", testName = "f8550576-f527-4fbb-a52d-e1c30ccc7b37", priority = 28, groups = "UC-020")
     public void aContractAnswersTheWordOfHowItStands() {
         final @NotNull String project = Projects.approved();
         final @NotNull String contract = added(project, terms(project));
@@ -406,7 +406,7 @@ public class ManageContractsTest {
         assertEquals(one(project, added(project, open)).getString("standingWordKey"), "contracts.noValue");
     }
 
-    @Test(description = "A contract holds its documents each once and goes where its item is moved", testName = "52db5aea-e2b3-4e99-8baf-c95d5861d7ff", priority = 29)
+    @Test(description = "A contract holds its documents each once and goes where its item is moved", testName = "52db5aea-e2b3-4e99-8baf-c95d5861d7ff", priority = 29, groups = "UC-020")
     public void aContractHoldsItsDocumentsEachOnceAndGoesWhereItsItemIsMoved() {
         final @NotNull String project = Projects.approved();
         final @NotNull List<String> files = new ArrayList<>();

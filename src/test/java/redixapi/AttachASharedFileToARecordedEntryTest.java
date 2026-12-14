@@ -45,7 +45,7 @@ public class AttachASharedFileToARecordedEntryTest {
         return Entries.payment(projectId, item, Contracts.add(projectId, item, "Contractor " + System.nanoTime()), 1000, false);
     }
 
-    @Test(description = "10c_d5_every kind that pays something is listed with or without a file", testName = "d4917ab1-bb24-4b2d-81e9-9c1be17bcfb0", priority = 1)
+    @Test(description = "10c_d5_every kind that pays something is listed with or without a file", testName = "d4917ab1-bb24-4b2d-81e9-9c1be17bcfb0", priority = 1, groups = "UC-039")
     public void _10cD5EveryKindThatPaysSomethingIsListedWithOrWithoutAFile() {
         final @NotNull String project = Projects.approved();
         final @NotNull String bare = Entries.purchase(project, Map.of("submit", true));
@@ -55,7 +55,7 @@ public class AttachASharedFileToARecordedEntryTest {
         assertTrue(attachable(Api.asAdmin(), project).containsAll(List.of(bare, filed, paid)));
     }
 
-    @Test(description = "10c_a deduction a credit note and a removed entry are not listed and cannot take one", testName = "69a1a3c9-dc8e-4bd3-baf4-e3c50627bebe", priority = 2)
+    @Test(description = "10c_a deduction a credit note and a removed entry are not listed and cannot take one", testName = "69a1a3c9-dc8e-4bd3-baf4-e3c50627bebe", priority = 2, groups = "UC-039")
     public void _10cADeductionACreditNoteAndARemovedEntryAreNotListedAndCannotTakeOne() {
         final @NotNull String project = Projects.approved();
         final @NotNull String deduction = Entries.purchase(project, Map.of("amount", 50, "movement", "minus", "description", "Discount", "submit", true));
@@ -73,7 +73,7 @@ public class AttachASharedFileToARecordedEntryTest {
         attach(Api.asAdmin(), project, removed, file(project)).then().statusCode(404);
     }
 
-    @Test(description = "10f_field lists and attaches to their own alone", testName = "5380611c-17d0-4d9e-9b9a-9ba7d24c701b", priority = 3)
+    @Test(description = "10f_field lists and attaches to their own alone", testName = "5380611c-17d0-4d9e-9b9a-9ba7d24c701b", priority = 3, groups = "UC-039")
     public void _10fFieldListsAndAttachesToTheirOwnAlone() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = People.in(project, "recordEntries", "attachInvoices", "chargeAnyAccount");
@@ -84,7 +84,7 @@ public class AttachASharedFileToARecordedEntryTest {
         refusedAs(attach(field.asked(), project, theirs, file(project)), 403, "notYourEntry");
     }
 
-    @Test(description = "10f_whoever manages any entry lists and attaches to others but never to their drafts", testName = "f38e59e6-5977-4e72-9287-af29ebe69d1b", priority = 4)
+    @Test(description = "10f_whoever manages any entry lists and attaches to others but never to their drafts", testName = "f38e59e6-5977-4e72-9287-af29ebe69d1b", priority = 4, groups = "UC-039")
     public void _10fWhoeverManagesAnyEntryListsAndAttachesToOthersButNeverToTheirDrafts() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person author = People.in(project, "recordEntries", "sendEntries", "chargeAnyAccount");
@@ -98,7 +98,7 @@ public class AttachASharedFileToARecordedEntryTest {
         refusedAs(attach(manager.asked(), project, draft, file(project)), 403, "notYourEntry");
     }
 
-    @Test(description = "10a_r10_a file goes on an approved entry its figures stay and a history line is written", testName = "dd606ca4-9118-45fe-b937-bc8a2ab5829c", priority = 5)
+    @Test(description = "10a_r10_a file goes on an approved entry its figures stay and a history line is written", testName = "dd606ca4-9118-45fe-b937-bc8a2ab5829c", priority = 5, groups = "UC-039")
     public void _10aR10AFileGoesOnAnApprovedEntryItsFiguresStayAndAHistoryLineIsWritten() {
         final @NotNull String project = Projects.approved();
         final @NotNull String entry = Entries.approved(project);
@@ -110,7 +110,7 @@ public class AttachASharedFileToARecordedEntryTest {
         assertEquals(after.getList("attachments").size(), 1);
     }
 
-    @Test(description = "10e_r5_an entry with a file is listed and keeps both files after the attach", testName = "5031f550-0b5d-487e-a778-21e490930d92", priority = 6)
+    @Test(description = "10e_r5_an entry with a file is listed and keeps both files after the attach", testName = "5031f550-0b5d-487e-a778-21e490930d92", priority = 6, groups = "UC-039")
     public void _10eR5AnEntryWithAFileIsListedAndKeepsBothFilesAfterTheAttach() {
         final @NotNull String project = Projects.approved();
         final @NotNull String first = file(project);
@@ -123,7 +123,7 @@ public class AttachASharedFileToARecordedEntryTest {
                 first);
     }
 
-    @Test(description = "10g_r9_the entrys page carries every file it holds the oldest first each with its role name type and date", testName = "a4961fea-2be2-48cb-a909-bd95b5c0c8e1", priority = 7)
+    @Test(description = "10g_r9_the entrys page carries every file it holds the oldest first each with its role name type and date", testName = "a4961fea-2be2-48cb-a909-bd95b5c0c8e1", priority = 7, groups = "UC-039")
     public void _10gR9TheEntrysPageCarriesEveryFileItHoldsTheOldestFirstEachWithItsRoleNameTypeAndDate() {
         final @NotNull String project = Projects.approved();
         final @NotNull String first = file(project);
@@ -140,7 +140,7 @@ public class AttachASharedFileToARecordedEntryTest {
         }
     }
 
-    @Test(description = "10g_an entry with no file carries none and no other entrys file", testName = "23247592-1f3a-44e1-9dc8-da24dc43bcb2", priority = 8)
+    @Test(description = "10g_an entry with no file carries none and no other entrys file", testName = "23247592-1f3a-44e1-9dc8-da24dc43bcb2", priority = 8, groups = "UC-039")
     public void _10gAnEntryWithNoFileCarriesNoneAndNoOtherEntrysFile() {
         final @NotNull String project = Projects.approved();
         Entries.purchase(project, Map.of("attachmentId", file(project)));
@@ -148,7 +148,7 @@ public class AttachASharedFileToARecordedEntryTest {
         assertEquals(Entries.read(project, bare).getList("attachments"), List.of());
     }
 
-    @Test(description = "Each file takes its tables role", testName = "b2def98b-35bf-4a5d-bc6c-e7fdc8ac7cc7", priority = 9)
+    @Test(description = "Each file takes its tables role", testName = "b2def98b-35bf-4a5d-bc6c-e7fdc8ac7cc7", priority = 9, groups = "UC-039")
     public void eachFileTakesItsTablesRole() {
         final @NotNull String project = Projects.approved();
         final @NotNull String purchase = Entries.purchase(project, Map.of());
@@ -159,7 +159,7 @@ public class AttachASharedFileToARecordedEntryTest {
         assertEquals(Entries.read(project, paid).getString("attachments[0].role"), "receipt");
     }
 
-    @Test(description = "A waiting entry stays waiting and a draft stays a draft", testName = "0ab3ee29-b424-4cda-8d7f-1c449886b35d", priority = 10)
+    @Test(description = "A waiting entry stays waiting and a draft stays a draft", testName = "0ab3ee29-b424-4cda-8d7f-1c449886b35d", priority = 10, groups = "UC-039")
     public void aWaitingEntryStaysWaitingAndADraftStaysADraft() {
         final @NotNull String project = Projects.approved();
         final @NotNull String waiting = Entries.waiting(project);
@@ -170,7 +170,7 @@ public class AttachASharedFileToARecordedEntryTest {
         assertEquals(Entries.read(project, draft).getString("entry.status"), "draft");
     }
 
-    @Test(description = "An approved entry stays approved and nobody is asked again", testName = "8fb5aa66-c9d8-4190-ba99-b1407660b048", priority = 11)
+    @Test(description = "An approved entry stays approved and nobody is asked again", testName = "8fb5aa66-c9d8-4190-ba99-b1407660b048", priority = 11, groups = "UC-039")
     public void anApprovedEntryStaysApprovedAndNobodyIsAskedAgain() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person decider = People.in(project, "approveEntries");
@@ -181,7 +181,7 @@ public class AttachASharedFileToARecordedEntryTest {
         assertEquals(given(decider.asked()).get("/notifications").then().statusCode(200).extract().jsonPath().getList("$").size(), told);
     }
 
-    @Test(description = "A file already on an entry is refused", testName = "0aef2ae2-0a7c-4b57-b113-2108237e9b80", priority = 12)
+    @Test(description = "A file already on an entry is refused", testName = "0aef2ae2-0a7c-4b57-b113-2108237e9b80", priority = 12, groups = "UC-039")
     public void aFileAlreadyOnAnEntryIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull String shared = file(project);
@@ -190,7 +190,7 @@ public class AttachASharedFileToARecordedEntryTest {
         refusedAs(attach(Api.asAdmin(), project, Entries.purchase(project, Map.of()), shared), 409, "invoiceAlreadyAttached");
     }
 
-    @Test(description = "A file of no such attachment is refused", testName = "e9e7655d-516d-4eb0-8a00-b264c1b78356", priority = 13)
+    @Test(description = "A file of no such attachment is refused", testName = "e9e7655d-516d-4eb0-8a00-b264c1b78356", priority = 13, groups = "UC-039")
     public void aFileOfNoSuchAttachmentIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull String entry = Entries.purchase(project, Map.of());
@@ -198,7 +198,7 @@ public class AttachASharedFileToARecordedEntryTest {
         refusedAs(attach(Api.asAdmin(), project, entry, file(Projects.approved())), 400, "unknownAttachment");
     }
 
-    @Test(description = "An edit keeps the shared file and a file chosen in the form replaces only its own", testName = "f2f517f3-c4e5-4425-8b55-0ab916fea94a", priority = 14)
+    @Test(description = "An edit keeps the shared file and a file chosen in the form replaces only its own", testName = "f2f517f3-c4e5-4425-8b55-0ab916fea94a", priority = 14, groups = "UC-039")
     public void anEditKeepsTheSharedFileAndAFileChosenInTheFormReplacesOnlyItsOwn() {
         final @NotNull String project = Projects.approved();
         final @NotNull String own = file(project);
@@ -217,7 +217,7 @@ public class AttachASharedFileToARecordedEntryTest {
         assertTrue(held.size() == 2 && held.containsAll(List.of(sharedFile, chosen)), held.toString());
     }
 
-    @Test(description = "An edit sending back a file the entry holds keeps it once", testName = "fec9f04d-29d5-4653-a5b9-e3949a529b6f", priority = 15)
+    @Test(description = "An edit sending back a file the entry holds keeps it once", testName = "fec9f04d-29d5-4653-a5b9-e3949a529b6f", priority = 15, groups = "UC-039")
     public void anEditSendingBackAFileTheEntryHoldsKeepsItOnce() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM));

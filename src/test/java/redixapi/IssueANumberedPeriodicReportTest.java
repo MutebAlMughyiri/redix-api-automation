@@ -47,7 +47,7 @@ public class IssueANumberedPeriodicReportTest {
         return List.of(said.getDouble("waiting.expensesCount"), said.getDouble("waiting.expensesAmount"), said.getDouble("waiting.revenueCount"), said.getDouble("waiting.revenueAmount"));
     }
 
-    @Test(description = "Reports are numbered with no gaps and the next says what waits", testName = "c438cf98-e22f-490d-91f0-ad4f85fae883", priority = 1)
+    @Test(description = "Reports are numbered with no gaps and the next says what waits", testName = "c438cf98-e22f-490d-91f0-ad4f85fae883", priority = 1, groups = "UC-053")
     public void reportsAreNumberedWithNoGapsAndTheNextSaysWhatWaits() {
         final @NotNull String project = Projects.approved();
         Entries.waiting(project, Map.of("amount", 70));
@@ -63,7 +63,7 @@ public class IssueANumberedPeriodicReportTest {
         }
     }
 
-    @Test(description = "An entry approved later leaves the issued report as it was and is new in the next", testName = "c8577794-12f6-4535-9fee-9894cc957150", priority = 2)
+    @Test(description = "An entry approved later leaves the issued report as it was and is new in the next", testName = "c8577794-12f6-4535-9fee-9894cc957150", priority = 2, groups = "UC-053")
     public void anEntryApprovedLaterLeavesTheIssuedReportAsItWasAndIsNewInTheNext() {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of("amount", 100));
@@ -79,7 +79,7 @@ public class IssueANumberedPeriodicReportTest {
         assertEquals(two.getList(rows), List.of(false, true));
     }
 
-    @Test(description = "A reports summary adds up as the statement does", testName = "24c7bd35-cee5-4c4d-9563-7c8ddddbbf41", priority = 3)
+    @Test(description = "A reports summary adds up as the statement does", testName = "24c7bd35-cee5-4c4d-9563-7c8ddddbbf41", priority = 3, groups = "UC-053")
     public void aReportsSummaryAddsUpAsTheStatementDoes() {
         final @NotNull String project = Projects.approved();
         Structure.addCapital(project, "شريك");
@@ -92,7 +92,7 @@ public class IssueANumberedPeriodicReportTest {
         assertEquals(report.getDouble("categories.find { it.name == 'العظم' }.total"), 300.0);
     }
 
-    @Test(description = "What waits is expenses and revenue with partners money apart and the summary the next and the issued report agree", testName = "ebfa8b2d-9949-4d8b-bf55-0b9602f5c5be", priority = 4)
+    @Test(description = "What waits is expenses and revenue with partners money apart and the summary the next and the issued report agree", testName = "ebfa8b2d-9949-4d8b-bf55-0b9602f5c5be", priority = 4, groups = "UC-053")
     public void whatWaitsIsExpensesAndRevenueWithPartnersMoneyApartAndTheSummaryTheNextAndTheIssuedReportAgree() {
         final @NotNull String project = Projects.approved();
         Entries.waitingOnBothSides(project);
@@ -103,7 +103,7 @@ public class IssueANumberedPeriodicReportTest {
         assertEquals(List.of(report.getDouble("pendingCount"), report.getDouble("pendingAmount"), report.getDouble("pendingRevenueCount"), report.getDouble("pendingRevenueAmount")), waiting);
     }
 
-    @Test(description = "The report screens open for whoever sees reports and for no one else", testName = "a297a99d-3a15-45c8-a695-239a0b0a953c", priority = 5)
+    @Test(description = "The report screens open for whoever sees reports and for no one else", testName = "a297a99d-3a15-45c8-a695-239a0b0a953c", priority = 5, groups = "UC-053")
     public void theReportScreensOpenForWhoeverSeesReportsAndForNoOneElse() {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of("amount", 115));
@@ -116,7 +116,7 @@ public class IssueANumberedPeriodicReportTest {
         }
     }
 
-    @Test(description = "Issuing needs generate reports and every file its see and download permissions", testName = "15bf2c0c-62d9-42ec-aab6-52da0d8e54b4", priority = 6)
+    @Test(description = "Issuing needs generate reports and every file its see and download permissions", testName = "15bf2c0c-62d9-42ec-aab6-52da0d8e54b4", priority = 6, groups = "UC-053")
     public void issuingNeedsGenerateReportsAndEveryFileItsSeeAndDownloadPermissions() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
@@ -144,7 +144,7 @@ public class IssueANumberedPeriodicReportTest {
         assertEquals(given(generator).post(reports(project)).then().statusCode(200).extract().<Integer>path("number"), 2);
     }
 
-    @Test(description = "An issued report keeps the columns it was issued with when a column is renamed", testName = "0238357f-4bb1-4907-a4be-4bcad87ef533", priority = 7)
+    @Test(description = "An issued report keeps the columns it was issued with when a column is renamed", testName = "0238357f-4bb1-4907-a4be-4bcad87ef533", priority = 7, groups = "UC-053")
     public void anIssuedReportKeepsTheColumnsItWasIssuedWithWhenAColumnIsRenamed() {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of("amount", 100));

@@ -65,7 +65,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         return IntStream.range(0, 8).parallel().mapToObj(i -> request.get().statusCode()).distinct().toList();
     }
 
-    @Test(description = "A user sees only their projects", testName = "dc6df5d5-9718-47d5-8b58-81cd9e9730d2", priority = 1)
+    @Test(description = "A user sees only their projects", testName = "dc6df5d5-9718-47d5-8b58-81cd9e9730d2", priority = 1, groups = "UC-008")
     public void aUserSeesOnlyTheirProjects() {
         final @NotNull String project = Projects.approved();
         Projects.approved();
@@ -73,13 +73,13 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         given(person.asked()).get("/projects").then().statusCode(200).body("id", equalTo(List.of(project)));
     }
 
-    @Test(description = "Adding a person keeps the email the manager typed", testName = "1a41cc51-a3eb-4d6e-a61b-8e7e8c37e284", priority = 2)
+    @Test(description = "Adding a person keeps the email the manager typed", testName = "1a41cc51-a3eb-4d6e-a61b-8e7e8c37e284", priority = 2, groups = "UC-008")
     public void addingAPersonKeepsTheEmailTheManagerTyped() {
         final @NotNull NewPerson request = People.request().build();
         create(Projects.approved(), People.request().email("  " + request.getEmail() + "  ").build()).then().statusCode(201).body("email", equalTo(request.getEmail()));
     }
 
-    @Test(description = "Adding a person needs a well formed email and creates nothing without", testName = "eb880a29-4a60-4711-ba5e-b375f84d5a68", priority = 3)
+    @Test(description = "Adding a person needs a well formed email and creates nothing without", testName = "eb880a29-4a60-4711-ba5e-b375f84d5a68", priority = 3, groups = "UC-008")
     public void addingAPersonNeedsAWellFormedEmailAndCreatesNothingWithout() {
         final @NotNull String project = Projects.approved();
         for (final String email : List.of("", "no-at-sign", "two@@redix.test", "spaces in@redix.test")) {
@@ -87,7 +87,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         }
     }
 
-    @Test(description = "Someone already in REDIX is added by their email with their own name and mobile", testName = "070d0873-d82f-401e-bd11-fe40d0386ef7", priority = 4)
+    @Test(description = "Someone already in REDIX is added by their email with their own name and mobile", testName = "070d0873-d82f-401e-bd11-fe40d0386ef7", priority = 4, groups = "UC-008")
     public void someoneAlreadyInRedixIsAddedByTheirEmailWithTheirOwnNameAndMobile() {
         final @NotNull NewPerson typed = People.request().build();
         final @NotNull Person person = People.in(Projects.approved(), typed);
@@ -97,7 +97,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
                 .body("projects.find { it.projectId == '" + other + "' }.permissions", equalTo(List.of("readProject", "recordEntries")));
     }
 
-    @Test(description = "A refused person names the first field wrong in the order the form has them", testName = "dae88848-3507-4539-baf4-ca9a7823ffbd", priority = 5)
+    @Test(description = "A refused person names the first field wrong in the order the form has them", testName = "dae88848-3507-4539-baf4-ca9a7823ffbd", priority = 5, groups = "UC-008")
     public void aRefusedPersonNamesTheFirstFieldWrongInTheOrderTheFormHasThem() {
         final @NotNull String project = Projects.approved();
         refusedAs(create(project, People.request().displayName("n".repeat(101)).mobile("05-x").email("").build()), 400, "invalidName");
@@ -105,7 +105,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         refusedAs(create(project, People.request().email("").build()), 400, "emailInvalid");
     }
 
-    @Test(description = "Permissions follow what is ticked in each project", testName = "70f857e4-72dd-4128-af5d-4c14e0711dd4", priority = 6)
+    @Test(description = "Permissions follow what is ticked in each project", testName = "70f857e4-72dd-4128-af5d-4c14e0711dd4", priority = 6, groups = "UC-008")
     public void permissionsFollowWhatIsTickedInEachProject() {
         final @NotNull String project = Projects.approved();
         final @NotNull String other = Projects.approved();
@@ -116,7 +116,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         assertTrue(permissionsOf(person, other).contains("approveEntries") && !permissionsOf(person, other).contains("recordEntries"));
     }
 
-    @Test(description = "A manager sees only their projects people and none of their other projects", testName = "d42b2bff-ffc9-416b-a6b6-ec75204dfeb6", priority = 7)
+    @Test(description = "A manager sees only their projects people and none of their other projects", testName = "d42b2bff-ffc9-416b-a6b6-ec75204dfeb6", priority = 7, groups = "UC-008")
     public void aManagerSeesOnlyTheirProjectsPeopleAndNoneOfTheirOtherProjects() {
         final @NotNull String project = Projects.approved();
         final @NotNull String other = Projects.approved();
@@ -130,21 +130,21 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         given(manager.asked()).get("/projects/" + other + "/users").then().statusCode(403);
     }
 
-    @Test(description = "A person added holds what was ticked and seeing the project", testName = "af8d3ccf-63c9-4b23-a6d1-cb64a2847fa5", priority = 8)
+    @Test(description = "A person added holds what was ticked and seeing the project", testName = "af8d3ccf-63c9-4b23-a6d1-cb64a2847fa5", priority = 8, groups = "UC-008")
     public void aPersonAddedHoldsWhatWasTickedAndSeeingTheProject() {
         final @NotNull String project = Projects.approved();
         create(project, People.bareRequest("recordEntries", "seeReports").build()).then().statusCode(201)
                 .body("projects[0].permissions", equalTo(List.of("readProject", "recordEntries", "seeReports")));
     }
 
-    @Test(description = "A new person cannot be given the admins permission", testName = "02f52ad0-be1d-4eb7-bf25-33cdfc8746b4", priority = 9)
+    @Test(description = "A new person cannot be given the admins permission", testName = "02f52ad0-be1d-4eb7-bf25-33cdfc8746b4", priority = 9, groups = "UC-008")
     public void aNewPersonCannotBeGivenTheAdminsPermission() {
         final @NotNull NewPerson request = People.request("approveProjects").build();
         refusedAs(create(Projects.approved(), request), 400, "invalidPermission");
         given(Api.as(People.signIn(request.getEmail()).accessToken())).get("/projects").then().statusCode(200).body("size()", equalTo(0));
     }
 
-    @Test(description = "Someone already in REDIX added with only their email sees the project", testName = "a665033f-e1db-4ae5-8119-ba44d7cfb3a3", priority = 10)
+    @Test(description = "Someone already in REDIX added with only their email sees the project", testName = "a665033f-e1db-4ae5-8119-ba44d7cfb3a3", priority = 10, groups = "UC-008")
     public void someoneAlreadyInRedixAddedWithOnlyTheirEmailSeesTheProject() {
         final @NotNull Person person = People.in(Projects.approved());
         final @NotNull String other = Projects.approved();
@@ -152,7 +152,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         assertEquals(permissionsOf(person, other), Stream.concat(Stream.of("readProject"), People.EVERY_MEMBER.stream()).toList());
     }
 
-    @Test(description = "A person with no name typed goes by their email until they type one", testName = "2a3b3538-4158-45bc-ba0e-e53e8721d966", priority = 11)
+    @Test(description = "A person with no name typed goes by their email until they type one", testName = "2a3b3538-4158-45bc-ba0e-e53e8721d966", priority = 11, groups = "UC-008")
     public void aPersonWithNoNameTypedGoesByTheirEmailUntilTheyTypeOne() {
         final @NotNull String project = Projects.approved();
         final @NotNull String email = "unnamed" + People.tag() + "@redix.test";
@@ -162,7 +162,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         assertEquals(user(project, person.id()).getString("displayName"), "Typed Name");
     }
 
-    @Test(description = "Ticking gives one permission and unticking takes one", testName = "f0a57567-b927-4327-8f8d-5dd9941a302d", priority = 12)
+    @Test(description = "Ticking gives one permission and unticking takes one", testName = "f0a57567-b927-4327-8f8d-5dd9941a302d", priority = 12, groups = "UC-008")
     public void tickingGivesOnePermissionAndUntickingTakesOne() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.bare(project);
@@ -173,7 +173,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         assertEquals(permissionsOf(person, project), List.of("readProject"));
     }
 
-    @Test(description = "Unticking see the project takes them out of the project", testName = "2f1bc09f-33a4-46d3-8507-c6ae5944e600", priority = 13)
+    @Test(description = "Unticking see the project takes them out of the project", testName = "2f1bc09f-33a4-46d3-8507-c6ae5944e600", priority = 13, groups = "UC-008")
     public void untickingSeeTheProjectTakesThemOutOfTheProject() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project, "recordEntries");
@@ -183,7 +183,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         given(Api.asAdmin()).get("/projects/" + project + "/users").then().body("id", not(hasItem(person.id())));
     }
 
-    @Test(description = "Row190_many ticks of one permission at the same moment all answer as saved and keep one row", testName = "5a622b3e-f598-4a11-9129-b492ab03ae9a", priority = 14)
+    @Test(description = "Row190_many ticks of one permission at the same moment all answer as saved and keep one row", testName = "5a622b3e-f598-4a11-9129-b492ab03ae9a", priority = 14, groups = "UC-008")
     public void row190ManyTicksOfOnePermissionAtTheSameMomentAllAnswerAsSavedAndKeepOneRow() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.bare(project);
@@ -193,7 +193,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         assertEquals(permissionsOf(person, project), List.of("readProject"), "one untick takes it, so one row was kept");
     }
 
-    @Test(description = "Row190_many unticks of one permission at the same moment all answer as done and leave no row", testName = "387d9d74-3191-47ae-a025-b119063def3f", priority = 15)
+    @Test(description = "Row190_many unticks of one permission at the same moment all answer as done and leave no row", testName = "387d9d74-3191-47ae-a025-b119063def3f", priority = 15, groups = "UC-008")
     public void row190ManyUnticksOfOnePermissionAtTheSameMomentAllAnswerAsDoneAndLeaveNoRow() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.bare(project, "recordEntries");
@@ -201,7 +201,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         assertEquals(permissionsOf(person, project), List.of("readProject"));
     }
 
-    @Test(description = "Row190_many first role names at the same moment all answer as saved and keep one row", testName = "9482a860-c333-44ea-a80f-4d81cab26df9", priority = 16)
+    @Test(description = "Row190_many first role names at the same moment all answer as saved and keep one row", testName = "9482a860-c333-44ea-a80f-4d81cab26df9", priority = 16, groups = "UC-008")
     public void row190ManyFirstRoleNamesAtTheSameMomentAllAnswerAsSavedAndKeepOneRow() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
@@ -210,7 +210,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         given(person.asked()).get("/projects").then().body("find { it.id == '" + project + "' }.roleName", equalTo("Site engineer"));
     }
 
-    @Test(description = "Row190_a save refused for anything but the same row twice is still refused", testName = "187f4253-dff6-4533-960b-f60c75fec446", priority = 17)
+    @Test(description = "Row190_a save refused for anything but the same row twice is still refused", testName = "187f4253-dff6-4533-960b-f60c75fec446", priority = 17, groups = "UC-008")
     public void row190ASaveRefusedForAnythingButTheSameRowTwiceIsStillRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.bare(project);
@@ -220,7 +220,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         assertEquals(permissionsOf(person, project), List.of("readProject"));
     }
 
-    @Test(description = "Row190_a change to a row no longer there is still refused", testName = "e804beda-7441-480e-a54b-1429c1da4f0a", priority = 18)
+    @Test(description = "Row190_a change to a row no longer there is still refused", testName = "e804beda-7441-480e-a54b-1429c1da4f0a", priority = 18, groups = "UC-008")
     public void row190AChangeToARowNoLongerThereIsStillRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
@@ -231,7 +231,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         assertEquals(atOnce(() -> tick(project, person.id(), "recordEntries")), List.of(404));
     }
 
-    @Test(description = "Row190_many unticks of one table at the same moment all answer as done and leave it unticked", testName = "f710b9a6-26d1-4f7e-ba2a-8763b773784b", priority = 19)
+    @Test(description = "Row190_many unticks of one table at the same moment all answer as done and leave it unticked", testName = "f710b9a6-26d1-4f7e-ba2a-8763b773784b", priority = 19, groups = "UC-008")
     public void row190ManyUnticksOfOneTableAtTheSameMomentAllAnswerAsDoneAndLeaveItUnticked() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
@@ -240,7 +240,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         assertEquals(user(project, person.id()).getList("projects[0].unseenTables"), List.of(table));
     }
 
-    @Test(description = "The admins permission or an unknown name is refused", testName = "324b869f-d80e-4471-8f4c-3f775fd49990", priority = 20)
+    @Test(description = "The admins permission or an unknown name is refused", testName = "324b869f-d80e-4471-8f4c-3f775fd49990", priority = 20, groups = "UC-008")
     public void theAdminsPermissionOrAnUnknownNameIsRefused() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.bare(project);
@@ -249,7 +249,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         assertEquals(permissionsOf(person, project), List.of("readProject"));
     }
 
-    @Test(description = "The last who grants permissions cannot lose it", testName = "910a1c42-8a40-4d1c-922d-f9e82fc01612", priority = 21)
+    @Test(description = "The last who grants permissions cannot lose it", testName = "910a1c42-8a40-4d1c-922d-f9e82fc01612", priority = 21, groups = "UC-008")
     public void theLastWhoGrantsPermissionsCannotLoseIt() {
         final @NotNull Projects.Registered project = Projects.registered();
         final @NotNull String managerId = project.userId();
@@ -258,7 +258,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         given(project.asked()).get("/projects/" + project.id() + "/users").then().statusCode(200);
     }
 
-    @Test(description = "With a second manager the first can leave", testName = "b099c879-b73d-4f36-a147-e8ebef5a1cb9", priority = 22)
+    @Test(description = "With a second manager the first can leave", testName = "b099c879-b73d-4f36-a147-e8ebef5a1cb9", priority = 22, groups = "UC-008")
     public void withASecondManagerTheFirstCanLeave() {
         final @NotNull String project = Projects.approved();
         final @NotNull String adminId = People.admin().userId();
@@ -268,7 +268,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         given(second.asked()).post("/projects/" + project + "/users/" + adminId + "/permissions/grantPermissions").then().statusCode(200);
     }
 
-    @Test(description = "A manager inactive in the project does not count as the one who stays", testName = "7ec02a72-77b7-4354-a901-92e4ed817847", priority = 23)
+    @Test(description = "A manager inactive in the project does not count as the one who stays", testName = "7ec02a72-77b7-4354-a901-92e4ed817847", priority = 23, groups = "UC-008")
     public void aManagerInactiveInTheProjectDoesNotCountAsTheOneWhoStays() {
         final @NotNull String project = Projects.approved();
         final @NotNull String adminId = People.admin().userId();
@@ -277,7 +277,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         refusedAs(untick(project, adminId, "grantPermissions"), 409, "lastManager");
     }
 
-    @Test(description = "The people of a project are listed those active there first by name", testName = "583a3916-4262-4c0a-8ada-9f240663bb3c", priority = 24)
+    @Test(description = "The people of a project are listed those active there first by name", testName = "583a3916-4262-4c0a-8ada-9f240663bb3c", priority = 24, groups = "UC-008")
     public void thePeopleOfAProjectAreListedThoseActiveThereFirstByName() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person zed = People.in(project, People.request().displayName("Zed " + System.nanoTime()).build());
@@ -289,7 +289,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         assertEquals(order.getLast(), amy.id());
     }
 
-    @Test(description = "Every permission change is in the history", testName = "f26caba8-21d3-41cb-b93a-f7faec753f0f", priority = 25)
+    @Test(description = "Every permission change is in the history", testName = "f26caba8-21d3-41cb-b93a-f7faec753f0f", priority = 25, groups = "UC-008")
     public void everyPermissionChangeIsInTheHistory() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
@@ -301,7 +301,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         assertEquals(lines.get(0).get("about"), History.nameOf(project, person.id()));
     }
 
-    @Test(description = "Someone already in the project or the admin is refused", testName = "1cb111f2-357d-418d-a5b6-4a2e02b53f66", priority = 26)
+    @Test(description = "Someone already in the project or the admin is refused", testName = "1cb111f2-357d-418d-a5b6-4a2e02b53f66", priority = 26, groups = "UC-008")
     public void someoneAlreadyInTheProjectOrTheAdminIsRefused() {
         final @NotNull String project = Projects.approved();
         refusedAs(People.addExisting(project, People.in(project).email()), 409, "alreadyInProject");
@@ -310,7 +310,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         refusedAs(given(registered.asked()).body(Map.of("email", Admin.email())).post("/projects/" + registered.id() + "/users"), 409, "adminNotAdded");
     }
 
-    @Test(description = "A manager types what someone is called in the project of at most 50 letters and that person reads it", testName = "409e9472-736e-40d5-b1db-76ead00600ae", priority = 27)
+    @Test(description = "A manager types what someone is called in the project of at most 50 letters and that person reads it", testName = "409e9472-736e-40d5-b1db-76ead00600ae", priority = 27, groups = "UC-008")
     public void aManagerTypesWhatSomeoneIsCalledInTheProjectOfAtMost50LettersAndThatPersonReadsIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.in(project);
@@ -325,7 +325,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         given(Api.asAdmin()).body(Map.of("roleName", "مشرف")).put("/projects/" + project + "/users/" + outside.id() + "/role-name").then().statusCode(404);
     }
 
-    @Test(description = "Adding a person past the seven asks to grant permissions a table left unticked to tick tables and a role name to name roles", testName = "66c63527-33ed-4233-9627-410a348fbeb8", priority = 28)
+    @Test(description = "Adding a person past the seven asks to grant permissions a table left unticked to tick tables and a role name to name roles", testName = "66c63527-33ed-4233-9627-410a348fbeb8", priority = 28, groups = "UC-008")
     public void addingAPersonPastTheSevenAsksToGrantPermissionsATableLeftUntickedToTickTablesAndARoleNameToNameRoles() {
         final @NotNull String project = Projects.approved();
         final @NotNull String table = tableIn(project);
@@ -338,7 +338,7 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
                 .post("/projects/" + project + "/users").then().statusCode(201);
     }
 
-    @Test(description = "A retired permission is ticked by no one and adds no one", testName = "fcd540f1-55ed-40c9-bff1-bfb52b60a28a", priority = 29)
+    @Test(description = "A retired permission is ticked by no one and adds no one", testName = "fcd540f1-55ed-40c9-bff1-bfb52b60a28a", priority = 29, groups = "UC-008")
     public void aRetiredPermissionIsTickedByNoOneAndAddsNoOne() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person person = People.bare(project);

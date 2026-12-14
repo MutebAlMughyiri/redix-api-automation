@@ -67,7 +67,7 @@ public class JoinAProjectTest {
         return given(Api.asAdmin()).get("/projects").then().statusCode(200).extract().path("find { it.id == '" + projectId + "' }.name");
     }
 
-    @Test(description = "Asking with a project's UUID keeps a waiting request that names no project", testName = "c6e809dc-1253-4e84-aa03-06ceda886230", priority = 1)
+    @Test(description = "Asking with a project's UUID keeps a waiting request that names no project", testName = "c6e809dc-1253-4e84-aa03-06ceda886230", priority = 1, groups = "UC-075")
     public void askingWithAProjectsUuidKeepsAWaitingRequestThatNamesNoProject() {
         final @NotNull String project = Projects.approved();
         final @NotNull Registered person = Projects.newcomer();
@@ -81,7 +81,7 @@ public class JoinAProjectTest {
         assertEquals(mine(person.asked()).getList("projectId"), List.of(project));
     }
 
-    @Test(description = "A waiting request gives nothing in the project", testName = "79acf31c-fc96-48a9-b9db-62d36f0b724a", priority = 2)
+    @Test(description = "A waiting request gives nothing in the project", testName = "79acf31c-fc96-48a9-b9db-62d36f0b724a", priority = 2, groups = "UC-075")
     public void aWaitingRequestGivesNothingInTheProject() {
         final @NotNull String project = Projects.approved();
         final @NotNull Registered person = Projects.newcomer();
@@ -92,7 +92,7 @@ public class JoinAProjectTest {
         given(person.asked()).get(joins(project)).then().statusCode(403);
     }
 
-    @Test(description = "Approving lets the person in holding what was ticked, as adding them by email does", testName = "ed673c10-2eca-4d2c-bc38-e6e1e5cd8bbf", priority = 3)
+    @Test(description = "Approving lets the person in holding what was ticked, as adding them by email does", testName = "ed673c10-2eca-4d2c-bc38-e6e1e5cd8bbf", priority = 3, groups = "UC-075")
     public void approvingLetsThePersonInHoldingWhatWasTickedAsAddingThemByEmailDoes() {
         final @NotNull String project = Projects.approved();
         final @NotNull String table = Structure.firstTableId(project, Structure.itemId(project, Structure.ITEM));
@@ -122,7 +122,7 @@ public class JoinAProjectTest {
                 "History does not hold the request: " + History.said(Api.asAdmin(), project, "?area=people"));
     }
 
-    @Test(description = "A UUID outside answers alike and nothing is kept", testName = "f5ed66ce-67cb-45c5-b2a7-05de05575b6f", priority = 4)
+    @Test(description = "A UUID outside answers alike and nothing is kept", testName = "f5ed66ce-67cb-45c5-b2a7-05de05575b6f", priority = 4, groups = "UC-075")
     public void aUuidOutsideAnswersAlikeAndNothingIsKept() {
         final @NotNull Registered person = Projects.newcomer();
         final @NotNull String rejectedProject = Projects.waiting().id();
@@ -142,7 +142,7 @@ public class JoinAProjectTest {
         assertEquals(waiting(project).getList("$"), List.of());
     }
 
-    @Test(description = "Mine lists the waiting and the rejected newest first, and withdrawing and dismissing remove them", testName = "21c0c160-9c57-4edc-b8c5-8250133c70da", priority = 5)
+    @Test(description = "Mine lists the waiting and the rejected newest first, and withdrawing and dismissing remove them", testName = "21c0c160-9c57-4edc-b8c5-8250133c70da", priority = 5, groups = "UC-075")
     public void mineListsTheWaitingAndTheRejectedNewestFirstAndWithdrawingAndDismissingRemoveThem() {
         final @NotNull String first = Projects.approved();
         final @NotNull String second = Projects.approved();
@@ -164,7 +164,7 @@ public class JoinAProjectTest {
         assertEquals(waiting(second).getList("$"), List.of(), "a withdrawn request still waits");
     }
 
-    @Test(description = "Asking again replaces the waiting request and two projects keep two", testName = "75166812-f555-41f2-ab6b-30ebd3144336", priority = 6)
+    @Test(description = "Asking again replaces the waiting request and two projects keep two", testName = "75166812-f555-41f2-ab6b-30ebd3144336", priority = 6, groups = "UC-075")
     public void askingAgainReplacesTheWaitingRequestAndTwoProjectsKeepTwo() {
         final @NotNull String first = Projects.approved();
         final @NotNull String second = Projects.approved();
@@ -177,7 +177,7 @@ public class JoinAProjectTest {
         assertEquals(mine(person.asked()).getList("projectId"), List.of(second, first));
     }
 
-    @Test(description = "Only whoever holds the join requests' permissions decides, a rejection with its reason", testName = "f4a9e2e4-9069-4a89-9736-5b59d07416f1", priority = 7)
+    @Test(description = "Only whoever holds the join requests' permissions decides, a rejection with its reason", testName = "f4a9e2e4-9069-4a89-9736-5b59d07416f1", priority = 7, groups = "UC-075")
     public void onlyWhoeverHoldsTheJoinRequestsPermissionsDecidesARejectionWithItsReason() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person member = People.in(project);
@@ -199,7 +199,7 @@ public class JoinAProjectTest {
         Api.refusedAs(given(Api.asAdmin()).body(Map.of()).post(joins(project) + "/" + meanwhile + "/approve"), 409, "alreadyInProject");
     }
 
-    @Test(description = "Asking tells every user manager, approving tells the person by the project's name, and a rejection names no project", testName = "20d5b5df-a9fa-4689-a4de-22907cf72e7d", priority = 8)
+    @Test(description = "Asking tells every user manager, approving tells the person by the project's name, and a rejection names no project", testName = "20d5b5df-a9fa-4689-a4de-22907cf72e7d", priority = 8, groups = "UC-075")
     public void askingTellsEveryUserManagerApprovingTellsThePersonByTheProjectsNameAndARejectionNamesNoProject() {
         final @NotNull String project = Projects.approved();
         final @NotNull String name = nameOf(project);
@@ -217,7 +217,7 @@ public class JoinAProjectTest {
         assertEquals(toldOf(rejected.asked(), project), List.of("joinRequestRejected "));
     }
 
-    @Test(description = "Approving a join past the seven asks to grant permissions a table left unticked to tick tables and a role name to name roles", testName = "f931fa6b-ea21-4ea6-8ab6-d13c627ffce4", priority = 9)
+    @Test(description = "Approving a join past the seven asks to grant permissions a table left unticked to tick tables and a role name to name roles", testName = "f931fa6b-ea21-4ea6-8ab6-d13c627ffce4", priority = 9, groups = "UC-075")
     public void approvingAJoinPastTheSevenAsksToGrantPermissionsATableLeftUntickedToTickTablesAndARoleNameToNameRoles() {
         final @NotNull String project = Projects.approved();
         final @NotNull String table = Structure.firstTableId(project, Structure.itemId(project, Structure.ITEM));
@@ -230,7 +230,7 @@ public class JoinAProjectTest {
                 .body(Map.of("permissions", List.of("recordEntries"), "roleName", "Site engineer", "unseenTableIds", List.of(table))).post(approve).then().statusCode(200);
     }
 
-    @Test(description = "A join request tells the holders of approving joins and no one else", testName = "557827ba-63c8-45e6-9d99-9ff88b6419f2", priority = 10)
+    @Test(description = "A join request tells the holders of approving joins and no one else", testName = "557827ba-63c8-45e6-9d99-9ff88b6419f2", priority = 10, groups = "UC-075")
     public void aJoinRequestTellsTheHoldersOfApprovingJoinsAndNoOneElse() {
         final @NotNull String project = Projects.approved();
         final @NotNull String told = "joinRequested " + nameOf(project);
@@ -241,7 +241,7 @@ public class JoinAProjectTest {
         assertFalse(toldOf(other.asked(), project).contains(told), "a member who may not approve joins was told");
     }
 
-    @Test(description = "An inactive member is refused as one already in the project", testName = "246d3b1d-6594-48f7-9a07-d859301886be", priority = 11)
+    @Test(description = "An inactive member is refused as one already in the project", testName = "246d3b1d-6594-48f7-9a07-d859301886be", priority = 11, groups = "UC-075")
     public void anInactiveMemberIsRefusedAsOneAlreadyInTheProject() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person member = People.in(project);
@@ -249,7 +249,7 @@ public class JoinAProjectTest {
         Api.refusedAs(ask(member.asked(), project), 409, "alreadyInProject");
     }
 
-    @Test(description = "Withdrawing and rejecting each write a History line", testName = "c4730a2c-cae0-4076-892f-900a784674d5", priority = 12)
+    @Test(description = "Withdrawing and rejecting each write a History line", testName = "c4730a2c-cae0-4076-892f-900a784674d5", priority = 12, groups = "UC-075")
     public void withdrawingAndRejectingEachWriteAHistoryLine() {
         final @NotNull String project = Projects.approved();
         final @NotNull Registered withdrawing = Projects.newcomer();
@@ -263,7 +263,7 @@ public class JoinAProjectTest {
         assertTrue(said.containsAll(List.of("deleted joinRequest " + withdrew, "rejected joinRequest " + refused)), said.toString());
     }
 
-    @Test(description = "A finished project still accepts requests to join", testName = "924f63d7-33a5-49de-9193-d4079c8b0859", priority = 13)
+    @Test(description = "A finished project still accepts requests to join", testName = "924f63d7-33a5-49de-9193-d4079c8b0859", priority = 13, groups = "UC-075")
     public void aFinishedProjectStillAcceptsRequestsToJoin() {
         final @NotNull String project = Projects.approved();
         Projects.close(project);
@@ -271,7 +271,7 @@ public class JoinAProjectTest {
         assertEquals(waiting(project).getList("id"), List.of(request));
     }
 
-    @Test(description = "Someone added by email while their request waits is not approved again and a rejection still closes it", testName = "f8746ac2-8321-4d14-82a6-868f5633f7f0", priority = 14)
+    @Test(description = "Someone added by email while their request waits is not approved again and a rejection still closes it", testName = "f8746ac2-8321-4d14-82a6-868f5633f7f0", priority = 14, groups = "UC-075")
     public void someoneAddedByEmailWhileTheirRequestWaitsIsNotApprovedAgainAndARejectionStillClosesIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull Registered person = Projects.newcomer();

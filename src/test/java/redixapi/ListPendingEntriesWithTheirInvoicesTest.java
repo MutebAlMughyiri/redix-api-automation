@@ -85,7 +85,7 @@ public class ListPendingEntriesWithTheirInvoicesTest {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/entries/" + entryId).then().statusCode(200).extract().jsonPath().getInt("entry.number");
     }
 
-    @Test(description = "The inbox is oldest first with the file when there is one", testName = "3b3d9fa8-6dc7-404e-9f53-2b9a9a5d34df", priority = 1)
+    @Test(description = "The inbox is oldest first with the file when there is one", testName = "3b3d9fa8-6dc7-404e-9f53-2b9a9a5d34df", priority = 1, groups = "UC-031")
     public void theInboxIsOldestFirstWithTheFileWhenThereIsOne() {
         final @NotNull String project = Projects.approved();
         final @NotNull String first = Entries.waiting(project);
@@ -101,7 +101,7 @@ public class ListPendingEntriesWithTheirInvoicesTest {
         assertEquals(pending.getString("[0].attachmentId"), "");
     }
 
-    @Test(description = "A draft and what is decided are not in the inbox", testName = "8882b989-e783-414f-843c-0df1395d15c3", priority = 2)
+    @Test(description = "A draft and what is decided are not in the inbox", testName = "8882b989-e783-414f-843c-0df1395d15c3", priority = 2, groups = "UC-031")
     public void aDraftAndWhatIsDecidedAreNotInTheInbox() {
         final @NotNull String project = Projects.approved();
         Entries.draft(project);
@@ -111,14 +111,14 @@ public class ListPendingEntriesWithTheirInvoicesTest {
         assertEquals(inbox(project).getList("id"), List.of(waiting));
     }
 
-    @Test(description = "Finances inbox leads each waiting entry with its number", testName = "480b5fd2-e0d9-4d5b-b648-5588ab00ec53", priority = 3)
+    @Test(description = "Finances inbox leads each waiting entry with its number", testName = "480b5fd2-e0d9-4d5b-b648-5588ab00ec53", priority = 3, groups = "UC-031")
     public void financesInboxLeadsEachWaitingEntryWithItsNumber() {
         final @NotNull String project = Projects.approved();
         final @NotNull String entry = Entries.waiting(project);
         assertEquals(inbox(project).getInt("[0].number"), numberOf(project, entry));
     }
 
-    @Test(description = "The inbox shows the entrys own number not its place in the inbox", testName = "c0d6c4cd-5130-4127-b8cf-8eca61c71487", priority = 4)
+    @Test(description = "The inbox shows the entrys own number not its place in the inbox", testName = "c0d6c4cd-5130-4127-b8cf-8eca61c71487", priority = 4, groups = "UC-031")
     public void theInboxShowsTheEntrysOwnNumberNotItsPlaceInTheInbox() {
         final @NotNull String project = Projects.approved();
         Entries.draft(project);
@@ -130,7 +130,7 @@ public class ListPendingEntriesWithTheirInvoicesTest {
         assertFalse(pending.getInt("[0].number") == 1, "the third entry kept is not the inbox's first place");
     }
 
-    @Test(description = "Only whoever decides entries sees the inbox or decides", testName = "2d18b46e-334e-4777-95a1-9c139c02e049", priority = 5)
+    @Test(description = "Only whoever decides entries sees the inbox or decides", testName = "2d18b46e-334e-4777-95a1-9c139c02e049", priority = 5, groups = "UC-031")
     public void onlyWhoeverDecidesEntriesSeesTheInboxOrDecides() {
         final @NotNull String project = Projects.approved();
         final @NotNull String waiting = Entries.waiting(project);
@@ -142,7 +142,7 @@ public class ListPendingEntriesWithTheirInvoicesTest {
         given(People.in(project, "seeApprovals").asked()).get("/projects/" + project + "/entries/pending").then().statusCode(200);
     }
 
-    @Test(description = "The list gives only what the search keeps the newest first a page at a time", testName = "e17c9c96-494c-4032-ba7c-09b5c131aaba", priority = 6)
+    @Test(description = "The list gives only what the search keeps the newest first a page at a time", testName = "e17c9c96-494c-4032-ba7c-09b5c131aaba", priority = 6, groups = "UC-031")
     public void theListGivesOnlyWhatTheSearchKeepsTheNewestFirstAPageAtATime() {
         final @NotNull String project = Projects.approved();
         sent(Api.asAdmin(), project, Structure.SALE, 100);
@@ -156,7 +156,7 @@ public class ListPendingEntriesWithTheirInvoicesTest {
         assertEquals(Routes.of("GET", "/projects/{projectId}/entries").queryLists(), List.of("kinds", "statuses"));
     }
 
-    @Test(description = "Where entries stand whose they are and their period are read from the query", testName = "da21a938-3bc0-46fc-8885-682f56892f92", priority = 7)
+    @Test(description = "Where entries stand whose they are and their period are read from the query", testName = "da21a938-3bc0-46fc-8885-682f56892f92", priority = 7, groups = "UC-031")
     public void whereEntriesStandWhoseTheyAreAndTheirPeriodAreReadFromTheQuery() {
         final @NotNull String project = Projects.approved();
         Entries.approve(project, sent(Api.asAdmin(), project, Structure.SALE, 100));
@@ -170,7 +170,7 @@ public class ListPendingEntriesWithTheirInvoicesTest {
         assertEquals(listed(reader, project, "?mine=true"), List.of());
     }
 
-    @Test(description = "The count is what the search keeps of what the caller sees", testName = "d413a3f0-0bef-41d5-ba4b-e0c5a4b6e87a", priority = 8)
+    @Test(description = "The count is what the search keeps of what the caller sees", testName = "d413a3f0-0bef-41d5-ba4b-e0c5a4b6e87a", priority = 8, groups = "UC-031")
     public void theCountIsWhatTheSearchKeepsOfWhatTheCallerSees() {
         final @NotNull String project = Projects.approved();
         sent(Api.asAdmin(), project, Structure.SALE, 100);
@@ -183,7 +183,7 @@ public class ListPendingEntriesWithTheirInvoicesTest {
         });
     }
 
-    @Test(description = "A row says why its caller may not change it", testName = "0c0316a9-9d76-4e20-8922-dd170b3a0045", priority = 9)
+    @Test(description = "A row says why its caller may not change it", testName = "0c0316a9-9d76-4e20-8922-dd170b3a0045", priority = 9, groups = "UC-031")
     public void aRowSaysWhyItsCallerMayNotChangeIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull RequestSpecification recorder = People.in(project, "recordEntries", "chargeAnyAccount").asked();
@@ -199,7 +199,7 @@ public class ListPendingEntriesWithTheirInvoicesTest {
         assertEquals(refusals(Api.asAdmin(), project).get(own), "projectFinished");
     }
 
-    @Test(description = "The entries list read in batches keeps its order and its take", testName = "fd6baf61-f6a0-47d7-9406-d06095f50f0a", priority = 10)
+    @Test(description = "The entries list read in batches keeps its order and its take", testName = "fd6baf61-f6a0-47d7-9406-d06095f50f0a", priority = 10, groups = "UC-031")
     public void theEntriesListReadInBatchesKeepsItsOrderAndItsTake() {
         final @NotNull String project = Projects.approved();
         Entries.many(project, 1200);
@@ -215,7 +215,7 @@ public class ListPendingEntriesWithTheirInvoicesTest {
         }
     }
 
-    @Test(description = "A page begins after the entry its before names", testName = "80995934-a849-4af1-96dc-8d966cb44245", priority = 11)
+    @Test(description = "A page begins after the entry its before names", testName = "80995934-a849-4af1-96dc-8d966cb44245", priority = 11, groups = "UC-031")
     public void aPageBeginsAfterTheEntryItsBeforeNames() {
         final @NotNull String project = Projects.approved();
         Entries.many(project, 1200);
@@ -228,7 +228,7 @@ public class ListPendingEntriesWithTheirInvoicesTest {
         }
     }
 
-    @Test(description = "A thousand entries are listed within two seconds and their report issued within five", testName = "37c07e1f-be4b-460c-be76-7afcde6a5c22", priority = 12)
+    @Test(description = "A thousand entries are listed within two seconds and their report issued within five", testName = "37c07e1f-be4b-460c-be76-7afcde6a5c22", priority = 12, groups = "UC-031")
     public void aThousandEntriesAreListedWithinTwoSecondsAndTheirReportIssuedWithinFive() {
         final @NotNull String project = Projects.approved();
         Entries.many(project, 1000);

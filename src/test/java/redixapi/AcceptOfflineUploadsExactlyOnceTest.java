@@ -46,7 +46,7 @@ public class AcceptOfflineUploadsExactlyOnceTest {
         assertTrue(!at.isBefore(from.minusSeconds(2)) && !at.isAfter(until.plusSeconds(2)), at + " not between " + from + " and " + until);
     }
 
-    @Test(description = "An upload sent again lands once and answers the entry", testName = "1e5ad396-3336-4a19-836a-ee4ce10c6fff", priority = 1)
+    @Test(description = "An upload sent again lands once and answers the entry", testName = "1e5ad396-3336-4a19-836a-ee4ce10c6fff", priority = 1, groups = "UC-029")
     public void anUploadSentAgainLandsOnceAndAnswersTheEntry() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM));
@@ -56,7 +56,7 @@ public class AcceptOfflineUploadsExactlyOnceTest {
         assertEquals(countOf(project, id), 1);
     }
 
-    @Test(description = "A payment sent again lands once", testName = "bb1a359d-acda-4ac2-97fa-b222182fb47a", priority = 2)
+    @Test(description = "A payment sent again lands once", testName = "bb1a359d-acda-4ac2-97fa-b222182fb47a", priority = 2, groups = "UC-029")
     public void aPaymentSentAgainLandsOnce() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.EMPTY_ITEM);
@@ -67,7 +67,7 @@ public class AcceptOfflineUploadsExactlyOnceTest {
         assertEquals(countOf(project, body.get("id")), 1);
     }
 
-    @Test(description = "An ID someone else used is refused and tells them nothing of it", testName = "4fb8189e-96fb-4380-b6f6-03c206fbf7e5", priority = 3)
+    @Test(description = "An ID someone else used is refused and tells them nothing of it", testName = "4fb8189e-96fb-4380-b6f6-03c206fbf7e5", priority = 3, groups = "UC-029")
     public void anIdSomeoneElseUsedIsRefusedAndTellsThemNothingOfIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM));
@@ -77,7 +77,7 @@ public class AcceptOfflineUploadsExactlyOnceTest {
         assertFalse(refused.contains("Cement") || refused.contains("pendingApproval") || refused.contains("draft"), refused);
     }
 
-    @Test(description = "The same file sent again is kept once", testName = "784c2079-0dd7-4526-8253-f7e7b01cda8b", priority = 4)
+    @Test(description = "The same file sent again is kept once", testName = "784c2079-0dd7-4526-8253-f7e7b01cda8b", priority = 4, groups = "UC-029")
     public void theSameFileSentAgainIsKeptOnce() {
         final @NotNull String project = Projects.approved();
         final byte[] picture = Files.png(4096);
@@ -86,7 +86,7 @@ public class AcceptOfflineUploadsExactlyOnceTest {
         Files.upload(Api.asAdmin(), "/projects/" + project + "/attachments", "invoice.png", picture, "image/png").then().statusCode(200).body("id", equalTo(first));
     }
 
-    @Test(description = "An entry kept offline is entered when it was typed and the history says when it arrived", testName = "a85e7161-0951-4885-adda-1212a08e85e8", priority = 5)
+    @Test(description = "An entry kept offline is entered when it was typed and the history says when it arrived", testName = "a85e7161-0951-4885-adda-1212a08e85e8", priority = 5, groups = "UC-029")
     public void anEntryKeptOfflineIsEnteredWhenItWasTypedAndTheHistorySaysWhenItArrived() {
         final @NotNull String project = Projects.approved();
         final @NotNull Instant typed = Instant.now().minus(8, ChronoUnit.HOURS).truncatedTo(ChronoUnit.MILLIS);

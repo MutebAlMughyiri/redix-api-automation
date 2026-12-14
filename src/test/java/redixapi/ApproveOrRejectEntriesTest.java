@@ -58,7 +58,7 @@ public class ApproveOrRejectEntriesTest {
                 .getDouble("total");
     }
 
-    @Test(description = "An approved entry counts and marks when it was approved", testName = "4909182a-9115-4fa4-960d-d68732486d96", priority = 1)
+    @Test(description = "An approved entry counts and marks when it was approved", testName = "4909182a-9115-4fa4-960d-d68732486d96", priority = 1, groups = "UC-032")
     public void anApprovedEntryCountsAndMarksWhenItWasApproved() {
         final @NotNull String project = Projects.approved();
         final @NotNull String entry = Entries.waiting(project);
@@ -69,7 +69,7 @@ public class ApproveOrRejectEntriesTest {
         assertEquals(itemTotal(project), 200.0);
     }
 
-    @Test(description = "An accounts balance moves only with what is approved", testName = "c9c87dd8-0d2b-41da-9005-962de78a0cb6", priority = 2)
+    @Test(description = "An accounts balance moves only with what is approved", testName = "c9c87dd8-0d2b-41da-9005-962de78a0cb6", priority = 2, groups = "UC-032")
     public void anAccountsBalanceMovesOnlyWithWhatIsApproved() {
         final @NotNull String project = Projects.approved();
         Entries.draft(project);
@@ -79,7 +79,7 @@ public class ApproveOrRejectEntriesTest {
         assertEquals(balanceOf(project), -200.0);
     }
 
-    @Test(description = "A bulk approval names every failure and approves the rest", testName = "3dc07f83-827d-4dcc-a678-7b85f0c850d8", priority = 3)
+    @Test(description = "A bulk approval names every failure and approves the rest", testName = "3dc07f83-827d-4dcc-a678-7b85f0c850d8", priority = 3, groups = "UC-032")
     public void aBulkApprovalNamesEveryFailureAndApprovesTheRest() {
         final @NotNull String project = Projects.approved();
         final @NotNull String first = Entries.waiting(project);
@@ -95,7 +95,7 @@ public class ApproveOrRejectEntriesTest {
         assertEquals(Entries.read(project, draft).getString("entry.status"), "draft");
     }
 
-    @Test(description = "An entry of another project is unknown here", testName = "ea2cf10d-c3a8-4184-8b50-7f23e4c949d9", priority = 4)
+    @Test(description = "An entry of another project is unknown here", testName = "ea2cf10d-c3a8-4184-8b50-7f23e4c949d9", priority = 4, groups = "UC-032")
     public void anEntryOfAnotherProjectIsUnknownHere() {
         final @NotNull String project = Projects.approved();
         final @NotNull String other = Projects.approved();
@@ -105,7 +105,7 @@ public class ApproveOrRejectEntriesTest {
         assertEquals(Entries.read(other, theirs).getString("entry.status"), "pendingApproval");
     }
 
-    @Test(description = "A rejection needs a reason and returns the entry to its author with it", testName = "1d093e94-64d2-492f-b781-6e7a63243ae9", priority = 5)
+    @Test(description = "A rejection needs a reason and returns the entry to its author with it", testName = "1d093e94-64d2-492f-b781-6e7a63243ae9", priority = 5, groups = "UC-032")
     public void aRejectionNeedsAReasonAndReturnsTheEntryToItsAuthorWithIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person author = People.in(project, "recordEntries", "sendEntries", "chargeAnyAccount");
@@ -117,7 +117,7 @@ public class ApproveOrRejectEntriesTest {
                 .body("find { it.id == '" + entry + "' }.rejectionReason", equalTo("Wrong supplier"));
     }
 
-    @Test(description = "A rejected entry is sent again and counts only once approved", testName = "ba4b0ce5-f64a-497e-8b48-59386c602c99", priority = 6)
+    @Test(description = "A rejected entry is sent again and counts only once approved", testName = "ba4b0ce5-f64a-497e-8b48-59386c602c99", priority = 6, groups = "UC-032")
     public void aRejectedEntryIsSentAgainAndCountsOnlyOnceApproved() {
         final @NotNull String project = Projects.approved();
         final @NotNull String entry = Entries.rejected(project);
@@ -129,7 +129,7 @@ public class ApproveOrRejectEntriesTest {
         assertEquals(itemTotal(project), 200.0);
     }
 
-    @Test(description = "What is already decided cannot be decided again", testName = "fcec306d-e4b2-42a0-b987-dad39d97228d", priority = 7)
+    @Test(description = "What is already decided cannot be decided again", testName = "fcec306d-e4b2-42a0-b987-dad39d97228d", priority = 7, groups = "UC-032")
     public void whatIsAlreadyDecidedCannotBeDecidedAgain() {
         final @NotNull String project = Projects.approved();
         final @NotNull String approved = Entries.approved(project);
@@ -139,7 +139,7 @@ public class ApproveOrRejectEntriesTest {
         reject(project, rejected, "Again").then().statusCode(409);
     }
 
-    @Test(description = "Approving the first expense on a pending supplier approves it too", testName = "6f9e5a06-530a-4a7b-820f-8f56ed5851c5", priority = 8)
+    @Test(description = "Approving the first expense on a pending supplier approves it too", testName = "6f9e5a06-530a-4a7b-820f-8f56ed5851c5", priority = 8, groups = "UC-032")
     public void approvingTheFirstExpenseOnAPendingSupplierApprovesItToo() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = People.in(project, "recordEntries", "addSupplier", "chargeAnyAccount");
@@ -151,7 +151,7 @@ public class ApproveOrRejectEntriesTest {
         given(Api.asAdmin()).get("/projects/" + project + "/suppliers").then().body("find { it.id == '" + supplier + "' }.status", equalTo("approved"));
     }
 
-    @Test(description = "Rejecting it leaves the supplier pending", testName = "1b260913-f8fa-46c8-a409-bd70e490a69b", priority = 9)
+    @Test(description = "Rejecting it leaves the supplier pending", testName = "1b260913-f8fa-46c8-a409-bd70e490a69b", priority = 9, groups = "UC-032")
     public void rejectingItLeavesTheSupplierPending() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = People.in(project, "recordEntries", "addSupplier", "chargeAnyAccount");
@@ -162,7 +162,7 @@ public class ApproveOrRejectEntriesTest {
         given(Api.asAdmin()).get("/projects/" + project + "/suppliers").then().body("find { it.id == '" + supplier + "' }.status", equalTo("pendingApproval"));
     }
 
-    @Test(description = "Each sending and decision is recorded with who and why", testName = "70e8a5bc-ac8e-4b0f-92df-485be3539da6", priority = 10)
+    @Test(description = "Each sending and decision is recorded with who and why", testName = "70e8a5bc-ac8e-4b0f-92df-485be3539da6", priority = 10, groups = "UC-032")
     public void eachSendingAndDecisionIsRecordedWithWhoAndWhy() {
         final @NotNull String project = Projects.approved();
         Entries.approved(project);
@@ -172,13 +172,13 @@ public class ApproveOrRejectEntriesTest {
         assertEquals(lines.getString("find { it.reason == 'Wrong supplier' }.by"), People.admin().displayName());
     }
 
-    @Test(description = "A rejections reason past five hundred characters is refused", testName = "d7c5e3a0-6d93-4ec2-a237-9e90789646f3", priority = 11)
+    @Test(description = "A rejections reason past five hundred characters is refused", testName = "d7c5e3a0-6d93-4ec2-a237-9e90789646f3", priority = 11, groups = "UC-032")
     public void aRejectionsReasonPastFiveHundredCharactersIsRefused() {
         final @NotNull String project = Projects.approved();
         refusedAs(reject(project, Entries.waiting(project), "س".repeat(501)), 400, "invalidReason");
     }
 
-    @Test(description = "Two expenses on a pending supplier approved together approve it", testName = "cb311b8b-320f-4e63-bfe8-359c12fb2366", priority = 12)
+    @Test(description = "Two expenses on a pending supplier approved together approve it", testName = "cb311b8b-320f-4e63-bfe8-359c12fb2366", priority = 12, groups = "UC-032")
     public void twoExpensesOnAPendingSupplierApprovedTogetherApproveIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = People.in(project, "recordEntries", "addSupplier", "chargeAnyAccount");
@@ -193,7 +193,7 @@ public class ApproveOrRejectEntriesTest {
         given(Api.asAdmin()).get("/projects/" + project + "/suppliers").then().body("find { it.id == '" + supplier + "' }.status", equalTo("approved"));
     }
 
-    @Test(description = "Every approval and rejection is a line newest first saying who on which item and for how much", testName = "51dfcdb7-088f-4e95-9c30-e992c7bd29c7", priority = 13)
+    @Test(description = "Every approval and rejection is a line newest first saying who on which item and for how much", testName = "51dfcdb7-088f-4e95-9c30-e992c7bd29c7", priority = 13, groups = "UC-032")
     public void everyApprovalAndRejectionIsALineNewestFirstSayingWhoOnWhichItemAndForHowMuch() {
         final @NotNull JsonPath lines = decisions(decided(), "");
         assertEquals(lines.getList("kind"), List.of("rejected", "approved"));
@@ -203,7 +203,7 @@ public class ApproveOrRejectEntriesTest {
         assertTrue(lines.getList("table", String.class).stream().noneMatch(String::isEmpty), lines.prettify());
     }
 
-    @Test(description = "A kind keeps the decisions on entries of that kind and anything else keeps every one", testName = "271701bc-d24d-4efd-963d-ba3bf63da8c0", priority = 14)
+    @Test(description = "A kind keeps the decisions on entries of that kind and anything else keeps every one", testName = "271701bc-d24d-4efd-963d-ba3bf63da8c0", priority = 14, groups = "UC-032")
     public void aKindKeepsTheDecisionsOnEntriesOfThatKindAndAnythingElseKeepsEveryOne() {
         final @NotNull String project = decided();
         assertEquals(decisions(project, "?kind=purchase").getList("kind").size(), 2);
@@ -211,7 +211,7 @@ public class ApproveOrRejectEntriesTest {
         assertEquals(decisions(project, "?kind=").getList("kind").size(), 2);
     }
 
-    @Test(description = "What was typed keeps the lines whose reason or amount holds it", testName = "3cebc2cb-f7ab-49ef-9166-6553a0f876f9", priority = 15)
+    @Test(description = "What was typed keeps the lines whose reason or amount holds it", testName = "3cebc2cb-f7ab-49ef-9166-6553a0f876f9", priority = 15, groups = "UC-032")
     public void whatWasTypedKeepsTheLinesWhoseReasonOrAmountHoldsIt() {
         final @NotNull String project = decided();
         final @NotNull String history = "/projects/" + project + "/approvals/history";
@@ -219,19 +219,19 @@ public class ApproveOrRejectEntriesTest {
         assertEquals(given(Api.asAdmin()).queryParam("text", "1150").get(history).then().statusCode(200).extract().jsonPath().getList("kind"), List.of("approved"));
     }
 
-    @Test(description = "Another projects decisions are not in its approval history", testName = "dc8d5912-2e17-46a8-b237-824a70d1a4ff", priority = 16)
+    @Test(description = "Another projects decisions are not in its approval history", testName = "dc8d5912-2e17-46a8-b237-824a70d1a4ff", priority = 16, groups = "UC-032")
     public void anotherProjectsDecisionsAreNotInItsApprovalHistory() {
         decided();
         assertEquals(decisions(Projects.approved(), "").getList("kind"), List.of());
     }
 
-    @Test(description = "Whoever does not approve entries cannot read the approval history", testName = "0d34987a-23a2-4fa0-9bbc-0c915f344756", priority = 17)
+    @Test(description = "Whoever does not approve entries cannot read the approval history", testName = "0d34987a-23a2-4fa0-9bbc-0c915f344756", priority = 17, groups = "UC-032")
     public void whoeverDoesNotApproveEntriesCannotReadTheApprovalHistory() {
         final @NotNull String project = decided();
         given(People.in(project).asked()).get("/projects/" + project + "/approvals/history").then().statusCode(403);
     }
 
-    @Test(description = "An entry named twice in one approval is approved once", testName = "d1c03ceb-1c2b-488d-a56c-569e1605d286", priority = 18)
+    @Test(description = "An entry named twice in one approval is approved once", testName = "d1c03ceb-1c2b-488d-a56c-569e1605d286", priority = 18, groups = "UC-032")
     public void anEntryNamedTwiceInOneApprovalIsApprovedOnce() {
         final @NotNull String project = Projects.approved();
         final @NotNull String entry = Entries.waiting(project);

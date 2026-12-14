@@ -38,14 +38,14 @@ public class ReadTheHistoryTest {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/entries/" + entryId).then().statusCode(200).extract().jsonPath().getString("entry.number");
     }
 
-    @Test(description = "The project history opens by its permission which a projects starter holds", testName = "89728dbb-6005-43ea-8c57-9cf8827da606", priority = 1)
+    @Test(description = "The project history opens by its permission which a projects starter holds", testName = "89728dbb-6005-43ea-8c57-9cf8827da606", priority = 1, groups = "UC-069")
     public void theProjectHistoryOpensByItsPermissionWhichAProjectsStarterHolds() {
         final @NotNull String project = Projects.approved();
         given(Api.asAdmin()).get("/projects/" + project + "/history").then().statusCode(200);
         given(People.in(project).asked()).get("/projects/" + project + "/history").then().statusCode(403);
     }
 
-    @Test(description = "One request is one line of the record it acted on", testName = "a613f2fd-80c2-40ab-baee-3ba0d6982cb5", priority = 2)
+    @Test(description = "One request is one line of the record it acted on", testName = "a613f2fd-80c2-40ab-baee-3ba0d6982cb5", priority = 2, groups = "UC-069")
     public void oneRequestIsOneLineOfTheRecordItActedOn() {
         final @NotNull String started = Projects.started();
         final @NotNull String name = given(Api.asAdmin()).get("/projects").then().statusCode(200).extract().path("find { it.id == '" + started + "' }.name");
@@ -59,7 +59,7 @@ public class ReadTheHistoryTest {
         assertEquals(History.said(Api.asAdmin(), project, "").get(0), "drafted entry " + numberOf(project, draft));
     }
 
-    @Test(description = "A line shows only to whoever may see its record", testName = "7a035d2d-6a2b-40f9-8490-247903cc4326", priority = 3)
+    @Test(description = "A line shows only to whoever may see its record", testName = "7a035d2d-6a2b-40f9-8490-247903cc4326", priority = 3, groups = "UC-069")
     public void aLineShowsOnlyToWhoeverMaySeeItsRecord() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person sara = People.in(project, "seeProjectHistory");
@@ -75,7 +75,7 @@ public class ReadTheHistoryTest {
         assertTrue(others.contains("created item " + Structure.CAPITAL), others.toString());
     }
 
-    @Test(description = "A line names its record even after it is deleted", testName = "ecdf93a4-3394-4b92-a137-b4d50aabc917", priority = 4)
+    @Test(description = "A line names its record even after it is deleted", testName = "ecdf93a4-3394-4b92-a137-b4d50aabc917", priority = 4, groups = "UC-069")
     public void aLineNamesItsRecordEvenAfterItIsDeleted() {
         final @NotNull String project = Projects.approved();
         final @NotNull String unit = addUnit(Api.asAdmin(), project, "B3").then().statusCode(200).extract().path("units.find { it.name == 'B3' }.id");
@@ -85,7 +85,7 @@ public class ReadTheHistoryTest {
         assertEquals(History.of(Api.asAdmin(), project, "").get(1).get("nameWas"), "B3");
     }
 
-    @Test(description = "A rejection says its reason and a deleted entry shows only to its recorder", testName = "d78a4841-39ed-4c6f-a4b8-24d74e63135a", priority = 5)
+    @Test(description = "A rejection says its reason and a deleted entry shows only to its recorder", testName = "d78a4841-39ed-4c6f-a4b8-24d74e63135a", priority = 5, groups = "UC-069")
     public void aRejectionSaysItsReasonAndADeletedEntryShowsOnlyToItsRecorder() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person sara = People.in(project, "seeProjectHistory");
@@ -101,7 +101,7 @@ public class ReadTheHistoryTest {
         assertFalse(History.said(sara.asked(), project, "").stream().anyMatch(line -> line.endsWith(named)), History.said(sara.asked(), project, "").toString());
     }
 
-    @Test(description = "A history is filtered by kind and person and searched", testName = "314ec6e0-102c-4d65-bcdb-3c3107d0bbf8", priority = 6)
+    @Test(description = "A history is filtered by kind and person and searched", testName = "314ec6e0-102c-4d65-bcdb-3c3107d0bbf8", priority = 6, groups = "UC-069")
     public void aHistoryIsFilteredByKindAndPersonAndSearched() {
         final @NotNull String project = Projects.approved();
         Accounts.bank(project);
@@ -115,7 +115,7 @@ public class ReadTheHistoryTest {
         assertEquals(History.said(Api.asAdmin(), project, "?area=anything"), History.said(Api.asAdmin(), project, ""));
     }
 
-    @Test(description = "My history is my own logins lines alone", testName = "01d75d4b-e671-4b14-bb80-36a10fcdd154", priority = 7)
+    @Test(description = "My history is my own logins lines alone", testName = "01d75d4b-e671-4b14-bb80-36a10fcdd154", priority = 7, groups = "UC-069")
     public void myHistoryIsMyOwnLoginsLinesAlone() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person sara = People.in(project);
@@ -137,7 +137,7 @@ public class ReadTheHistoryTest {
         assertFalse(written.contains("Hash") || written.contains("$"), written);
     }
 
-    @Test(description = "Every request is its own line and answers its trace id", testName = "3e2e4e6d-3b68-4fae-87cb-0e708a68acbe", priority = 8)
+    @Test(description = "Every request is its own line and answers its trace id", testName = "3e2e4e6d-3b68-4fae-87cb-0e708a68acbe", priority = 8, groups = "UC-069")
     public void everyRequestIsItsOwnLineAndAnswersItsTraceId() {
         final @NotNull String project = Projects.approved();
         final @NotNull String trace = given(Api.asAdmin()).header("traceparent", "00-11111111111111111111111111111111-2222222222222222-01").body(Map.of("name", "B6"))
@@ -148,7 +148,7 @@ public class ReadTheHistoryTest {
         assertEquals(History.said(Api.asAdmin(), project, "").subList(0, 2), List.of("created unit B8", "created unit B7"));
     }
 
-    @Test(description = "A save that changes nothing writes no line", testName = "72697b2c-ed67-46ec-935c-3517d7869a1a", priority = 9)
+    @Test(description = "A save that changes nothing writes no line", testName = "72697b2c-ed67-46ec-935c-3517d7869a1a", priority = 9, groups = "UC-069")
     public void aSaveThatChangesNothingWritesNoLine() {
         final @NotNull String project = Projects.approved();
         final @NotNull String account = Accounts.bank(project);
@@ -175,7 +175,7 @@ public class ReadTheHistoryTest {
         return History.of(Api.asAdmin(), projectId, "").get(0).get("id");
     }
 
-    @Test(description = "A choice added to a list column is a line of its own a column's choice", testName = "6dab19ca-36cd-42f8-91e5-fce44b3ea9fe", priority = 10)
+    @Test(description = "A choice added to a list column is a line of its own a column's choice", testName = "6dab19ca-36cd-42f8-91e5-fce44b3ea9fe", priority = 10, groups = "UC-069")
     public void aChoiceAddedToAListColumnIsALineOfItsOwnAColumnsChoice() {
         final @NotNull String project = Projects.approved();
         final @NotNull String column = given(Api.asAdmin()).body(Map.of("name", "Grade", "holds", "list", "showInReports", false, "choices", List.of("A")))
@@ -186,7 +186,7 @@ public class ReadTheHistoryTest {
         assertEquals(List.of(line.get("action"), line.get("thing")), List.of("created", "columnChoice"));
     }
 
-    @Test(description = "An entrys description saved again as it is writes no line", testName = "d4c2fb20-61c9-435c-b6b0-452ce473ac9d", priority = 11)
+    @Test(description = "An entrys description saved again as it is writes no line", testName = "d4c2fb20-61c9-435c-b6b0-452ce473ac9d", priority = 11, groups = "UC-069")
     public void anEntrysDescriptionSavedAgainAsItIsWritesNoLine() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = new HashMap<>(Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM)));
@@ -200,7 +200,7 @@ public class ReadTheHistoryTest {
         assertEquals(newestLine(project), changed);
     }
 
-    @Test(description = "A moved tables line names the item it left and the item it went to and a renamed one names none", testName = "4fea8f85-6df8-4a54-a950-7cd942f6a1d9", priority = 12)
+    @Test(description = "A moved tables line names the item it left and the item it went to and a renamed one names none", testName = "4fea8f85-6df8-4a54-a950-7cd942f6a1d9", priority = 12, groups = "UC-069")
     public void aMovedTablesLineNamesTheItemItLeftAndTheItemItWentToAndARenamedOneNamesNone() {
         final @NotNull String project = Projects.approved();
         final @NotNull String from = Structure.itemId(project, Structure.OTHER_ITEM), to = Structure.itemId(project, Structure.ITEM);
@@ -214,7 +214,7 @@ public class ReadTheHistoryTest {
         assertEquals(List.of(History.said(renamed), renamed.get("from"), renamed.get("to")), List.of("changed table Villa 2", "", ""));
     }
 
-    @Test(description = "A changed location is a line of its own kind and a changed description stays a change of the project", testName = "bdd4b1f8-d36c-41d7-9c59-59f5a6d48314", priority = 13)
+    @Test(description = "A changed location is a line of its own kind and a changed description stays a change of the project", testName = "bdd4b1f8-d36c-41d7-9c59-59f5a6d48314", priority = 13, groups = "UC-069")
     public void aChangedLocationIsALineOfItsOwnKindAndAChangedDescriptionStaysAChangeOfTheProject() {
         final @NotNull String project = Projects.approved();
         final @NotNull String name = given(Api.asAdmin()).get("/projects").then().statusCode(200).extract().path("find { it.id == '" + project + "' }.name");
@@ -224,7 +224,7 @@ public class ReadTheHistoryTest {
         assertEquals(History.said(Api.asAdmin(), project, "?area=project").getFirst(), "changed project " + name);
     }
 
-    @Test(description = "An entry saved again through Edit as it is writes no line", testName = "b2398b1d-861b-4fcb-91a3-ee20ab199389", priority = 14)
+    @Test(description = "An entry saved again through Edit as it is writes no line", testName = "b2398b1d-861b-4fcb-91a3-ee20ab199389", priority = 14, groups = "UC-069")
     public void anEntrySavedAgainThroughEditAsItIsWritesNoLine() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = new HashMap<>(Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM)));
@@ -235,7 +235,7 @@ public class ReadTheHistoryTest {
         assertEquals(newestLine(project), before);
     }
 
-    @Test(description = "An entry whose account alone is changed through Edit writes its line", testName = "903576e7-4d44-462a-beb1-79589e0ecc9d", priority = 15)
+    @Test(description = "An entry whose account alone is changed through Edit writes its line", testName = "903576e7-4d44-462a-beb1-79589e0ecc9d", priority = 15, groups = "UC-069")
     public void anEntryWhoseAccountAloneIsChangedThroughEditWritesItsLine() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = new HashMap<>(Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM)));
