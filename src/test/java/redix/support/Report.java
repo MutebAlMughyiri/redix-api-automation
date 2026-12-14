@@ -50,7 +50,7 @@ import java.util.stream.Stream;
  */
 public final class Report implements ISuiteListener, ITestListener {
     private static final @NotNull Path RUN = Path.of("reports", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss")));
-    private static final @NotNull AllureLifecycle RECORD = new AllureLifecycle(new FileSystemResultsWriter(RUN.resolve("allure-results")));
+    private static final @NotNull AllureLifecycle RECORD = new AllureLifecycle(new FileSystemResultsWriter(RUN.resolve(ReportPage.RECORD)));
 
     @Override
     public void onStart(final @NotNull ISuite suite) {

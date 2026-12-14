@@ -51,9 +51,8 @@ final class ExtentPage {
     private ExtentPage() {
     }
 
-    static @NotNull Path draw(final @NotNull Path run) {
-        final @NotNull Path results = run.resolve("allure-results");
-        final @NotNull Path page = run.resolve("extent").resolve("index.html");
+    static @NotNull Path draw(final @NotNull Path results, final @NotNull Path folder) {
+        final @NotNull Path page = folder.resolve("index.html");
         final @NotNull ExtentReports report = new ExtentReports();
         report.attachReporter(new ExtentSparkReporter(page.toFile()));
         casesIn(results).forEach(result -> add(report, result, results));
@@ -103,7 +102,7 @@ final class ExtentPage {
     /** A picture, linked from the page by its path; anything else is JSON a request sent or was answered. */
     private static void show(final @NotNull ExtentTest test, final @NotNull Attachment attachment, final @NotNull Path results) {
         if (attachment.getType().startsWith("image/")) {
-            test.info(attachment.getName(), MediaEntityBuilder.createScreenCaptureFromPath("../allure-results/" + attachment.getSource()).build());
+            test.info(attachment.getName(), MediaEntityBuilder.createScreenCaptureFromPath("../" + results.getFileName() + "/" + attachment.getSource()).build());
             return;
         }
         try {
