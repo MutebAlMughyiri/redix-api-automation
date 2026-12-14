@@ -68,7 +68,7 @@ public class EmailTheNoticesTest {
         second = Projects.approved();
     }
 
-    @Test(description = "UC-077 R3, R5: a person added to a project is mailed the bell's welcome, naming the project and linking the notification, even before their first sign-in", testName = "7d34cc8b-3063-4d54-82af-b228797aee34", priority = 1)
+    @Test(description = "UC-077 R3, R5: a person added to a project is mailed the bell's welcome, naming the project and linking the notification, even before their first sign-in", testName = "7d34cc8b-3063-4d54-82af-b228797aee34", priority = 1, groups = "UC-077")
     public void aPersonAddedToAProjectIsEmailedEvenBeforeTheyFirstSignIn() {
         final @NotNull NewPerson typed = People.request().build();
         final @NotNull String last = Emails.last();
@@ -76,13 +76,28 @@ public class EmailTheNoticesTest {
         final @NotNull String welcome = Emails.nextNotice(typed.getEmail(), last);
 
         final @NotNull Map<String, Object> told = toldOf(Api.as(People.signIn(typed.getEmail()).accessToken()), "addedToProject").getFirst();
-        assertEquals(Emails.templateOf(welcome), "notice-ar");
+        assertEquals(Emails.templateOf(welcome), "welcome-ar");
         assertEquals(Emails.variable(welcome, "TITLE"), told.get("projectName"));
         assertEquals(Emails.variable(welcome, "TEXT"), Words.of("ar", "notifications.addedToProject"));
         assertTrue(Emails.variable(welcome, "LINK").endsWith("/notification/" + told.get("id") + "/open"), Emails.variable(welcome, "LINK"));
     }
 
-    @Test(description = "UC-077 R6: the day's withdrawals are mailed at the person's time to whoever keeps them on, and not to someone who turned them off", testName = "e39d4878-760c-4269-a895-bb3afb008884", priority = 2)
+    @Test(description = "UC-077 R7: the welcome carries the server's web address, each store's page and the stores' badges; a store not set opens the web", testName = "39552d48-b357-4144-b4a5-e9aa0b9143ae", priority = 8, groups = "UC-077")
+    public void theWelcomeCarriesTheServersLinksAndTheStoresBadges() {
+        final @NotNull NewPerson typed = People.request().build();
+        final @NotNull String last = Emails.last();
+        given(Api.asAdmin()).body(typed).post("/projects/" + project + "/users").then().statusCode(201);
+        final @NotNull String welcome = Emails.nextNotice(typed.getEmail(), last);
+
+        final @NotNull String link = Emails.variable(welcome, "LINK"), web = link.substring(0, link.indexOf("/notification/"));
+        assertEquals(Emails.variable(welcome, "WEB"), web);
+        assertTrue(Emails.variable(welcome, "ANDROID").startsWith("https://play.google.com/"), "dev gives Google Play's page: " + Emails.variable(welcome, "ANDROID"));
+        assertEquals(Emails.variable(welcome, "IPHONE"), web, "dev gives no App Store page, so the badge opens the web");
+        assertEquals(Emails.variable(welcome, "HUAWEI"), web, "dev gives no AppGallery page, so the badge opens the web");
+        assertEquals(Emails.picturesOf(welcome), "app-store, google-play");
+    }
+
+    @Test(description = "UC-077 R6: the day's withdrawals are mailed at the person's time to whoever keeps them on, and not to someone who turned them off", testName = "e39d4878-760c-4269-a895-bb3afb008884", priority = 2, groups = "UC-077")
     public void theDaysWithdrawalsAreEmailedToWhoeverKeepsThemOn() throws InterruptedException {
         final @NotNull String day = Projects.approved();
         final @NotNull Person keeps = People.in(day, "recordEntries", "chargeAnyAccount"), turnedOff = People.in(day, "recordEntries", "chargeAnyAccount");
@@ -104,7 +119,7 @@ public class EmailTheNoticesTest {
         assertEquals(Emails.noticesTo(turnedOff.email(), last), List.of(), "the bell told them, the email did not");
     }
 
-    @Test(description = "UC-077 R1, R2: every kind the bell tells can be mailed, the welcome and the day's withdrawals on until turned off, every other kind once turned on", testName = "4056970f-fefc-435d-a377-4008287946bb", priority = 3)
+    @Test(description = "UC-077 R1, R2: every kind the bell tells can be mailed, the welcome and the day's withdrawals on until turned off, every other kind once turned on", testName = "4056970f-fefc-435d-a377-4008287946bb", priority = 3, groups = "UC-077")
     public void everyKindTheBellTellsCanBeEmailedAndIsOnlyWhenChosen() {
         final @NotNull Person decider = People.in(project, "approveEntries");
         final @NotNull JsonPath choices = given(decider.asked()).get("/me/emails").then().statusCode(200).extract().jsonPath();
@@ -123,7 +138,7 @@ public class EmailTheNoticesTest {
         assertEquals(Emails.variable(Emails.nextNotice(decider.email(), turnedOn), "TEXT"), Words.of("ar", "notifications.entrySubmitted"));
     }
 
-    @Test(description = "UC-077 R2: each person's choices are kept, a kind turned off mails nothing, and a kind that is not one is refused unknownKind", testName = "7d75993b-ea0e-4601-b2c6-0aa376b62678", priority = 4)
+    @Test(description = "UC-077 R2: each person's choices are kept, a kind turned off mails nothing, and a kind that is not one is refused unknownKind", testName = "7d75993b-ea0e-4601-b2c6-0aa376b62678", priority = 4, groups = "UC-077")
     public void eachPersonsEmailChoicesAreKeptAndAKindTurnedOffSendsNothing() {
         final @NotNull Person person = People.in(project);
         choose(person, Map.of("addedToProject", false, "entryApproved", true));
@@ -139,7 +154,7 @@ public class EmailTheNoticesTest {
         refusedAs(given(person.asked()).body(Map.of("kinds", List.of(Map.of("kind", "notAKind", "byEmail", true)))).put("/me/emails"), 400, "unknownKind");
     }
 
-    @Test(description = "UC-077 R4: an address no code ever reached is mailed the welcome alone, and every kind chosen once a code signs it in", testName = "535fd35b-2c18-4228-8043-172353e5bf5e", priority = 5)
+    @Test(description = "UC-077 R4: an address no code ever reached is mailed the welcome alone, and every kind chosen once a code signs it in", testName = "535fd35b-2c18-4228-8043-172353e5bf5e", priority = 5, groups = "UC-077")
     public void anAddressNeverSignedInWithGetsTheWelcomeAlone() {
         final @NotNull NewPerson typed = People.request("approveEntries").build();
         final @NotNull Person person = People.in(project, typed);
@@ -162,7 +177,7 @@ public class EmailTheNoticesTest {
         assertEquals(Emails.variable(Emails.nextNotice(typedAgain, proven), "TEXT"), Words.of("ar", "notifications.entrySubmitted"));
     }
 
-    @Test(description = "UC-077 R1: a change refused tells nobody and mails nothing", testName = "47778002-9be9-4ec9-af10-cdf6816fa109", priority = 6)
+    @Test(description = "UC-077 R1: a change refused tells nobody and mails nothing", testName = "47778002-9be9-4ec9-af10-cdf6816fa109", priority = 6, groups = "UC-077")
     public void aRefusedChangeEmailsNothing() {
         final @NotNull Person person = People.in(project);
         final @NotNull String last = Emails.last();
@@ -171,18 +186,18 @@ public class EmailTheNoticesTest {
         assertEquals(Emails.noticesTo(person.email(), last), List.of());
     }
 
-    @Test(description = "UC-077 R5: a notice is mailed in the language its person last signed in with", testName = "1b2335df-755a-46c6-9a80-a64d593c77b0", priority = 7)
+    @Test(description = "UC-077 R5: a notice is mailed in the language its person last signed in with", testName = "1b2335df-755a-46c6-9a80-a64d593c77b0", priority = 7, groups = "UC-077")
     public void theEmailIsInTheLanguageThePersonLastSignedInWith() {
         final @NotNull Person person = signedInIn(People.in(project), "en");
         final @NotNull String english = Emails.last();
         People.addExisting(second, person.email()).then().statusCode(201);
         final @NotNull String welcome = Emails.nextNotice(person.email(), english);
-        assertEquals(Emails.templateOf(welcome), "notice-en");
+        assertEquals(Emails.templateOf(welcome), "welcome-en");
         assertEquals(Emails.variable(welcome, "TEXT"), Words.of("en", "notifications.addedToProject"));
 
         signedInIn(person, "ar");
         final @NotNull String arabic = Emails.last();
         People.addExisting(Projects.approved(), person.email()).then().statusCode(201);
-        assertEquals(Emails.templateOf(Emails.nextNotice(person.email(), arabic)), "notice-ar");
+        assertEquals(Emails.templateOf(Emails.nextNotice(person.email(), arabic)), "welcome-ar");
     }
 }

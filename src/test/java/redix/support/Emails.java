@@ -72,9 +72,9 @@ public final class Emails {
         return to(address, last).stream().filter(text -> CODE.matcher(text).find()).toList();
     }
 
-    /** Every notice the bell told kept to address after the one named last, oldest first (redix-api #124). */
+    /** Every notice the bell told kept to address after the one named last, oldest first, the welcome among them (redix-api #124, #219). */
     public static @NotNull List<String> noticesTo(final @NotNull String address, final @NotNull String last) {
-        return to(address, last).stream().filter(text -> templateOf(text).startsWith("notice-")).toList();
+        return to(address, last).stream().filter(text -> templateOf(text).startsWith("notice-") || templateOf(text).startsWith("welcome-")).toList();
     }
 
     private static @NotNull List<String> to(final @NotNull String address, final @NotNull String last) {
@@ -106,6 +106,11 @@ public final class Emails {
     /** The Resend template an email was sent as (redix-api #191). */
     public static @NotNull String templateOf(final @NotNull String email) {
         return email.split("\n")[1].substring("Template: ".length());
+    }
+
+    /** The pictures an email draws besides the logo, by their content ids, as the folder keeps them: "app-store, google-play" (redix-api #219). */
+    public static @NotNull String picturesOf(final @NotNull String email) {
+        return email.split("\n")[2].substring("Pictures: ".length());
     }
 
     /** The value of the variable name in email, such as a notice's TEXT; "" for none. */
