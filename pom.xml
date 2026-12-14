@@ -33,7 +33,6 @@
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
             <version>2.18.4</version>
-            <scope>test</scope>
         </dependency>
         <!-- RestAssured and Extent log through SLF4J: no output of their own, named here so a run says no warning. -->
         <dependency>
@@ -56,11 +55,17 @@
             <version>2.24.3</version>
             <scope>test</scope>
         </dependency>
+        <!-- The run's record in Allure's open results format, and Extent's page drawn from it (redix-api #216); main scope, since the web suite
+             and the app draw their pages with this repository's ReportPage too. -->
+        <dependency>
+            <groupId>io.qameta.allure</groupId>
+            <artifactId>allure-java-commons</artifactId>
+            <version>3.2.0</version>
+        </dependency>
         <dependency>
             <groupId>com.aventstack</groupId>
             <artifactId>extentreports</artifactId>
             <version>5.1.2</version>
-            <scope>test</scope>
         </dependency>
         <!-- The request types Testin's API Model from JSON writes are Lombok classes. -->
         <dependency>
@@ -91,6 +96,15 @@
                             <version>${lombok.version}</version>
                         </path>
                     </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+            <!-- Draws a run's page from its record, for the web suite and the app (redix-api #216): exec:java -Dexec.args=<the run's folder>. -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.8.0</version>
+                <configuration>
+                    <mainClass>redix.report.ReportPage</mainClass>
                 </configuration>
             </plugin>
             <plugin>

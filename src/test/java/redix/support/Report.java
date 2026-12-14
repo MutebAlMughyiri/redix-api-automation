@@ -3,11 +3,16 @@
 
 package redix.support;
 
-import com.aventstack.extentreports.ExtentReports;
-import com.aventstack.extentreports.ExtentTest;
-import com.aventstack.extentreports.markuputils.CodeLanguage;
-import com.aventstack.extentreports.markuputils.MarkupHelper;
-import com.aventstack.extentreports.reporter.ExtentSparkReporter;
+import io.qameta.allure.AllureExternalKey;
+import io.qameta.allure.AllureLifecycle;
+import io.qameta.allure.AttachmentOptions;
+import io.qameta.allure.FileSystemResultsWriter;
+import io.qameta.allure.model.Label;
+import io.qameta.allure.model.Status;
+import io.qameta.allure.model.StatusDetails;
+import io.qameta.allure.model.StepResult;
+import io.qameta.allure.model.TestResult;
+import io.qameta.allure.util.ResultsUtils;
 import io.restassured.filter.Filter;
 import io.restassured.filter.FilterContext;
 import io.restassured.response.Response;
@@ -18,57 +23,88 @@ import org.testng.ISuite;
 import org.testng.ISuiteListener;
 import org.testng.ITestListener;
 import org.testng.ITestResult;
+import org.testng.annotations.Test;
+import redix.report.ReportPage;
 
+import java.io.ByteArrayInputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.stream.Stream;
 
 /**
- * The run's Extent report, target/extent-report/index.html: a page per test, named by its test case, holding each request and the API's
- * answer, then whether it passed. Before the first test it waits for the API to answer /health, so a run never starts against nothing.
+ * What each case did, kept in Allure's open results format in the run's folder, reports/<its start> (redix-api #216): the case, named as its test
+ * case is and carrying its test case UUID (testName), its groups, each request as a step with the JSON it sent and was answered, and how it ended.
+ * When the run ends, ReportPage draws Extent's or Allure's page from it, as REDIX_REPORT says. Before the first case it waits for the API to answer
+ * /health, so a run never starts against nothing.
  */
 public final class Report implements ISuiteListener, ITestListener {
-    private static final @NotNull ExtentReports REPORT = new ExtentReports();
-    private static final @NotNull ThreadLocal<ExtentTest> CURRENT = new ThreadLocal<>();
+    private static final @NotNull Path RUN = Path.of("reports", LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HHmmss")));
+    private static final @NotNull AllureLifecycle RECORD = new AllureLifecycle(new FileSystemResultsWriter(RUN.resolve("allure-results")));
 
     @Override
     public void onStart(final @NotNull ISuite suite) {
-        REPORT.attachReporter(new ExtentSparkReporter("target/extent-report/index.html"));
-        REPORT.setSystemInfo("API", Api.URL);
         waitForTheApi();
     }
 
     @Override
     public void onFinish(final @NotNull ISuite suite) {
-        REPORT.flush();
+        ReportPage.draw(RUN);
     }
 
     @Override
     public void onTestStart(final @NotNull ITestResult result) {
-        final String description = result.getMethod().getDescription();
-        final @NotNull String name = description == null || description.isBlank() ? result.getMethod().getMethodName() : description;
-        CURRENT.set(REPORT.createTest(name).assignCategory(result.getMethod().getGroups()));
+        final @NotNull AllureExternalKey key = AllureExternalKey.random(Report.class);
+        final @NotNull Test test = result.getMethod().getConstructorOrMethod().getMethod().getAnnotation(Test.class);
+        RECORD.scheduleTest(key, new TestResult().setName(nameOf(result)).setTestCaseId(test.testName()).setFullName(result.getMethod().getQualifiedName())
+                .setLabels(labelsOf(result)));
+        RECORD.startTest(key);
     }
 
     @Override
     public void onTestSuccess(final @NotNull ITestResult result) {
-        CURRENT.get().pass("Passed");
+        end(result, Status.PASSED);
     }
 
     @Override
     public void onTestFailure(final @NotNull ITestResult result) {
-        CURRENT.get().fail(result.getThrowable());
+        end(result, ResultsUtils.getStatus(result.getThrowable()).orElse(Status.BROKEN));
     }
 
     @Override
     public void onTestSkipped(final @NotNull ITestResult result) {
-        if (CURRENT.get() == null) {
+        if (RECORD.getCurrentRootKey().isEmpty()) {
             onTestStart(result);
         }
-        CURRENT.get().skip(result.getThrowable() == null ? "Skipped" : result.getThrowable().getMessage());
+        end(result, Status.SKIPPED);
+    }
+
+    private static @NotNull String nameOf(final @NotNull ITestResult result) {
+        final String description = result.getMethod().getDescription();
+        return description == null || description.isBlank() ? result.getMethod().getMethodName() : description;
+    }
+
+    /** The class as the case's suite, and each of its groups as a tag: its use case, and a channel where it has one. */
+    private static @NotNull List<Label> labelsOf(final @NotNull ITestResult result) {
+        return new ArrayList<>(Stream.concat(Stream.of(ResultsUtils.createSuiteLabel(result.getTestClass().getRealClass().getSimpleName())),
+                Arrays.stream(result.getMethod().getGroups()).map(ResultsUtils::createTagLabel)).toList());
+    }
+
+    private static void end(final @NotNull ITestResult result, final @NotNull Status status) {
+        final @NotNull AllureExternalKey key = RECORD.getCurrentRootKey().orElseThrow();
+        RECORD.updateTest(key, test -> test.setStatus(status).setStatusDetails(ResultsUtils.getStatusDetails(result.getThrowable()).orElseGet(StatusDetails::new)));
+        RECORD.stopTest(key);
+        RECORD.writeTest(key);
     }
 
     private static void waitForTheApi() {
@@ -92,31 +128,36 @@ public final class Report implements ISuiteListener, ITestListener {
     }
 
     /**
-     * Writes each request and the API's answer into the running test's page. A route under /auth/ shows only its method, path and status:
-     * its bodies hold codes and tokens, and the report is shared. An answer that is not JSON - a workbook, a PDF - shows as its type and size, so
-     * the report stays small enough to open (findings row 530).
+     * Records each request as a step of the running case, named by its method, path and status, with the JSON it sent and was answered beside it.
+     * A route under /auth/ keeps only its line: its bodies hold codes and tokens, and the report is shared. An answer that is not JSON - a
+     * workbook, a PDF - is named by its type and size, so the report stays small enough to open (findings row 530).
      */
     static final class Exchange implements Filter {
         @Override
         public @NotNull Response filter(final @NotNull FilterableRequestSpecification request, final @NotNull FilterableResponseSpecification response, final @NotNull FilterContext context) {
             final @NotNull Response answer = context.next(request, response);
-            final ExtentTest test = CURRENT.get();
-            if (test == null) {
+            if (RECORD.getCurrentRootKey().isEmpty()) {
                 return answer;
             }
-            test.info(request.getMethod() + " " + request.getURI() + " → " + answer.getStatusCode());
+            final boolean json = answer.getContentType().contains("json");
+            final int size = answer.asByteArray().length;
+            final @NotNull String line = request.getMethod() + " " + request.getURI() + " → " + answer.getStatusCode();
+            RECORD.startStep(new StepResult().setName(json || size == 0 ? line : line + ", " + answer.getContentType() + ", " + size + " bytes").setStatus(Status.PASSED));
             if (!request.getURI().contains("/auth/")) {
                 final Object body = request.getBody();
                 if (body != null) {
-                    test.info(MarkupHelper.createCodeBlock(String.valueOf(body), CodeLanguage.JSON));
+                    keep("sent", String.valueOf(body));
                 }
-                if (answer.getContentType().contains("json")) {
-                    test.info(MarkupHelper.createCodeBlock(answer.asPrettyString(), CodeLanguage.JSON));
-                } else {
-                    test.info("Answer: " + answer.getContentType() + ", " + answer.asByteArray().length + " bytes");
+                if (json) {
+                    keep("answered", answer.asPrettyString());
                 }
             }
+            RECORD.stopStep();
             return answer;
+        }
+
+        private static void keep(final @NotNull String name, final @NotNull String json) {
+            RECORD.addAttachment(name, "application/json", new ByteArrayInputStream(json.getBytes(StandardCharsets.UTF_8)), AttachmentOptions.withFileExtension(".json"));
         }
     }
 }

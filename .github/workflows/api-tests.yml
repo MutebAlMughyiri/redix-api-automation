@@ -32,10 +32,10 @@ jobs:
           cache: maven
           cache-dependency-path: redix-api-automation/pom.xml
       - run: bash redix-api-automation/ci/run-against-api.sh
-      - name: The Extent report
+      - name: The run's report, its record and the page REDIX_REPORT names (redix-api #216)
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: extent-report
-          path: redix-api-automation/target/extent-report
+          name: report
+          path: redix-api-automation/reports
           if-no-files-found: ignore

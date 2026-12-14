@@ -2,3 +2,5 @@ target/
 .idea/*
 !.idea/copyright/
 *.iml
+# Each run's record and page, the last 10 runs (redix-api #216).
+reports/
