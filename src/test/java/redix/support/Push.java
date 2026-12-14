@@ -84,14 +84,14 @@ public final class Push {
         return GONE + UUID.randomUUID();
     }
 
-    /** The next push sent to token, waited for up to 15 seconds: the server sends once the change that told it commits. */
-    public static @NotNull Pushed next(final @NotNull String token) {
-        return poll(token, 15).orElseThrow(() -> new AssertionError("nothing was pushed to " + token));
+    /** The next push sent to token of a row told after the bell row told, waited for up to 15 seconds: the server sends once the change that told it commits. */
+    public static @NotNull Pushed next(final @NotNull String token, final @NotNull String told) {
+        return poll(token, told, 15).orElseThrow(() -> new AssertionError("nothing was pushed to " + token));
     }
 
-    /** Whether nothing more was pushed to token within 3 seconds. */
-    public static boolean nothingTo(final @NotNull String token) {
-        return poll(token, 3).isEmpty();
+    /** Whether nothing told after the bell row told was pushed to token within 3 seconds. */
+    public static boolean nothingTo(final @NotNull String token, final @NotNull String told) {
+        return poll(token, told, 3).isEmpty();
     }
 
     /** How many times a service was asked to push to token, a gone one included. */
@@ -99,9 +99,16 @@ public final class Push {
         return ASKED.computeIfAbsent(token, ignored -> new AtomicInteger()).get();
     }
 
-    private static @NotNull Optional<Pushed> poll(final @NotNull String token, final int seconds) {
+    /** The next push to token of a row told after told, those told before passed over: the server reads a person's phones as it sends, so a row told before a phone was
+     *  kept, such as the welcome of a person just added, can still reach it. A bell row's id is a UUIDv7, so a later one is greater. */
+    private static @NotNull Optional<Pushed> poll(final @NotNull String token, final @NotNull String told, final int seconds) {
         try {
-            return Optional.ofNullable(queueOf(token).poll(seconds, TimeUnit.SECONDS));
+            for (Pushed pushed = queueOf(token).poll(seconds, TimeUnit.SECONDS); pushed != null; pushed = queueOf(token).poll(seconds, TimeUnit.SECONDS)) {
+                if (String.valueOf(pushed.row().get("id")).compareTo(told) > 0) {
+                    return Optional.of(pushed);
+                }
+            }
+            return Optional.empty();
         } catch (final InterruptedException interrupted) {
             Thread.currentThread().interrupt();
             throw new AssertionError(interrupted);

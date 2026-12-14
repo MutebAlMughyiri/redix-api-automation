@@ -48,6 +48,11 @@ public class PushNotificationsTest {
         return Api.as(People.signIn(person.email()).accessToken());
     }
 
+    /** The id of the welcome as's person got on joining the project, the newest row the bell held when the case began: a push of it may come late. */
+    private static @NotNull String welcomeOf(final @NotNull RequestSpecification as) {
+        return String.valueOf(newestOf(as, "addedToProject").get("id"));
+    }
+
     /** The bell's newest row of kind for as. */
     private static @NotNull Map<String, Object> newestOf(final @NotNull RequestSpecification as, final @NotNull String kind) {
         return given(as).get("/notifications").then().statusCode(200).extract().jsonPath().<Map<String, Object>>getList("findAll { it.kind == '" + kind + "' }").getFirst();
@@ -65,7 +70,7 @@ public class PushNotificationsTest {
         kept(decider.asked(), token);
 
         final @NotNull String entry = Entries.waiting(project);
-        final @NotNull Pushed pushed = Push.next(token);
+        final @NotNull Pushed pushed = Push.next(token, welcomeOf(decider.asked()));
         final @NotNull Map<String, Object> told = newestOf(decider.asked(), "entrySubmitted");
         assertEquals(pushed.service(), "firebase");
         assertEquals(pushed.title(), told.get("projectName"));
@@ -79,19 +84,20 @@ public class PushNotificationsTest {
         final @NotNull Person recorder = People.in(project, "recordEntries", "sendEntries", "chargeAnyAccount");
         final @NotNull String token = Push.token();
         keep(recorder.asked(), "huawei", token, "en").then().statusCode(204);
+        final @NotNull String welcome = welcomeOf(recorder.asked());
         final @NotNull List<String> entries = List.of(Entries.draft(project, recorder.asked()), Entries.draft(project, recorder.asked()));
         for (final @NotNull String entry : entries) {
             given(recorder.asked()).post("/projects/" + project + "/entries/" + entry + "/submit").then().statusCode(200);
         }
 
         Entries.approve(project, entries.getFirst());
-        final @NotNull Pushed approved = Push.next(token);
+        final @NotNull Pushed approved = Push.next(token, welcome);
         assertEquals(approved.service(), "huawei");
         assertEquals(approved.text(), Words.of("en", "notifications.entryApproved"));
         assertEquals(approved.row().get("entryId"), entries.getFirst());
 
         given(Api.asAdmin()).body(Map.of("reason", "duplicate invoice")).post("/projects/" + project + "/entries/" + entries.getLast() + "/reject").then().statusCode(200);
-        final @NotNull Pushed rejected = Push.next(token);
+        final @NotNull Pushed rejected = Push.next(token, welcome);
         assertEquals(rejected.text(), Words.of("en", "notifications.entryRejected"));
         assertEquals(rejected.row().get("entryId"), entries.getLast());
     }
@@ -103,11 +109,12 @@ public class PushNotificationsTest {
         kept(decider.asked(), arabic);
         keep(anotherPhoneOf(decider), "firebase", english, "en").then().statusCode(204);
         keep(anotherPhoneOf(decider), "firebase", french, "fr").then().statusCode(204);
+        final @NotNull String welcome = welcomeOf(decider.asked());
 
         Entries.waiting(project);
-        assertEquals(Push.next(arabic).text(), Words.of("ar", "notifications.entrySubmitted"));
-        assertEquals(Push.next(english).text(), Words.of("en", "notifications.entrySubmitted"));
-        assertEquals(Push.next(french).text(), Words.of("ar", "notifications.entrySubmitted"));
+        assertEquals(Push.next(arabic, welcome).text(), Words.of("ar", "notifications.entrySubmitted"));
+        assertEquals(Push.next(english, welcome).text(), Words.of("en", "notifications.entrySubmitted"));
+        assertEquals(Push.next(french, welcome).text(), Words.of("ar", "notifications.entrySubmitted"));
     }
 
     @Test(description = "UC-036 R4: a phone signed out is pushed nothing, and the person's other phones still are", testName = "2699ecd1-2a2b-45c7-bd0b-87b9feb003c3", priority = 4, groups = "UC-036")
@@ -116,11 +123,12 @@ public class PushNotificationsTest {
         final @NotNull String signedOut = Push.token(), signedIn = Push.token();
         kept(decider.asked(), signedOut);
         kept(anotherPhoneOf(decider), signedIn);
+        final @NotNull String welcome = welcomeOf(decider.asked());
         given(decider.asked()).post("/auth/sign-out").then().statusCode(204);
 
         Entries.waiting(project);
-        assertEquals(Push.next(signedIn).row().get("kind"), "entrySubmitted");
-        assertTrue(Push.nothingTo(signedOut), "the phone signed out");
+        assertEquals(Push.next(signedIn, welcome).row().get("kind"), "entrySubmitted");
+        assertTrue(Push.nothingTo(signedOut, welcome), "the phone signed out");
     }
 
     @Test(description = "UC-036 R6: a token its service calls gone is forgotten, and the person's other phones are pushed all the same", testName = "83915ea9-5d58-433e-956a-9f7bd663e523", priority = 5, groups = "UC-036")
@@ -129,12 +137,13 @@ public class PushNotificationsTest {
         final @NotNull String gone = Push.goneToken(), working = Push.token();
         kept(decider.asked(), gone);
         kept(anotherPhoneOf(decider), working);
+        final @NotNull String welcome = welcomeOf(decider.asked());
 
         Entries.waiting(project);
-        Push.next(working);
+        Push.next(working, welcome);
         assertEquals(Push.askedFor(gone), 1);
         Entries.waiting(project);
-        Push.next(working);
+        Push.next(working, welcome);
         assertEquals(Push.askedFor(gone), 1, "forgotten once its service called it gone");
     }
 
@@ -144,11 +153,12 @@ public class PushNotificationsTest {
         final @NotNull String token = Push.token();
         kept(first.asked(), token);
         kept(second.asked(), token);
+        final @NotNull String joined = welcomeOf(second.asked());
 
         People.addExisting(Projects.approved(), first.email()).then().statusCode(201);
-        assertTrue(Push.nothingTo(token), "the phone that kept the token first no longer holds it");
+        assertTrue(Push.nothingTo(token, joined), "the phone that kept the token first no longer holds it");
         People.addExisting(Projects.approved(), second.email()).then().statusCode(201);
-        final @NotNull Pushed welcome = Push.next(token);
+        final @NotNull Pushed welcome = Push.next(token, joined);
         assertEquals(welcome.row().get("kind"), "addedToProject");
         assertEquals(welcome.text(), Words.of("ar", "notifications.addedToProject"));
     }
@@ -158,9 +168,10 @@ public class PushNotificationsTest {
         final @NotNull Person person = People.in(project);
         final @NotNull String token = Push.token();
         kept(person.asked(), token);
+        final @NotNull String welcome = welcomeOf(person.asked());
 
         refusedAs(People.addExisting(project, person.email()), 409, "alreadyInProject");
-        assertTrue(Push.nothingTo(token));
+        assertTrue(Push.nothingTo(token, welcome));
     }
 
     @Test(description = "UC-036: a push token is kept only for a signed-in phone, through firebase or huawei, of 1 to 4,096 characters", testName = "73d6d6d1-2d22-422e-9713-2b2d36cea54b", priority = 8, groups = "UC-036")
