@@ -13,6 +13,9 @@ on:
 jobs:
   api:
     runs-on: ubuntu-latest
+    # A whole suite's page is Allure's, which reads each case's steps and bodies only when it is opened (redix-api #216, findings row 570).
+    env:
+      REDIX_REPORT: allure
     steps:
       - uses: actions/checkout@v7
         with:
