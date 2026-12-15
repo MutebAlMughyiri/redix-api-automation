@@ -492,4 +492,44 @@ public class LoadAProjectFileTest {
         nothingSaved(project);
         loadWorkbook(project, workbook.paddedTo(1 << 20)).then().statusCode(200);
     }
+
+    @Test(description = "Parts the file marks disabled arrive disabled and a contract whose value is no number arrives with no value set", testName = "69ef2b70-ab91-4e52-ad07-1c70f6237042",
+            priority = 35, groups = "UC-071")
+    public void partsTheFileMarksDisabledArriveDisabledAndAContractWhoseValueIsNoNumberArrivesWithNoValueSet() {
+        final @NotNull String project = Projects.started();
+        final @NotNull String file = """
+                {"format": "redix.project", "version": 5,
+                 "columns": [{"name": "Grade", "holds": "list", "showInReports": false, "choices": [{"name": "A"}, {"name": "B", "isDisabled": true}]}],
+                 "categories": [{"name": "Stopped", "isRevenue": false, "isDisabled": true, "items": [{"name": "Old work", "side": "expenses", "isDisabled": true,
+                   "tables": [{"name": "Old work", "columns": [{"name": "Grade"}]}]}]},
+                   {"name": "Running", "isRevenue": false, "items": [{"name": "Live work", "side": "expenses",
+                   "tables": [{"name": "Old deal", "kind": "contract", "columns": [], "contractAmount": "abc"}]}]}],
+                 "accounts": [{"name": "Old bank", "type": "bank", "isDisabled": true}],
+                 "paymentMethods": [{"name": "Cheque", "paysFrom": [], "isDisabled": true}],
+                 "suppliers": [{"name": "Closed Co", "isDisabled": true}]}""";
+        loaded(project, file);
+        final @NotNull JsonPath exported = given(Api.asAdmin()).get("/projects/" + project + "/project-file/json").then().statusCode(200).extract().jsonPath();
+        for (final @NotNull String part : List.of("categories.find { it.name == 'Stopped' }", "categories.find { it.name == 'Stopped' }.items[0]", "accounts.find { it.name == 'Old bank' }",
+                "paymentMethods.find { it.name == 'Cheque' }", "suppliers.find { it.name == 'Closed Co' }", "columns.find { it.name == 'Grade' }.choices.find { it.name == 'B' }")) {
+            assertEquals(exported.getString(part + ".isDisabled"), "true", part);
+        }
+        assertEquals(exported.getString("columns.find { it.name == 'Grade' }.choices.find { it.name == 'A' }.isDisabled"), null, "A is not stopped");
+        final @NotNull JsonPath contracts = given(Api.asAdmin()).get("/projects/" + project + "/contracts").then().statusCode(200).extract().jsonPath();
+        assertTrue(contracts.getBoolean("find { it.name == 'Old deal' }.hasNoValue"));
+    }
+
+    @Test(description = "A blank name of a column a main category an item or a table is refused naming its place and nothing is saved", testName = "e1ab3894-f0b1-4c33-b58e-93d55a01124a",
+            priority = 36, groups = "UC-071")
+    public void aBlankNameOfAColumnAMainCategoryAnItemOrATableIsRefusedNamingItsPlaceAndNothingIsSaved() {
+        final @NotNull String project = Projects.started();
+        final @NotNull String file = """
+                {"format": "redix.project", "version": 5,
+                 "columns": [{"name": " ", "holds": "text", "showInReports": false}],
+                 "categories": [{"name": " ", "isRevenue": false, "items": [{"name": "Kept", "side": "expenses", "tables": []}]},
+                   {"name": "Blanks", "isRevenue": false, "items": [{"name": " ", "side": "expenses", "tables": []}, {"name": "Named", "side": "expenses", "tables": [{"name": " ", "columns": []}]}]}]}""";
+        final @NotNull JsonPath rows = refused(project, file);
+        assertEquals(codes(rows), List.of("column invalidName", "structure invalidName", "structure invalidName", "structure invalidName"));
+        assertFalse(Structure.of(project).getList("name").contains("Blanks"), "a main category was saved");
+        nothingSaved(project);
+    }
 }
