@@ -482,6 +482,7 @@ public class SignInWithACodeSentToTheEmailTest {
         final @NotNull Person person = person();
         final @NotNull String code = People.codeFor(person.email());
         refusedAs(finishOn(person.email(), code, "i".repeat(65)), 400, "badRequest");
+        refusedAs(given(Api.anonymous()).body(Map.of("code", "123456", "verifier", VERIFIER, "install", "i".repeat(65))).post("/auth/google/finish"), 400, "badRequest");
         finishOn(person.email(), code, "i".repeat(64)).then().statusCode(200).body("userId", equalTo(person.id()));
     }
 
@@ -489,7 +490,7 @@ public class SignInWithACodeSentToTheEmailTest {
     public void aSignInRequestWhoseBodyIsNotJsonIsRefused() {
         final @NotNull Person person = person();
         for (final @NotNull String body : List.of("not json", "{\"login\": ")) {
-            for (final @NotNull String path : List.of("/auth/email-code", "/auth/email-code/finish", "/auth/refresh")) {
+            for (final @NotNull String path : List.of("/auth/email-code", "/auth/email-code/finish", "/auth/refresh", "/auth/google/finish")) {
                 refusedAs(given(Api.anonymous()).body(body).post(path), 400, "badRequest");
             }
             refusedAs(given(person.asked()).body(body).post("/auth/biometrics"), 400, "badRequest");
