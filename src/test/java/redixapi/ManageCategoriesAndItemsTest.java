@@ -775,4 +775,10 @@ public class ManageCategoriesAndItemsTest {
         given(People.in(project, "deleteTables").asked()).delete(tables(project, item) + "/" + contract).then().statusCode(403);
         given(People.in(project, "deleteTables", "editContracts").asked()).delete(tables(project, item) + "/" + contract).then().statusCode(200);
     }
+
+    @Test(description = "An order naming no category of the project is refused", testName = "e4c061d8-5b9a-4ab0-96c1-65996e0e5162", priority = 63, groups = "UC-012")
+    public void anOrderNamingNoCategoryOfTheProjectIsRefused() {
+        refusedAs(given(Api.asAdmin()).body(Map.of("ids", List.of(UUID.randomUUID().toString()))).post("/projects/" + Projects.approved() + "/categories/reorder"), 400,
+                "invalidOrder");
+    }
 }

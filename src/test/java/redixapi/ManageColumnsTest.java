@@ -20,6 +20,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
@@ -509,5 +510,16 @@ public class ManageColumnsTest {
         final @NotNull Map<String, Object> listed = Entries.purchaseInto(project, Structure.itemId(project, Structure.ITEM), tableOf(project, Structure.ITEM), Map.of());
         listed.put("columnValues", List.of(sent));
         Entries.record(Api.asAdmin(), project, listed).then().statusCode(400);
+    }
+
+    @Test(description = "A column renamed to nothing is refused, and a choice it has none of is not found", testName = "42960d5c-e96a-4c48-b919-a67ae76e1e3b", priority = 35, groups = "UC-013")
+    public void aColumnRenamedToNothingIsRefusedAndAChoiceItHasNoneOfIsNotFound() {
+        final @NotNull String columns = "/projects/" + Projects.approved() + "/columns";
+        final @NotNull String name = "Grade " + People.tag();
+        final @NotNull String grade = given(Api.asAdmin()).body(Map.of("name", name, "holds", "list", "showInReports", false, "choices", List.of("A"))).post(columns).then()
+                .statusCode(201).extract().path("id");
+        refusedAs(given(Api.asAdmin()).body(Map.of("name", "  ", "showInReports", false)).put(columns + "/" + grade), 400, "invalidName");
+        given(Api.asAdmin()).body(Map.of("name", "B")).put(columns + "/" + grade + "/choices/" + UUID.randomUUID()).then().statusCode(404);
+        assertTrue(given(Api.asAdmin()).get(columns).then().statusCode(200).extract().jsonPath().getList("name").contains(name));
     }
 }

@@ -479,4 +479,10 @@ public class ManageProjectsAndUnitsTest {
         refusedAs(locate(project, "https://maps.apple.com/?q=Riyadh"), 409, "projectFinished");
         assertEquals(listed(project).getString("location"), MAP_LINK);
     }
+
+    @Test(description = "A unit named nothing is refused", testName = "dde069af-1759-4b40-91e7-4734cf462482", priority = 48, groups = "UC-006")
+    public void aUnitNamedNothingIsRefused() {
+        final @NotNull String project = Projects.approved();
+        refusedAs(given(Api.asAdmin()).body(Map.of("name", "  ")).post("/projects/" + project + "/units"), 400, "invalidName");
+    }
 }

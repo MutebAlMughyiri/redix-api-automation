@@ -266,4 +266,9 @@ public class SetTheDefaultProjectTest {
         final @NotNull Person person = People.in(Projects.approved());
         assertEquals(Emails.templateOf(confirmationTo(person, "new." + person.email(), "fr")), "confirm-ar");
     }
+
+    @Test(description = "A project the person is not in cannot be their default", testName = "56509789-be1b-42de-9393-2afb49030637", priority = 23, groups = "UC-010")
+    public void aProjectThePersonIsNotInCannotBeTheirDefault() {
+        given(Api.asAdmin()).post("/projects/" + UUID.randomUUID() + "/default").then().statusCode(403);
+    }
 }

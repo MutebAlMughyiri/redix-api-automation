@@ -350,4 +350,13 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         assertEquals(permissionsOf(person, project), List.of("readProject"));
         tick(project, person.id(), "transferMoney").then().statusCode(200);
     }
+
+    @Test(description = "A permission there is none of cannot be taken, and a person added with a role name over the limit is refused", testName = "e0d10f73-6be5-4b0c-8e29-f573947fb097", priority = 30, groups = "UC-008")
+    public void aPermissionThereIsNoneOfCannotBeTakenAndAPersonAddedWithARoleNameOverTheLimitIsRefused() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person person = People.in(project);
+        refusedAs(given(Api.asAdmin()).delete("/projects/" + project + "/users/" + person.id() + "/permissions/flyDrones"), 400, "invalidPermission");
+        refusedAs(given(Api.asAdmin()).body(People.request().roleName("r".repeat(51)).build()).post("/projects/" + project + "/users"),
+                400, "invalidRoleName");
+    }
 }

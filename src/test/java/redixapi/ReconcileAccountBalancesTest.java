@@ -78,4 +78,11 @@ public class ReconcileAccountBalancesTest {
         assertNotEquals(counted, "0001-01-01T00:00:00Z");
         assertTrue(counted.endsWith("Z"), counted);
     }
+
+    @Test(description = "An actual balance with more than two decimal places is refused", testName = "533d9203-b6c1-485b-89bf-853a4272ef7c", priority = 5, groups = "UC-041")
+    public void anActualBalanceWithMoreThanTwoDecimalPlacesIsRefused() {
+        final @NotNull String project = Projects.approved();
+        refusedAs(given(Api.asAdmin()).body(Map.of("balances", List.of(Map.of("accountId", Accounts.bank(project), "actualBalance", 700.255))))
+                .post("/projects/" + project + "/reconciliations"), 400, "invalidAmount");
+    }
 }
