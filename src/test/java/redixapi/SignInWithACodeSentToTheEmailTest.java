@@ -270,6 +270,8 @@ public class SignInWithACodeSentToTheEmailTest {
         final @NotNull Person person = person();
         assertEquals(Emails.templateOf(emailAfterAsking(person.email(), person.email(), "en")), "sign-in-en");
         assertEquals(Emails.templateOf(emailAfterAsking(person.email(), person.email(), "fr")), "sign-in-ar");
+        final @NotNull Person weighed = person();
+        assertEquals(Emails.templateOf(emailAfterAsking(weighed.email(), weighed.email(), "ar;q=0.2, en;q=0.8")), "sign-in-en");
     }
 
     @Test(description = "An email names its Resend template and carries the code alone", testName = "2c8d84b3-3acf-488e-b33e-b620d57252d0", priority = 22, groups = "UC-002")

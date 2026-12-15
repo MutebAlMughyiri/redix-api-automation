@@ -200,7 +200,8 @@ public final class Entries {
         return given(as).body(body).post("/projects/" + projectId + "/entries");
     }
 
-    private static @NotNull Map<String, Object> purchaseInto(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String tableId, final @NotNull Map<String, Object> columns) {
+    /** A purchase's body, a draft of 200 into the table tableId of the item itemId, paid from the bank, holding the values columns names. */
+    public static @NotNull Map<String, Object> purchaseInto(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String tableId, final @NotNull Map<String, Object> columns) {
         final @NotNull String project = "/projects/" + projectId;
         final @NotNull String accountId = Accounts.bank(projectId);
         if (given(Api.asAdmin()).get(project + "/payment-methods").then().statusCode(200).extract().jsonPath().getList("$").isEmpty()) {

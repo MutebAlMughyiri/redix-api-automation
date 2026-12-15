@@ -497,4 +497,17 @@ public class ManageColumnsTest {
                 .extract().jsonPath().getList("tables[0].columns.name");
         assertEquals(shown, order.stream().filter(shown::contains).toList());
     }
+
+    @Test(description = "A text column keeps quotes, backslashes and control letters as sent, and column values that are no object are refused", testName = "32883ef9-9162-46d0-8f14-1cab60f4f048",
+            priority = 34, groups = "UC-013")
+    public void aTextColumnKeepsQuotesBackslashesAndControlLettersAsSentAndColumnValuesThatAreNoObjectAreRefused() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String key = Structure.addColumn(project, "Note", "text", false);
+        final @NotNull String sent = "a \"quoted\" \\ path\b\f\n\r\t\u0001 end";
+        final @NotNull String entry = draft(project, Structure.ITEM, Map.of(key, sent)).then().statusCode(201).extract().path("id");
+        assertEquals(JsonPath.from(columnValuesOf(project, entry)).getString("'" + key + "'"), sent);
+        final @NotNull Map<String, Object> listed = Entries.purchaseInto(project, Structure.itemId(project, Structure.ITEM), tableOf(project, Structure.ITEM), Map.of());
+        listed.put("columnValues", List.of(sent));
+        Entries.record(Api.asAdmin(), project, listed).then().statusCode(400);
+    }
 }

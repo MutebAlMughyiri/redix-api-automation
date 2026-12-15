@@ -114,4 +114,18 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
             answer.then().header("X-Content-Type-Options", "nosniff").header("Referrer-Policy", "same-origin").header("Strict-Transport-Security", nullValue());
         }
     }
+
+    @Test(description = "A missing body is refused, a body that is not JSON is refused as of a type not supported, and an enum is read from its name or its number, sent as a number or as text",
+            testName = "17e1bbac-bbdd-40d7-b726-a53d258bf97a", priority = 10, groups = "UC-001")
+    public void aMissingBodyIsRefusedABodyThatIsNotJsonIsRefusedAsOfATypeNotSupportedAndAnEnumIsReadFromItsNameOrItsNumberSentAsANumberOrAsText() {
+        final @NotNull String accounts = "/projects/" + Projects.approved() + "/accounts";
+        given(Api.asAdmin()).post(accounts).then().statusCode(400);
+        given(Api.asAdmin()).contentType(ContentType.TEXT).body("{\"type\":\"bank\",\"name\":\"Plain\"}").post(accounts).then().statusCode(415);
+        given(Api.asAdmin()).body(Map.of("type", 0, "name", "Number")).post(accounts).then().statusCode(200);
+        given(Api.asAdmin()).body(Map.of("type", "0", "name", "Text")).post(accounts).then().statusCode(200);
+        given(Api.asAdmin()).body(Map.of("type", 7, "name", "None")).post(accounts).then().statusCode(400);
+        given(Api.asAdmin()).body(Map.of("type", "7", "name", "None")).post(accounts).then().statusCode(400);
+        final @NotNull List<String> types = given(Api.asAdmin()).get(accounts).then().statusCode(200).extract().path("findAll { it.name == 'Number' || it.name == 'Text' }.type");
+        assertEquals(types, List.of("bank", "bank"));
+    }
 }
