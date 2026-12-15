@@ -519,7 +519,8 @@ public class RecordAPurchaseExpenseTest {
     @Test(description = "An amount that is nothing below zero too big or of more than two decimals is refused", testName = "f6d9bf90-60c3-4f32-bd76-d6c47bd8571f", priority = 46, groups = "UC-022")
     public void anAmountThatIsNothingBelowZeroTooBigOrOfMoreThanTwoDecimalsIsRefused() {
         final @NotNull String project = Projects.approved();
-        for (final @NotNull Object amount : List.of(0, -5, 1.234, new BigDecimal("1000000000000000.99"), "كثير")) {
+        for (final @NotNull Object amount : List.of(0, -5, 1.234, new BigDecimal("1.00005"), new BigDecimal("1000000000000000.99"), new BigDecimal("-100000000000000000000"),
+                "كثير")) {
             final @NotNull Map<String, Object> body = purchase(project);
             body.put("amount", amount);
             refusedAs(record(project, body), 400, "invalidAmount");
