@@ -78,7 +78,7 @@ final class ExtentPage {
     }
 
     private static void add(final @NotNull ExtentReports report, final @NotNull TestResult result, final @NotNull Path results) {
-        final @NotNull ExtentTest test = report.createTest(result.getName()).assignCategory(tagsOf(result));
+        final @NotNull ExtentTest test = report.createTest(result.getName(), Objects.requireNonNullElse(result.getTestCaseId(), "")).assignCategory(tagsOf(result));
         test.getModel().setStartTime(new Date(result.getStart()));
         for (final StepResult step : result.getSteps()) {
             final @NotNull ExtentTest node = test.createNode(step.getName());
