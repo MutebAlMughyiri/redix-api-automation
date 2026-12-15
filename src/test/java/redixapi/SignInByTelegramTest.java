@@ -198,4 +198,15 @@ public class SignInByTelegramTest {
         given(Api.anonymous()).redirects().follow(false).get("/auth/telegram").then().statusCode(302)
                 .header("Location", "https://t.me/" + Channels.setting("Telegram__Bot"));
     }
+
+    @Test(description = "A code sent before the account left its mobile signs nobody in", testName = "814d2451-944a-4c96-a351-a3a21dcc7cb6", priority = 14,
+            groups = {Channels.TELEGRAM, "UC-002"})
+    public void aCodeSentBeforeTheAccountLeftItsMobileSignsNobodyIn() {
+        final @NotNull Member member = member();
+        final Telegram.@NotNull User user = Telegram.user("en");
+        link(member, user);
+        final @NotNull String code = codeSent(user, member.mobile());
+        given(member.person().asked()).body(Map.of("displayName", "Renamed", "mobile", "05" + People.tag())).put("/me").then().statusCode(204);
+        refusedAs(People.finish(member.mobile(), code), 400, "codeWrong");
+    }
 }

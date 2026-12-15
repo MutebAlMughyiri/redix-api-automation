@@ -241,4 +241,18 @@ public class ApproveOrRejectEntriesTest {
         assertEquals(decisions(project, "").getList("kind"), List.of("approved"));
         assertEquals(itemTotal(project), 200.0);
     }
+
+    @Test(description = "An entry is sent naming its account even where its table ticks the account as not required", testName = "79145de7-fc10-4adf-8dae-791700cd3c95", priority = 19, groups = "UC-032")
+    public void anEntryIsSentNamingItsAccountEvenWhereItsTableTicksTheAccountAsNotRequired() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String item = Structure.itemId(project, Structure.ITEM);
+        final @NotNull String table = Structure.tableId(project, Structure.ITEM, Structure.ITEM);
+        Structure.tick(project, item, table, Structure.columnId(project, "الحساب"), false);
+        final @NotNull Map<String, Object> body = Entries.purchaseInto(project, item, table, Map.of());
+        body.remove("accountId");
+        body.put("submit", true);
+        Entries.record(Api.asAdmin(), project, body).then().statusCode(400).body("code", equalTo("requiredColumnMissing"))
+                .body("columnKey", equalTo(Structure.key(project, "الحساب")));
+        assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/entries/pending").then().statusCode(200).extract().jsonPath().getList("$"), List.of());
+    }
 }

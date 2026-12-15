@@ -53,6 +53,9 @@ public class KeepAProjectsDocumentsTest {
         final @NotNull String project = Projects.approved();
         keep(Api.asAdmin(), project, "Contract", "", "contract.docx", text("word document")).then().statusCode(200);
         assertEquals(documents(Api.asAdmin(), project).getString("[0].fileName"), "contract.docx");
+        assertEquals(documents(Api.asAdmin(), project).getString("[0].contentType"), "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+        keep(Api.asAdmin(), project, "Survey", "", "survey.dwg", text("drawing")).then().statusCode(200);
+        assertEquals(documents(Api.asAdmin(), project).getString("find { it.name == 'Survey' }.contentType"), "application/octet-stream", "an extension no table names");
         Files.upload(Api.asAdmin(), "/projects/" + project + "/attachments", "contract.docx", text("word document"), "application/octet-stream").then().statusCode(400)
                 .body("code", equalTo("invalidFileType"));
     }
