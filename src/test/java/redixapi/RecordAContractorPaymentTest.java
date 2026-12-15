@@ -419,4 +419,27 @@ public class RecordAContractorPaymentTest {
         assertFalse(lines.contains("المبلغ المتبقي"), lines.toString());
         assertTrue(given(Api.asAdmin()).get(route + "/pdf").then().statusCode(200).extract().asString().startsWith("%PDF"));
     }
+
+    @Test(description = "A contract with no value and no payment yet has its own report, holding its table", testName = "da11ff2b-e355-4f70-8a3a-51059503ce58", priority = 31, groups = "UC-027")
+    public void aContractWithNoValueAndNoPaymentYetHasItsOwnReportHoldingItsTable() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String contract = contract(project, item(project), 0);
+        final @NotNull String route = "/projects/" + project + "/reports/contracts/" + contract;
+        final @NotNull JsonPath report = given(Api.asAdmin()).get(route).then().statusCode(200).extract().jsonPath();
+        assertEquals(report.getList("tables.id"), List.of(contract));
+        assertTrue(report.getBoolean("tables[0].hasNoValue"));
+        assertEquals(List.of(report.getList("tables[0].rows").size(), report.getDouble("tables[0].total")), List.of(0, 0.0));
+        given(Api.asAdmin()).get(route + "/xlsx").then().statusCode(200);
+        assertTrue(given(Api.asAdmin()).get(route + "/pdf").then().statusCode(200).extract().asString().startsWith("%PDF"));
+    }
+
+    @Test(description = "An item's report leaves out a contract with no value and no payment yet", testName = "df0985a3-30dd-4364-94db-043e90d98f70", priority = 32, groups = "UC-027")
+    public void anItemsReportLeavesOutAContractWithNoValueAndNoPaymentYet() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String empty = contract(project, item(project), 0);
+        final @NotNull String valued = contract(project, item(project), 5000);
+        final @NotNull List<String> tables = given(Api.asAdmin()).get("/projects/" + project + "/reports/items/" + item(project)).then().statusCode(200).extract().jsonPath().getList("tables.id");
+        assertTrue(tables.contains(valued), tables.toString());
+        assertFalse(tables.contains(empty), tables.toString());
+    }
 }
