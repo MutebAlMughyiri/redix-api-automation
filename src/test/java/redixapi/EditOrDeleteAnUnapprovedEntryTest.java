@@ -15,6 +15,7 @@ import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
+import redix.support.Suppliers;
 
 import java.util.List;
 import java.util.Map;
@@ -200,5 +201,17 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         final @NotNull List<String> two = listed(Api.asAdmin(), project, "?take=2").getList("id");
         assertEquals(two.size(), 2);
         assertEquals(two.get(0), newest);
+    }
+
+    @Test(description = "A draft changed without its supplier no longer names one", testName = "37a8d9f5-cb4f-4dd1-9a39-a9a5c0e89655", priority = 14, groups = "UC-033")
+    public void aDraftChangedWithoutItsSupplierNoLongerNamesOne() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = purchase(project, 200);
+        final @NotNull String supplier = Suppliers.add(project, "شركة النخيل");
+        body.put("supplierId", supplier);
+        final @NotNull String draft = Entries.record(Api.asAdmin(), project, body).then().statusCode(201).extract().path("id");
+        assertEquals(Entries.read(Api.asAdmin(), project, draft).getString("entry.supplierId"), supplier);
+        change(Api.asAdmin(), project, draft, 200, false).then().statusCode(200);
+        assertFalse(Entries.read(Api.asAdmin(), project, draft).getMap("entry").containsKey("supplierId"));
     }
 }

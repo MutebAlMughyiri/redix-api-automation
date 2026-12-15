@@ -9,11 +9,13 @@ import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
 import redix.support.Entries;
+import redix.support.Files;
 import redix.support.History;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
+import redix.support.Suppliers;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -521,5 +523,25 @@ public class ManageColumnsTest {
         refusedAs(given(Api.asAdmin()).body(Map.of("name", "  ", "showInReports", false)).put(columns + "/" + grade), 400, "invalidName");
         given(Api.asAdmin()).body(Map.of("name", "B")).put(columns + "/" + grade + "/choices/" + UUID.randomUUID()).then().statusCode(404);
         assertTrue(given(Api.asAdmin()).get(columns).then().statusCode(200).extract().jsonPath().getList("name").contains(name));
+    }
+
+    @Test(description = "A table requiring the supplier and the file refuses an entry missing either, and takes one giving both", testName = "885177ce-a8cd-4841-bf70-05b539852f27", priority = 36, groups = "UC-013")
+    public void aTableRequiringTheSupplierAndTheFileRefusesAnEntryMissingEitherAndTakesOneGivingBoth() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String item = Structure.itemId(project, Structure.ITEM);
+        final @NotNull List<String> required = List.of(Structure.columnId(project, "المورد"), Structure.columnId(project, "المرفق"));
+        final @NotNull List<Map<String, Object>> asked = new ArrayList<>();
+        for (final @NotNull String id : Structure.tickedIds(project, Structure.PURCHASE_COLUMNS)) {
+            asked.add(Map.of("columnId", id, "isRequired", required.contains(id)));
+        }
+        Structure.editTable(Api.asAdmin(), project, item, tableOf(project, Structure.ITEM), Map.of("name", Structure.ITEM, "columns", asked)).then().statusCode(200);
+        final @NotNull Map<String, Object> body = Entries.purchaseOf(project, item);
+        body.put("submit", true);
+        refusedAs(Entries.record(Api.asAdmin(), project, body), 400, "requiredColumnMissing");
+        body.put("supplierId", Suppliers.add(project, "شركة النخيل"));
+        refusedAs(Entries.record(Api.asAdmin(), project, body), 400, "requiredColumnMissing");
+        body.put("attachmentId", Files.upload(Api.asAdmin(), "/projects/" + project + "/attachments", "invoice.png", Files.png(2048), "image/png").then().statusCode(201)
+                .extract().<String>path("id"));
+        Entries.record(Api.asAdmin(), project, body).then().statusCode(201);
     }
 }

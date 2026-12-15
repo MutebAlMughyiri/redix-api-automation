@@ -423,4 +423,33 @@ public class ManageContractsTest {
         final @NotNull JsonPath amended = one(project, contract);
         assertEquals(List.of(amended.getList("documents").size(), amended.getString("itemId")), List.of(2, other));
     }
+
+    @Test(description = "A contract's table form keeps it a contract, renamed, with its new value and the columns ticked", testName = "5a3657a8-b6a9-445f-b41f-60db0b562db5", priority = 30, groups = "UC-020")
+    public void aContractsTableFormKeepsItAContractRenamedWithItsNewValueAndTheColumnsTicked() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = terms(project);
+        final @NotNull String contract = added(project, body);
+        final @NotNull String item = Structure.itemId(project, Structure.EMPTY_ITEM);
+        final @NotNull String supplier = given(Api.asAdmin()).get("/projects/" + project + "/columns").then().statusCode(200).extract().path("find { it.holds == 'supplier' }.id");
+        Structure.editTable(Api.asAdmin(), project, item, contract, Map.of("name", "Earthworks", "isContract", true, "value", 12000,
+                "columns", List.of(Map.of("columnId", supplier, "isRequired", false)))).then().statusCode(200);
+        final @NotNull JsonPath amended = one(project, contract);
+        assertEquals(List.of(amended.getString("name"), amended.getDouble("value"), amended.getString("itemId")), List.of("Earthworks", 12000.0, item));
+        assertTrue(Structure.tablesOf(project, item).getList("find { it.id == '" + contract + "' }.columns.columnId").contains(supplier));
+    }
+
+    @Test(description = "A contract turned back into a table takes its documents with it", testName = "9686b98c-8806-438d-a012-9bb7f38f0916", priority = 31, groups = "UC-020")
+    public void aContractTurnedBackIntoATableTakesItsDocumentsWithIt() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = terms(project);
+        body.put("attachmentIds", List.of(Files.upload(Api.asAdmin(), "/projects/" + project + "/attachments", "terms.pdf", Files.pdf(2048), "application/pdf").then()
+                .statusCode(201).extract().<String>path("id")));
+        final @NotNull String contract = added(project, body);
+        assertEquals(one(project, contract).getList("documents").size(), 1);
+        final @NotNull String item = Structure.itemId(project, Structure.EMPTY_ITEM);
+        final @NotNull List<Object> ticked = Structure.tablesOf(project, item).getList("find { it.id == '" + contract + "' }.columns");
+        Structure.editTable(Api.asAdmin(), project, item, contract, Map.of("name", body.get("name"), "isContract", false, "columns", ticked)).then().statusCode(200);
+        assertFalse(listed(project).getList("id").contains(contract));
+        assertEquals(Structure.tablesOf(project, item).getString("find { it.id == '" + contract + "' }.kind"), "table");
+    }
 }
