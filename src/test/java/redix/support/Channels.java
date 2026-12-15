@@ -9,7 +9,8 @@ import java.net.URI;
 import java.util.Optional;
 
 /**
- * Whether this run's dev sends a mobile's code by Telegram beside the email (redix-api #215 D11), read from the settings dev-api.ps1 -Channels gave it. Each
+ * Whether this run's dev sends a mobile's code by Telegram beside the email (redix-api #215 D11), or its mails through Resend's stand-in in place of the folder
+ * (#141), read from the settings dev-api.ps1 -Channels gave it. Each
  * channel case belongs to the TestNG groups named for the runs it holds in: api-tests.ps1 -Channels runs one group, and every other run leaves them
  * all out.
  */
@@ -19,6 +20,8 @@ public final class Channels {
 
     /** The run with it off. */
     public static final @NotNull String NONE = "none";
+    /** The run whose mails go through Resend's API, to its stand-in. */
+    public static final @NotNull String RESEND = "resend";
 
     private Channels() {
     }
