@@ -13,28 +13,24 @@ import redix.model.auth.SignInRequest;
 import redix.model.users.NewPerson;
 import redix.support.Api;
 import redix.support.Emails;
+import redix.support.Google;
 import redix.support.History;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Words;
 
-import java.net.URI;
-import java.net.URLDecoder;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Base64;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.anyOf;
@@ -79,29 +75,47 @@ public class SignInWithACodeSentToTheEmailTest {
     /** The verifier the app keeps while Google's page is open, which only it shows at the end (redix-api #188 R8). */
     private static final @NotNull String VERIFIER = "the-app-keeps-this-verifier-and-shows-it-only-at-the-end-0123";
 
-    /** The PKCE challenge of verifier: its SHA-256, base64url without padding, as the app sends it (RFC 7636, S256). */
-    private static @NotNull String challengeOf(final @NotNull String verifier) {
-        try {
-            return Base64.getUrlEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(verifier.getBytes(StandardCharsets.UTF_8)));
-        } catch (final @NotNull NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
-    }
-
     /** The app's first step of signing in with Google, as it opens the phone's browser, the redirect not followed. */
     private static @NotNull Response googleStart(final @NotNull String app, final @NotNull String challenge, final @NotNull String language) {
         return given(Api.anonymous()).redirects().follow(false).queryParam("app", app).queryParam("challenge", challenge).queryParam("language", language)
             .get("/auth/google/start");
     }
 
-    /** The query of address, each name with its decoded value. */
-    private static @NotNull Map<String, String> queryOf(final @NotNull String address) {
-        final @NotNull Map<String, String> query = new HashMap<>();
-        for (final @NotNull String pair : URI.create(address).getRawQuery().split("&")) {
-            final @NotNull String[] parts = pair.split("=", 2);
-            query.put(URLDecoder.decode(parts[0], StandardCharsets.UTF_8), parts.length > 1 ? URLDecoder.decode(parts[1], StandardCharsets.UTF_8) : "");
+    /** The app this suite signs in as, a dev build's id. */
+    private static final @NotNull String APP = "com.techdetails.redix.dev";
+
+    /** The link REDIX's return page sends the app on to, with the code it may trade or none. */
+    private static final @NotNull Pattern APP_LINK = Pattern.compile(Pattern.quote(APP) + ":/google-signed-in(\\?code=[A-Za-z0-9_-]+)?");
+
+    /** Google's return to REDIX for the app's sign-in: the address Google's page sent the phone's browser back to, and the cookie the start kept. */
+    private record GoogleReturn(@NotNull String address, @NotNull String cookie) {
+        /** The link REDIX's return page sends the app on to, the page opened as the phone's browser opens it. */
+        @NotNull String appLink() {
+            final @NotNull String page = given(Api.anonymous()).urlEncodingEnabled(false).redirects().follow(false).cookie("redix_google", cookie).get(address)
+                .then().statusCode(200).extract().asString();
+            final @NotNull Matcher link = APP_LINK.matcher(page);
+            assertTrue(link.find(), page);
+            return link.group();
         }
-        return query;
+    }
+
+    /** The app's sign-in begun with verifier's challenge, through Google's page, as far as Google's return. */
+    private static @NotNull GoogleReturn googleReturn(final @NotNull String verifier) {
+        final @NotNull Response started = googleStart(APP, Google.challengeOf(verifier), "en");
+        final @NotNull String back = given().urlEncodingEnabled(false).redirects().follow(false).get(started.header("Location")).then().statusCode(302).extract()
+            .header("Location");
+        return new GoogleReturn(back, started.cookie("redix_google"));
+    }
+
+    /** The code REDIX's return page hands the app once Google's page chose email. */
+    private static @NotNull String codeHandedFor(final @NotNull String email) {
+        Google.chooses(email);
+        return Google.queryOf(googleReturn(VERIFIER).appLink()).get("code");
+    }
+
+    /** The app's last step: code, with verifier, traded for a session. */
+    private static @NotNull Response finishGoogle(final @NotNull String code, final @NotNull String verifier) {
+        return given(Api.anonymous()).body(Map.of("code", code, "verifier", verifier, "install", People.INSTALL)).post("/auth/google/finish");
     }
 
     @Test(description = "The code sent to the email opens a session with a 15 minute access token", testName = "30e7ec12-32cd-4572-a4ac-9e241e087486", priority = 1, groups = "UC-002")
@@ -300,26 +314,26 @@ public class SignInWithACodeSentToTheEmailTest {
     @Test(description = "An instance set up for Google offers it and its start sends the browser to Google", testName = "87c88f9f-8902-4cdc-98e0-c6716c59636c", priority = 25, groups = "UC-002")
     public void anInstanceSetUpForGoogleOffersItAndItsStartSendsTheBrowserToGoogle() {
         given(Api.anonymous()).get("/config").then().statusCode(200).body("googleSignIn", equalTo("1"));
-        final @NotNull Response started = googleStart("com.techdetails.redix.dev", challengeOf(VERIFIER), "ar");
+        final @NotNull Response started = googleStart(APP, Google.challengeOf(VERIFIER), "ar");
         started.then().statusCode(303);
         final @NotNull String location = started.header("Location");
-        assertTrue(location.startsWith("https://accounts.google.com/o/oauth2/v2/auth?"), location);
-        final @NotNull Map<String, String> asked = queryOf(location);
+        assertTrue(location.startsWith(Google.ADDRESS + "/o/oauth2/v2/auth?"), location);
+        final @NotNull Map<String, String> asked = Google.queryOf(location);
         assertFalse(asked.get("client_id").isEmpty());
         assertEquals(asked.get("redirect_uri"), Api.URL + "/auth/google/callback");
         assertEquals(asked.get("scope"), "openid email");
         assertEquals(asked.get("code_challenge_method"), "S256");
         assertEquals(asked.get("code_challenge").length(), 43);
-        assertNotEquals(asked.get("code_challenge"), challengeOf(VERIFIER), "Google is sent the server's own challenge, never the app's");
+        assertNotEquals(asked.get("code_challenge"), Google.challengeOf(VERIFIER), "Google is sent the server's own challenge, never the app's");
         assertEquals(asked.get("hl"), "ar");
         assertFalse(asked.get("state").isEmpty());
     }
 
     @Test(description = "Google's start refuses an app that is not REDIX or a challenge that is no S256 one", testName = "066d8f47-81d9-44c1-9395-c22700582f7a", priority = 26, groups = "UC-002")
     public void googlesStartRefusesAnAppThatIsNotRedixOrAChallengeThatIsNoS256One() {
-        googleStart("com.other.app", challengeOf(VERIFIER), "ar").then().statusCode(400);
-        googleStart("com.techdetails.redix.dev", "short", "ar").then().statusCode(400);
-        googleStart("com.techdetails.redix.dev", challengeOf(VERIFIER), "fr").then().statusCode(400);
+        googleStart("com.other.app", Google.challengeOf(VERIFIER), "ar").then().statusCode(400);
+        googleStart(APP, "short", "ar").then().statusCode(400);
+        googleStart(APP, Google.challengeOf(VERIFIER), "fr").then().statusCode(400);
     }
 
     @Test(description = "Google's return that no start began has nowhere to go and opens nothing", testName = "2ec708f6-e355-4182-b70a-c11fef2e9ccd", priority = 27, groups = "UC-002")
@@ -336,14 +350,21 @@ public class SignInWithACodeSentToTheEmailTest {
         refusedAs(given(Api.anonymous()).body(Map.of("code", "123456", "verifier", VERIFIER, "install", People.INSTALL)).post("/auth/google/finish"), 401, "googleFailed");
     }
 
-    @Test(description = "A Google account signs in the account holding its verified email", testName = "89345b41-c05f-4d6c-a3b7-a2b88a5cd14c", priority = 29, enabled = false, groups = "UC-002")
+    @Test(description = "A Google account signs in the account holding its verified email", testName = "89345b41-c05f-4d6c-a3b7-a2b88a5cd14c", priority = 29, groups = "UC-002")
     public void aGoogleAccountSignsInTheAccountHoldingItsVerifiedEmail() {
-        throw new AssertionError("needs a real Google account on Google's own page; no test proves it since redix-api's Go tests, which faked Google, were removed");
+        final @NotNull Person person = person();
+        final @NotNull Session session = finishGoogle(codeHandedFor(person.email().toUpperCase()), VERIFIER).then().statusCode(200)
+            .body("userId", equalTo(person.id())).extract().as(Session.class);
+        assertEquals(History.kindsOf(Api.as(session.accessToken())).get(0), "google");
     }
 
-    @Test(description = "A hand-off code opens once and only with the verifier the app began with", testName = "6c5a417d-8e5f-4e14-adb7-db70f6b67cb1", priority = 30, enabled = false, groups = "UC-002")
+    @Test(description = "A hand-off code opens once and only with the verifier the app began with", testName = "6c5a417d-8e5f-4e14-adb7-db70f6b67cb1", priority = 30, groups = "UC-002")
     public void aHandOffCodeOpensOnceAndOnlyWithTheVerifierTheAppBeganWith() {
-        throw new AssertionError("needs a real Google account on Google's own page; no test proves it since redix-api's Go tests, which faked Google, were removed");
+        final @NotNull Person person = person();
+        final @NotNull String code = codeHandedFor(person.email());
+        refusedAs(finishGoogle(code, VERIFIER + "-another-app"), 401, "googleFailed");
+        finishGoogle(code, VERIFIER).then().statusCode(200).body("userId", equalTo(person.id()));
+        refusedAs(finishGoogle(code, VERIFIER), 401, "googleFailed");
     }
 
     @Test(description = "A code serves once even when requests carry it at the same moment", testName = "95206271-4669-40de-9d69-f8fd4ae82e55", priority = 31, groups = "UC-002")
@@ -439,9 +460,11 @@ public class SignInWithACodeSentToTheEmailTest {
         }
     }
 
-    @Test(description = "An email Google proved that no account holds makes its account", testName = "e74ecb12-1a64-4df9-9dc2-c7338ad795ac", priority = 40, enabled = false, groups = "UC-002")
+    @Test(description = "An email Google proved that no account holds makes its account", testName = "e74ecb12-1a64-4df9-9dc2-c7338ad795ac", priority = 40, groups = "UC-002")
     public void anEmailGoogleProvedThatNoAccountHoldsMakesItsAccount() {
-        throw new AssertionError("needs a real Google account on Google's own page; no test proves it since redix-api's Go tests, which faked Google, were removed");
+        final @NotNull String email = newcomer();
+        final @NotNull String made = finishGoogle(codeHandedFor(email), VERIFIER).then().statusCode(200).extract().path("userId");
+        finishGoogle(codeHandedFor(email), VERIFIER).then().statusCode(200).body("userId", equalTo(made));
     }
 
     @Test(description = "Asking for a code makes no account, so the person added by that email later takes the name typed for them",
@@ -472,5 +495,18 @@ public class SignInWithACodeSentToTheEmailTest {
             refusedAs(given(person.asked()).body(body).post("/auth/biometrics"), 400, "badRequest");
         }
         askForCode(person.email(), "en").then().statusCode(202);
+    }
+
+    @Test(description = "A cancel on Google's page, an email Google has not verified or a return replayed hands the app no code",
+            testName = "fe973d02-9a71-45b9-8fe7-fb0cd4b501fb", priority = 44, groups = "UC-002")
+    public void aCancelOnGooglesPageAnEmailGoogleHasNotVerifiedOrAReturnReplayedHandsTheAppNoCode() {
+        Google.cancels();
+        assertEquals(googleReturn(VERIFIER).appLink(), APP + ":/google-signed-in");
+        Google.choosesUnverified(newcomer());
+        assertEquals(googleReturn(VERIFIER).appLink(), APP + ":/google-signed-in");
+        Google.chooses(person().email());
+        final @NotNull GoogleReturn back = googleReturn(VERIFIER);
+        assertTrue(back.appLink().contains("?code="), "the first return hands a code");
+        assertEquals(back.appLink(), APP + ":/google-signed-in", "Google trades its code once, so the same return again hands none");
     }
 }
