@@ -245,4 +245,26 @@ public class ReadTheHistoryTest {
         given(Api.asAdmin()).body(body).put(edited).then().statusCode(200);
         assertNotEquals(newestLine(project), before);
     }
+
+    @Test(description = "A file attached to an entry, a contract's document, a periodic report issued and a role name are each a line of the project history", testName = "f6e14c3f-226f-4e4f-9e45-64429bd85c55", priority = 16, groups = "UC-069")
+    public void aFileAttachedToAnEntryAContractsDocumentAPeriodicReportIssuedAndARoleNameAreEachALineOfTheProjectHistory() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String path = "/projects/" + project;
+        final @NotNull String entry = Entries.purchase(project, Map.of("submit", true));
+        final @NotNull String receipt = Files.upload(Api.asAdmin(), path + "/attachments", "receipt.png", Files.png(2048), "image/png").then().statusCode(201).extract().path("id");
+        given(Api.asAdmin()).body(Map.of("attachmentId", receipt)).post(path + "/entries/" + entry + "/invoice").then().statusCode(200);
+        assertEquals(History.said(Api.asAdmin(), project, "?area=entries").getFirst(), "created file receipt.png");
+        final @NotNull String terms = Files.upload(Api.asAdmin(), path + "/attachments", "terms.pdf", Files.pdf(2048), "application/pdf").then().statusCode(201).extract().path("id");
+        final @NotNull Map<String, Object> contract = new HashMap<>(Map.of("name", "Contract " + People.tag(), "itemId", Structure.itemId(project, Structure.EMPTY_ITEM), "value", 10000));
+        given(Api.asAdmin()).body(contract).post(path + "/contracts").then().statusCode(200);
+        final @NotNull String contractId = given(Api.asAdmin()).get(path + "/contracts").then().statusCode(200).extract().path("find { it.name == '" + contract.get("name") + "' }.id");
+        contract.put("attachmentIds", List.of(terms));
+        given(Api.asAdmin()).body(contract).put(path + "/contracts/" + contractId).then().statusCode(200);
+        assertEquals(History.said(Api.asAdmin(), project, "?area=suppliers").getFirst(), "attached contractDocument");
+        given(Api.asAdmin()).post(path + "/periodic-reports").then().statusCode(200);
+        assertEquals(History.said(Api.asAdmin(), project, "?area=project").getFirst(), "issued periodicReport 1");
+        final @NotNull Person person = People.in(project);
+        given(Api.asAdmin()).body(Map.of("roleName", "Site engineer")).put(path + "/users/" + person.id() + "/role-name").then().statusCode(200);
+        assertEquals(History.said(Api.asAdmin(), project, "?area=people").getFirst(), "created roleName Site engineer");
+    }
 }
