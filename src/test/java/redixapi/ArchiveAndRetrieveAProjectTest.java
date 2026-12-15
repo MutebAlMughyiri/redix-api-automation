@@ -11,6 +11,7 @@ import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Accounts;
 import redix.support.Api;
 import redix.support.Files;
 import redix.support.History;
@@ -198,5 +199,26 @@ public class ArchiveAndRetrieveAProjectTest {
 
         assertEquals(named.stream().filter("ApproveEntries"::equals).count(), 2L, "the giving and the taking do not both keep the name: " + named);
         assertTrue(named.stream().allMatch(String.class::isInstance), "a History line keeps a permission by a number: " + named);
+    }
+
+    @Test(description = "An archive whose tables columns or values its release does not hold is refused as no archive", testName = "8c417e76-c685-499f-bf39-58e50c4a55fa", priority = 11, groups = "UC-073")
+    public void anArchiveWhoseTablesColumnsOrValuesItsReleaseDoesNotHoldIsRefusedAsNoArchive() {
+        final @NotNull String project = Projects.approved();
+        Accounts.bank(project);
+        final @NotNull String archived = archive(Api.asAdmin(), project);
+        final @NotNull String added = newSupplier(project);
+        final @NotNull List<Consumer<ObjectNode>> edits = List.of(
+                file -> file.withObject("tables").putArray("no_such_table"),
+                file -> file.withObject("tables").putArray("users"),
+                file -> ((ObjectNode) file.withObject("tables").withArray("accounts").get(0)).put("no_such_column", "x"),
+                file -> ((ObjectNode) file.withObject("tables").withArray("accounts").get(0)).put("type", "bank"),
+                file -> ((ObjectNode) file.withObject("tables").withArray("accounts").get(0)).put("name", 5),
+                file -> ((ObjectNode) file.withObject("tables").withArray("accounts").get(0)).putNull("name"),
+                file -> file.withObject("tables").withArray("accounts").addObject(),
+                file -> file.withObject("tables").withArray("accounts").add(file.withObject("tables").withArray("accounts").get(0).deepCopy()));
+        for (final @NotNull Consumer<ObjectNode> edit : edits) {
+            refusedAs(retrieve(Api.asAdmin(), project, edited(archived, edit), true), 400, "notAnArchive");
+        }
+        assertTrue(suppliers(project).contains(added), "a refused file changed the project");
     }
 }
