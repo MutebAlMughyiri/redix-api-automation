@@ -274,17 +274,19 @@ public class MinusColumnsTest {
         assertEquals(kept(project, id, key), List.of(-1000.0, "none", "true"));
     }
 
-    @Test(description = "A toggle out of the reports leaves the item report", testName = "48587410-85c9-407c-aab4-4af4daac1534", priority = 15, groups = "UC-013")
-    public void aToggleOutOfTheReportsLeavesTheItemReport() {
+    @Test(description = "A toggle out of the reports leaves the item report and in it says on or nothing", testName = "48587410-85c9-407c-aab4-4af4daac1534", priority = 15,
+            groups = "UC-013")
+    public void aToggleOutOfTheReportsLeavesTheItemReportAndInItSaysOnOrNothing() {
         final @NotNull String project = Projects.approved();
         final @NotNull String key = returns(project);
         approved(project, returned(project, key, true));
+        approved(project, returned(project, key, false));
         final @NotNull String report = "/projects/" + project + "/reports/items/" + Structure.itemId(project, Structure.ITEM);
         assertFalse(given(Api.asAdmin()).get(report).then().statusCode(200).extract().jsonPath().getList("tables[0].columns.name").contains(RETURN));
         given(Api.asAdmin()).body(Map.of("name", RETURN, "showInReports", true)).put("/projects/" + project + "/columns/" + Structure.columnId(project, RETURN))
                 .then().statusCode(200);
         final @NotNull JsonPath shown = given(Api.asAdmin()).get(report).then().statusCode(200).extract().jsonPath();
-        assertEquals(shown.getString("tables[0].rows[0].values[" + shown.getList("tables[0].columns.name").indexOf(RETURN) + "]"), "نعم");
+        assertEquals(shown.getList("tables[0].rows.collect { it.values[" + shown.getList("tables[0].columns.name").indexOf(RETURN) + "] }"), List.of("نعم", ""));
     }
 
     @Test(description = "A contract payment with the toggle on counts against its contract below zero", testName = "6b731dfd-5320-44f4-9179-25f5def89be4", priority = 16, groups = "UC-013")

@@ -11,6 +11,7 @@ import redix.model.users.NewPerson;
 import redix.support.Api;
 import redix.support.Channels;
 import redix.support.Emails;
+import redix.support.Entries;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
@@ -208,5 +209,17 @@ public class SignInByTelegramTest {
         final @NotNull String code = codeSent(user, member.mobile());
         given(member.person().asked()).body(Map.of("displayName", "Renamed", "mobile", "05" + People.tag())).put("/me").then().statusCode(204);
         refusedAs(People.finish(member.mobile(), code), 400, "codeWrong");
+    }
+
+    @Test(description = "A linked decider is told of an entry waiting in REDIX alone not in Telegram", testName = "e7446b1d-c282-4b48-b0db-94c476fae495", priority = 15,
+            groups = {Channels.TELEGRAM, "UC-002"})
+    public void aLinkedDeciderIsToldOfAnEntryWaitingInRedixAloneNotInTelegram() {
+        final @NotNull NewPerson typed = People.request("approveEntries").build();
+        final @NotNull String project = Projects.approved();
+        final @NotNull Member decider = new Member(People.in(project, typed), typed.getMobile());
+        final Telegram.@NotNull User user = Telegram.user("en");
+        link(decider, user);
+        Entries.waiting(project);
+        assertTrue(user.sentNothing(), "an entry waiting for a decision reached Telegram");
     }
 }
