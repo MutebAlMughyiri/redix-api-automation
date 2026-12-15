@@ -32,6 +32,7 @@ given(Api.asAdmin()).body(request).post("/projects").then().statusCode(201);
 | `REDIX_API_URL` | The API the tests call | `http://127.0.0.1:5010`, the Dev server on this machine |
 | `REDIX_ADMIN_EMAIL` | The admin's email, that server's `REDIX_Admin__Email` | required for any admin request |
 | `REDIX_EMAIL_FOLDER` | The Dev server's email folder (its `REDIX_Email__Folder`), where the tests read the codes it would have sent | `emails` |
+| `REDIX_SERVER_PROGRAM` | The built server the start cases run, each on a database of its own under `target/` with one wrong setting, to see it stop naming that setting (findings row 571) | required for those cases; redix-api's `ci/dev-server.sh` and the PC's `api-tests.ps1` set it |
 
 Start the Dev server from redix-api (`go-backend`, `REDIX_Environment=Dev`), then run `mvn test`, or a test from Testin with `F5`. Only the permissions, three classes at once and every permission's sweep on threads of its own: `mvn test -Dsurefire.suiteXmlFiles=permissions.xml`. Never
 point them at qa: they make projects, users and entries.

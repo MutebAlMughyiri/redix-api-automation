@@ -11,10 +11,18 @@ import org.testng.annotations.Test;
 import redix.support.Api;
 import redix.support.Projects;
 
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -25,10 +33,57 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertTrue;
 
 public class SetUpTheEnvironmentAndBaseCodeTest {
+    /** The built server the start cases run: REDIX_SERVER_PROGRAM, as ci/dev-server.sh and the PC's api-tests.ps1 name the one they started. */
+    private static final @NotNull String SERVER = System.getenv().getOrDefault("REDIX_SERVER_PROGRAM", "");
+
+    /** How a server a start case ran ended: its exit code, -1 when it still ran after a minute, and what it wrote. */
+    private record Ended(int code, @NotNull String said) {
+    }
+
+    /**
+     * Starts the built server as Dev on an empty database of its own, its only REDIX_ settings a valid signing key and variables, after settings
+     * import kept stored, a settings file's lines; and checks it stops at once, exit code 1, naming named. A wrong setting stops it before it
+     * listens, so the Dev server the other cases use is never in its way (redix-api findings row 571).
+     */
+    private static void stopsNaming(final @NotNull Map<String, String> variables, final @NotNull String stored, final @NotNull String named) throws IOException, InterruptedException {
+        assertFalse(SERVER.isEmpty(), "Set REDIX_SERVER_PROGRAM: the built server the start cases run");
+        final @NotNull Path folder = Files.createTempDirectory(Files.createDirectories(Path.of("target", "server-starts")), "start");
+        final @NotNull Map<String, String> settings = new HashMap<>(Map.of("REDIX_Environment", "Dev", "REDIX_Database__Path", folder.resolve("redix.db").toString(),
+                "REDIX_Jwt__SigningKey", Base64.getEncoder().encodeToString(new byte[32])));
+        settings.putAll(variables);
+        if (!stored.isEmpty()) {
+            final @NotNull Ended imported = ran(folder, settings, stored, "settings", "import");
+            assertEquals(imported.code(), 0, imported.said());
+        }
+        final @NotNull Ended started = ran(folder, settings, "");
+        assertEquals(started.code(), 1, started.said());
+        assertTrue(started.said().contains(named), started.said());
+    }
+
+    /** Runs the built server with arguments, settings as its only REDIX_ variables and input on its standard input, its output kept in folder, a run's own under target/. */
+    private static @NotNull Ended ran(final @NotNull Path folder, final @NotNull Map<String, String> settings, final @NotNull String input, final @NotNull String... arguments) throws IOException, InterruptedException {
+        final @NotNull List<String> command = new ArrayList<>(List.of(SERVER));
+        command.addAll(List.of(arguments));
+        final @NotNull Path said = folder.resolve("said.txt");
+        final @NotNull ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(said.toFile());
+        builder.environment().keySet().removeIf(name -> name.startsWith("REDIX_"));
+        builder.environment().putAll(settings);
+        final @NotNull Process server = builder.start();
+        try (final @NotNull OutputStream standardInput = server.getOutputStream()) {
+            standardInput.write(input.getBytes(StandardCharsets.UTF_8));
+        }
+        final boolean ended = server.waitFor(1, TimeUnit.MINUTES);
+        if (!ended) {
+            server.destroyForcibly().waitFor();
+        }
+        return new Ended(ended ? server.exitValue() : -1, Files.readString(said));
+    }
+
 
     @Test(description = "Health answers against migrated database", testName = "c20d7979-8304-46a1-a527-0f6f98879f81", priority = 1, groups = "UC-001")
     public void healthAnswersAgainstMigratedDatabase() {
@@ -140,5 +195,35 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
                 List.of("PUT", "/me/daily-notice"), List.of("PUT", "/me/emails"))) {
             given(Api.asAdmin()).request(route.get(0), route.get(1)).then().statusCode(400);
         }
+    }
+
+    @Test(description = "A link the web opens that is neither empty nor https:// stops the server at its start, naming its variable", testName = "44395652-56cb-42f4-b779-91216907ee5d", priority = 12, groups = "UC-001")
+    public void aLinkTheWebOpensThatIsNotHttpsStopsTheServerAtItsStartNamingItsVariable() throws IOException, InterruptedException {
+        for (final @NotNull String variable : List.of("REDIX_Stores__AppStore", "REDIX_Stores__GooglePlay", "REDIX_Stores__AppGallery", "REDIX_Monitoring__Url")) {
+            stopsNaming(Map.of(variable, "http://example.test/redix"), "", variable);
+        }
+    }
+
+    @Test(description = "No signing key, or one not written in base64, stops the server at its start", testName = "d73068e3-c399-473b-b7f0-a6b401b7a29f", priority = 13, groups = "UC-001")
+    public void noSigningKeyOrOneNotInBase64StopsTheServerAtItsStart() throws IOException, InterruptedException {
+        stopsNaming(Map.of("REDIX_Jwt__SigningKey", ""), "", "REDIX_Jwt__SigningKey");
+        stopsNaming(Map.of("REDIX_Jwt__SigningKey", "not base64!"), "", "REDIX_Jwt__SigningKey");
+    }
+
+    @Test(description = "A session length that is no duration above zero stops the server at its start, naming its variable", testName = "d9abadb7-2e9f-4658-b919-0d1a81f229bf", priority = 14, groups = "UC-002")
+    public void aSessionLengthThatIsNoDurationAboveZeroStopsTheServerAtItsStartNamingItsVariable() throws IOException, InterruptedException {
+        stopsNaming(Map.of("REDIX_Sessions__IdleTimeout", "forever"), "", "REDIX_Sessions__IdleTimeout");
+        stopsNaming(Map.of("REDIX_Sessions__WebIdleTimeout", "0s"), "", "REDIX_Sessions__WebIdleTimeout");
+    }
+
+    @Test(description = "A request size that is no whole number of megabytes above 0 stops the server at its start, naming the key", testName = "0112d0b9-15d9-4729-960f-29896d9d0555", priority = 15, groups = "UC-070")
+    public void aRequestSizeThatIsNoWholeNumberAboveZeroStopsTheServerAtItsStartNamingTheKey() throws IOException, InterruptedException {
+        stopsNaming(Map.of(), "REDIX_requestSizeMegabytes=0", "requestSizeMegabytes");
+    }
+
+    @Test(description = "A page size or most that is no whole number above 0 stops the server at its start, naming the key", testName = "c299eb5c-5a15-4321-929f-5a0887d32b35", priority = 16, groups = "UC-070")
+    public void aPageSizeOrMostThatIsNoWholeNumberAboveZeroStopsTheServerAtItsStartNamingTheKey() throws IOException, InterruptedException {
+        stopsNaming(Map.of(), "REDIX_pageSize=many", "pageSize");
+        stopsNaming(Map.of(), "REDIX_pageMost=-5", "pageMost");
     }
 }
