@@ -544,4 +544,22 @@ public class ManageColumnsTest {
                 .extract().<String>path("id"));
         Entries.record(Api.asAdmin(), project, body).then().statusCode(201);
     }
+
+    @Test(description = "A project waiting for approval takes no column and approval gives it the starting columns", testName = "182058d3-a52d-438c-847d-b51f66909915", priority = 37, groups = "UC-013")
+    public void aProjectWaitingForApprovalTakesNoColumnAndApprovalGivesItTheStartingColumns() {
+        final @NotNull String project = Projects.start(Api.asAdmin(), Projects.start("Waiting " + UUID.randomUUID().toString().substring(0, 8), List.of("A1")).build()).then()
+                .statusCode(201).extract().path("id");
+        send("POST", columns(project), column("Day", "entryDate")).then().statusCode(403);
+        Projects.approve(project);
+        assertEquals(given(Api.asAdmin()).get(columns(project)).then().statusCode(200).extract().path("name"), List.of("التاريخ", "الوصف", "نوع الحركة", "الحساب", "المبلغ"));
+    }
+
+    @Test(description = "A column that is no list given choices keeps none", testName = "94e6a34b-02cf-4a7a-bb80-da791282c0b1", priority = 38, groups = "UC-013")
+    public void aColumnThatIsNoListGivenChoicesKeepsNone() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = column("Size", "text");
+        body.put("choices", List.of("S", "M"));
+        send("POST", columns(project), body).then().statusCode(201);
+        assertEquals(columnNamed(project, "Size").getList("choices"), List.of());
+    }
 }

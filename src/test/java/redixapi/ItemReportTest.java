@@ -53,7 +53,10 @@ public class ItemReportTest {
     public void anItemOfAnotherProjectIsNotFound() {
         final @NotNull String project = Projects.approved();
         final @NotNull String other = Projects.approved();
-        given(Api.asAdmin()).get("/projects/" + project + "/reports/items/" + Structure.itemId(other, Structure.ITEM)).then().statusCode(404);
+        final @NotNull String path = "/projects/" + project + "/reports/items/" + Structure.itemId(other, Structure.ITEM);
+        for (final @NotNull String asked : List.of(path, path + "/pdf", path + "/xlsx")) {
+            given(Api.asAdmin()).get(asked).then().statusCode(404);
+        }
     }
 
     @Test(description = "A purchase table prints its items columns in their order each under its own name and no invoice number", testName = "1750defd-7e18-4f07-9456-3ec6185157dc", priority = 3, groups = "UC-050")
