@@ -8,6 +8,7 @@ import org.jetbrains.annotations.NotNull;
 import java.io.File;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Comparator;
@@ -72,15 +73,19 @@ public final class ReportPage {
     /**
      * Allure's classic page, by Allure 3's generator, which runs on Node. Its analytics are off: Allure's other page, awesome, always loads Google's
      * tag, and a report must call nobody. The page reads its data from files beside it, so it opens through {@code npx allure@3.34.1 open <folder>}.
+     * What the generator writes is read and shown only when it fails, never handed this JVM's own streams: the API suite draws inside Surefire's
+     * forked JVM, whose standard input and output are its channel to Maven (redix-api findings row 570).
      */
     private static @NotNull Path allure(final @NotNull Path results, final @NotNull Path page) {
         final @NotNull String npx = File.separatorChar == '\\' ? "npx.cmd" : "npx";
         final @NotNull ProcessBuilder generator = new ProcessBuilder(npx, "--yes", "allure@3.34.1", "classic", results.toString(), "-o", page.toString());
         generator.environment().put("ALLURE_NO_ANALYTICS", "true");
         try {
-            final int exit = generator.inheritIO().start().waitFor();
-            if (exit != 0) {
-                throw new IllegalStateException("Allure's generator stopped with " + exit + " for " + results);
+            final @NotNull Process drawing = generator.redirectErrorStream(true).start();
+            drawing.getOutputStream().close();
+            final @NotNull String said = new String(drawing.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            if (drawing.waitFor() != 0) {
+                throw new IllegalStateException("Allure's generator stopped with " + drawing.exitValue() + " for " + results + ":\n" + said);
             }
         } catch (final IOException e) {
             throw new UncheckedIOException("Allure's generator did not start; is Node installed?", e);
