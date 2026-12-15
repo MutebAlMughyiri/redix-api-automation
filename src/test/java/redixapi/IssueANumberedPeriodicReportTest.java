@@ -156,4 +156,14 @@ public class IssueANumberedPeriodicReportTest {
         assertTrue(Structure.columns(project).getList("name").contains("Vendor"));
         assertEquals(read(Api.asAdmin(), first).getList(columns), before);
     }
+
+    @Test(description = "A report issued with entries waiting on both sides is made as a PDF", testName = "17cb890f-9988-416e-b623-77f8edd8d858", priority = 8, groups = "UC-053")
+    public void aReportIssuedWithEntriesWaitingOnBothSidesIsMadeAsAPdf() {
+        final @NotNull String project = Projects.approved();
+        Entries.waitingOnBothSides(project);
+        assertEquals(waitingOf(read(Api.asAdmin(), reports(project) + "/next")), List.of(1.0, 5.0, 3.0, 270.0));
+        final int number = issued(project);
+        final byte @NotNull [] pdf = given(Api.asAdmin()).get(reports(project) + "/" + number + "/pdf").then().statusCode(200).extract().asByteArray();
+        assertEquals(new String(pdf, 0, 4, StandardCharsets.ISO_8859_1), "%PDF");
+    }
 }

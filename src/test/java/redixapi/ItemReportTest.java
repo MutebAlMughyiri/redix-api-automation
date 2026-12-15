@@ -17,9 +17,13 @@ import redix.support.Structure;
 import redix.support.Suppliers;
 import redix.support.Workbook;
 
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
@@ -116,5 +120,34 @@ public class ItemReportTest {
         final @NotNull List<String> header = Workbook.at(Api.asAdmin(), "/projects/" + project + "/reports/items/" + item + "/xlsx").row(Structure.ITEM, 2);
         assertTrue(header.contains("المورد"), header.toString());
         assertTrue(!header.contains("سعر الحبة") && !header.contains("العدد"), header.toString());
+    }
+
+    @Test(description = "An item's sheet takes its name without the letters Excel forbids, cut to 28 letters", testName = "b87e2ae7-e0bb-4ae1-9033-94359ae55bda", priority = 8, groups = "UC-050")
+    public void anItemsSheetTakesItsNameWithoutTheLettersExcelForbidsCutTo28Letters() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, String> sheets = Map.of(Structure.EMPTY_ITEM, "Tiles: [north/south] of the second villa", Structure.OTHER_ITEM, "/?*");
+        final @NotNull List<String> named = new ArrayList<>();
+        sheets.forEach((item, name) -> {
+            final @NotNull String itemId = Structure.itemId(project, item);
+            given(Api.asAdmin()).body(Map.of("name", name)).put("/projects/" + project + "/items/" + itemId).then().statusCode(200);
+            named.addAll(Workbook.at(Api.asAdmin(), "/projects/" + project + "/reports/items/" + itemId + "/xlsx").sheets());
+        });
+        assertEquals(new HashSet<>(named), Set.of("Tiles   north south  of the ", "-"));
+    }
+
+    @Test(description = "The item's PDF is made for a purchase with a unit price and a count, and for an item showing its tables' shares", testName = "765d946c-2cf7-4908-b316-6fa2e7a7077c", priority = 9, groups = "UC-050")
+    public void theItemsPdfIsMadeForAPurchaseWithAUnitPriceAndACountAndForAnItemShowingItsTablesShares() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> columns = new HashMap<>(Map.of(Structure.key(project, "سعر الحبة"), "64", Structure.key(project, "العدد"), "5"));
+        Entries.approved(project, Map.of("amount", 320, "columnValues", columns));
+        Structure.addCapital(project, "سالم", "خالد");
+        Entries.moved(project, Structure.tableId(project, Structure.CAPITAL, "سالم"), false, 150);
+        Entries.moved(project, Structure.tableId(project, Structure.CAPITAL, "خالد"), false, 50);
+        final @NotNull String capital = Structure.itemId(project, Structure.CAPITAL);
+        given(Api.asAdmin()).body(Map.of("isOn", true)).put("/projects/" + project + "/items/" + capital + "/table-percentages").then().statusCode(200);
+        for (final @NotNull String item : List.of(Structure.itemId(project, Structure.ITEM), capital)) {
+            final byte @NotNull [] pdf = given(Api.asAdmin()).get("/projects/" + project + "/reports/items/" + item + "/pdf").then().statusCode(200).extract().asByteArray();
+            assertEquals(new String(pdf, 0, 4, StandardCharsets.ISO_8859_1), "%PDF", item);
+        }
     }
 }

@@ -16,6 +16,7 @@ import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.util.CellReference;
 import org.apache.poi.ss.util.CellUtil;
+import org.apache.poi.xssf.usermodel.XSSFCellStyle;
 import org.apache.poi.xssf.usermodel.XSSFRow;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.jetbrains.annotations.NotNull;
@@ -28,6 +29,7 @@ import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import static io.restassured.RestAssured.given;
 
@@ -134,6 +136,11 @@ public final class Workbook {
     public @NotNull String font(final @NotNull String sheet, final @NotNull String address) {
         final @NotNull Font font = book.getFontAt(cell(sheet, address).getCellStyle().getFontIndex());
         return font.getFontName() + " " + font.getFontHeightInPoints();
+    }
+
+    /** The color the cell at address is filled with, as red, green and blue in hex such as B6D7A8; "" for none. */
+    public @NotNull String fill(final @NotNull String sheet, final @NotNull String address) {
+        return Optional.ofNullable(((XSSFCellStyle) cell(sheet, address).getCellStyle()).getFillForegroundXSSFColor()).map(color -> color.getARGBHex().substring(2)).orElse("");
     }
 
     /** How many characters wide the column of letter is. */

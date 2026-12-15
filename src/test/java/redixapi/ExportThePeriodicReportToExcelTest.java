@@ -8,6 +8,7 @@ import org.testng.annotations.Test;
 import redix.support.Accounts;
 import redix.support.Api;
 import redix.support.Entries;
+import redix.support.People;
 import redix.support.Projects;
 import redix.support.Structure;
 import redix.support.Workbook;
@@ -221,5 +222,16 @@ public class ExportThePeriodicReportToExcelTest {
         final @NotNull List<String> sheets = book(project).sheets();
         assertTrue(sheets.containsAll(List.of(Structure.ITEM + " · العظم", Structure.ITEM + " · التشطيب")), "the sheets: " + sheets);
         assertFalse(sheets.contains(Structure.ITEM), "a sheet is named for the item alone: " + sheets);
+    }
+
+    @Test(description = "A cash custody's line in the summary is green, and the bank's is not", testName = "bd0d9a0e-2777-4a2b-95b1-26d08f4dbfb5", priority = 13, groups = "UC-055")
+    public void aCashCustodysLineInTheSummaryIsGreenAndTheBanksIsNot() {
+        final @NotNull String project = Projects.approved();
+        Accounts.bank(project);
+        given(Api.asAdmin()).body(Map.of("type", "cashCustody", "name", "Site cash", "custodianId", People.in(project).id())).post("/projects/" + project + "/accounts")
+                .then().statusCode(200);
+        final @NotNull Workbook book = book(project);
+        assertEquals(book.fill("الخلاصة", book.find("الخلاصة", "Site cash")), "B6D7A8");
+        assertEquals(book.fill("الخلاصة", book.find("الخلاصة", Accounts.BANK)), "");
     }
 }
