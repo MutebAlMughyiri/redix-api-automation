@@ -129,10 +129,13 @@ public final class Report implements ISuiteListener, ITestListener {
 
     /**
      * Records each request as a step of the running case, named by its method, path and status, with the JSON it sent and was answered beside it.
-     * A route under /auth/ keeps only its line: its bodies hold codes and tokens, and the report is shared. An answer that is not JSON - a
+     * A route whose bodies hold a code or a token keeps only its line, as the report is shared (redix-api #216 C8). An answer that is not JSON - a
      * workbook, a PDF - is named by its type and size, so the report stays small enough to open (findings row 530).
      */
     static final class Exchange implements Filter {
+        /** The routes whose bodies hold a code or a token: every one under /auth/, and the emailed code confirming a new address (UC-010). */
+        private static final @NotNull List<String> SECRET = List.of("/auth/", "/me/email/confirm");
+
         @Override
         public @NotNull Response filter(final @NotNull FilterableRequestSpecification request, final @NotNull FilterableResponseSpecification response, final @NotNull FilterContext context) {
             final @NotNull Response answer = context.next(request, response);
@@ -143,7 +146,7 @@ public final class Report implements ISuiteListener, ITestListener {
             final int size = answer.asByteArray().length;
             final @NotNull String line = request.getMethod() + " " + request.getURI() + " → " + answer.getStatusCode();
             RECORD.startStep(new StepResult().setName(json || size == 0 ? line : line + ", " + answer.getContentType() + ", " + size + " bytes").setStatus(Status.PASSED));
-            if (!request.getURI().contains("/auth/")) {
+            if (SECRET.stream().noneMatch(request.getURI()::contains)) {
                 final Object body = request.getBody();
                 if (body != null) {
                     keep("sent", String.valueOf(body));
