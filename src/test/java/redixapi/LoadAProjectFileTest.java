@@ -532,4 +532,46 @@ public class LoadAProjectFileTest {
         assertFalse(Structure.of(project).getList("name").contains("Blanks"), "a main category was saved");
         nothingSaved(project);
     }
+
+    @Test(description = "A row of a stopped table a column no table has and an amount that is no number are each refused and nothing is saved", testName = "9afa3c07-9ae0-4f0d-a1a9-bd51080f215d", priority = 37, groups = "UC-071")
+    public void aRowOfAStoppedTableAColumnNoTableHasAndAnAmountThatIsNoNumberAreEachRefusedAndNothingIsSaved() {
+        final @NotNull String project = project();
+        final @NotNull String file = changed("\"name\": \"فئة الاختبار\",", "\"name\": \"فئة الاختبار\", \"isDisabled\": true,")
+                .replaceFirst("\"المبلغ\": 100(?=\\s)", "\"المبلغ\": \"مئة\"").replaceFirst("\"المبلغ\": 20.25(?=\\s)", "\"المبلغ\": 20.25, \"اللون\": \"أبيض\"")
+                .replaceFirst("\"المبلغ\": 15(?=\\s)", "\"المبلغ\": true");
+        final @NotNull JsonPath rows = refused(project, file);
+        assertEquals(codes(rows).stream().sorted().toList(), List.of("entry invalidAmount", "entry invalidAmount", "entry unknownColumn", "entry unknownTable"), rows.prettify());
+        assertTrue(rows.getList("rows.column").contains("اللون"), rows.prettify());
+        nothingSaved(project);
+    }
+
+    @Test(description = "A load sending no file is refused and nothing is read", testName = "b074548d-86c1-4508-93aa-55d6ce6ec239", priority = 38, groups = "UC-071")
+    public void aLoadSendingNoFileIsRefusedAndNothingIsRead() {
+        final @NotNull String project = project();
+        given(Api.asAdmin()).contentType("multipart/form-data").multiPart("note", "no file").post("/projects/" + project + "/project-file").then().statusCode(400).body("code", equalTo("fileRequired"));
+        nothingSaved(project);
+    }
+
+    @Test(description = "An item with no table and a table ticking no column go through the workbook and back", testName = "21f5ecb8-7bb1-4d4c-a2ad-4bc57b68fd7e", priority = 39, groups = "UC-071")
+    public void anItemWithNoTableAndATableTickingNoColumnGoThroughTheWorkbookAndBack() {
+        final @NotNull String from = Projects.started();
+        loaded(from, """
+                {"format": "redix.project", "version": 5,
+                 "categories": [{"name": "Bare", "isRevenue": false, "items": [{"name": "No tables", "side": "expenses", "tables": []},
+                   {"name": "Plain", "side": "expenses", "tables": [{"name": "No columns", "columns": []}]}]}]}""");
+        final byte @NotNull [] exported = given(Api.asAdmin()).get("/projects/" + from + "/project-file/xlsx").then().statusCode(200).extract().asByteArray();
+        final @NotNull String to = Projects.started();
+        loadWorkbook(to, exported).then().statusCode(200);
+        assertEquals(exportedCategories(to), exportedCategories(from), "the tables are the same there");
+    }
+
+    @Test(description = "A workbook row holding only its number is passed over", testName = "5f3c23ea-f307-451c-befa-c631ce07fccb", priority = 40, groups = "UC-071")
+    public void aWorkbookRowHoldingOnlyItsNumberIsPassedOver() {
+        final @NotNull String text = Files.kept("full");
+        final @NotNull String byFile = project();
+        final @NotNull String byWorkbook = project();
+        final @NotNull JsonPath fromFile = loaded(byFile, text);
+        final @NotNull JsonPath fromWorkbook = loadWorkbook(byWorkbook, ProjectWorkbook.from(text).set("بلاط", 3, "#", 3).bytes()).then().statusCode(200).extract().jsonPath();
+        assertEquals(fromWorkbook.getMap("$"), fromFile.getMap("$"), "the numbered row brings nothing");
+    }
 }
