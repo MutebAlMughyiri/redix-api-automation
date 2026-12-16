@@ -18,10 +18,6 @@ import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Words;
 
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 
@@ -32,13 +28,13 @@ import static redix.support.Api.refusedAs;
 
 /**
  * UC-077, redix-api #124: each notification the bell tells is mailed to its person after the change that told it commits, when they keep its
- * kind on: the welcome and the day's withdrawals until turned off, every other kind once turned on; to an address no code or Google ever reached,
+ * kind on: the welcome until turned off, every other kind once turned on; to an address no code or Google ever reached,
  * the welcome alone. The Dev server keeps each mail in its folder (Emails).
  */
 public class EmailTheNoticesTest {
     private static final @NotNull List<String> KINDS = List.of("entrySubmitted", "entryApproved", "entryRejected", "projectApproved", "projectRejected",
             "permissionRequested", "permissionRequestApproved", "permissionRequestRejected", "joinRequested", "joinRequestApproved", "joinRequestRejected",
-            "dayWithdrawals", "addedToProject");
+            "addedToProject");
 
     private static String project, second;
 
@@ -97,34 +93,12 @@ public class EmailTheNoticesTest {
         assertEquals(Emails.picturesOf(welcome), "app-store, google-play");
     }
 
-    @Test(description = "UC-077 R6: the day's withdrawals are mailed at the person's time to whoever keeps them on, and not to someone who turned them off", testName = "e39d4878-760c-4269-a895-bb3afb008884", priority = 2, groups = "UC-077")
-    public void theDaysWithdrawalsAreEmailedToWhoeverKeepsThemOn() throws InterruptedException {
-        final @NotNull String day = Projects.approved();
-        final @NotNull Person keeps = People.in(day, "recordEntries", "chargeAnyAccount"), turnedOff = People.in(day, "recordEntries", "chargeAnyAccount");
-        choose(turnedOff, Map.of("dayWithdrawals", false));
-        Entries.draft(day, keeps.asked());
-        Entries.draft(day, turnedOff.asked());
-        final @NotNull String at = DateTimeFormatter.ofPattern("HH:mm").format(Instant.now().plusSeconds(70).truncatedTo(ChronoUnit.MINUTES).atZone(ZoneId.of("Asia/Riyadh")));
-        for (final @NotNull Person person : List.of(keeps, turnedOff)) {
-            given(person.asked()).body(Map.of("isOn", true, "at", at)).put("/me/daily-notice").then().statusCode(204);
-        }
-        final @NotNull String last = Emails.last();
-        final @NotNull Instant deadline = Instant.now().plusSeconds(100);
-        while (Instant.now().isBefore(deadline) && toldOf(turnedOff.asked(), "dayWithdrawals").isEmpty()) {
-            Thread.sleep(1000);
-        }
-
-        assertEquals(Emails.variable(Emails.nextNotice(keeps.email(), last), "TEXT"), Words.of("ar", "notifications.dayWithdrawals"));
-        Emails.settle();
-        assertEquals(Emails.noticesTo(turnedOff.email(), last), List.of(), "the bell told them, the email did not");
-    }
-
-    @Test(description = "UC-077 R1, R2: every kind the bell tells can be mailed, the welcome and the day's withdrawals on until turned off, every other kind once turned on", testName = "4056970f-fefc-435d-a377-4008287946bb", priority = 3, groups = "UC-077")
+    @Test(description = "UC-077 R1, R2: every kind the bell tells can be mailed, the welcome on until turned off, every other kind once turned on", testName = "4056970f-fefc-435d-a377-4008287946bb", priority = 3, groups = "UC-077")
     public void everyKindTheBellTellsCanBeEmailedAndIsOnlyWhenChosen() {
         final @NotNull Person decider = People.in(project, "approveEntries");
         final @NotNull JsonPath choices = given(decider.asked()).get("/me/emails").then().statusCode(200).extract().jsonPath();
         assertEquals(choices.getList("kinds.kind"), KINDS);
-        assertEquals(choices.getList("kinds.findAll { it.byEmail }.kind"), List.of("dayWithdrawals", "addedToProject"));
+        assertEquals(choices.getList("kinds.findAll { it.byEmail }.kind"), List.of("addedToProject"));
         assertTrue(choices.getBoolean("isProven"), "a code to the email signed them in");
 
         final @NotNull String last = Emails.last();
@@ -143,7 +117,7 @@ public class EmailTheNoticesTest {
         final @NotNull Person person = People.in(project);
         choose(person, Map.of("addedToProject", false, "entryApproved", true));
         final @NotNull JsonPath choices = given(person.asked()).get("/me/emails").then().statusCode(200).extract().jsonPath();
-        assertEquals(choices.getList("kinds.findAll { it.byEmail }.kind"), List.of("entryApproved", "dayWithdrawals"));
+        assertEquals(choices.getList("kinds.findAll { it.byEmail }.kind"), List.of("entryApproved"));
 
         final @NotNull String last = Emails.last();
         People.addExisting(second, person.email()).then().statusCode(201);

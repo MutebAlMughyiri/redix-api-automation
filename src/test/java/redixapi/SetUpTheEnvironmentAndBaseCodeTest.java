@@ -185,14 +185,14 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         assertEquals(types, List.of("bank", "bank"));
     }
 
-    @Test(description = "A route reading a body refuses an empty one: an email and its confirmation, a contract, a join request and its approval, a person's details, one's own, the daily notice and the email choices",
+    @Test(description = "A route reading a body refuses an empty one: an email and its confirmation, a contract, a join request and its approval, a person's details, one's own and the email choices",
             testName = "3531ce9b-edcd-4857-972a-267fc59d23ef", priority = 11, groups = "UC-001")
     public void aRouteReadingABodyRefusesAnEmptyOne() {
         final @NotNull String project = "/projects/" + Projects.approved();
         final @NotNull String any = UUID.randomUUID().toString();
         for (final @NotNull List<String> route : List.of(List.of("POST", "/me/email"), List.of("POST", "/me/email/confirm"), List.of("PUT", project + "/contracts/" + any),
                 List.of("POST", "/join-requests"), List.of("POST", project + "/join-requests/" + any + "/approve"), List.of("PUT", "/users/" + any), List.of("PUT", "/me"),
-                List.of("PUT", "/me/daily-notice"), List.of("PUT", "/me/emails"))) {
+                List.of("PUT", "/me/emails"))) {
             given(Api.asAdmin()).request(route.get(0), route.get(1)).then().statusCode(400);
         }
     }
