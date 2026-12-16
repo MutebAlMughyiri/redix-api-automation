@@ -140,15 +140,14 @@ public final class Push {
         }
         final @NotNull Map<String, Object> message = JSON.convertValue(JSON.readValue(exchange.getRequestBody(), new TypeReference<Map<String, Object>>() {}).get("message"),
                 new TypeReference<>() {});
-        final @NotNull String token = String.valueOf(message.get("token"));
+        final @NotNull String token = String.valueOf(message.get("fid"));
         ASKED.computeIfAbsent(token, ignored -> new AtomicInteger()).incrementAndGet();
         if (token.startsWith(GONE)) {
             reply(exchange, 404, Map.of("error", Map.of("status", "NOT_FOUND", "details", new Object[] {Map.of("errorCode", "UNREGISTERED")})));
             return;
         }
         final @NotNull Map<String, String> shown = JSON.convertValue(message.get("notification"), new TypeReference<>() {});
-        final @NotNull Map<String, String> data = JSON.convertValue(message.get("data"), new TypeReference<>() {});
-        queueOf(token).add(new Pushed("firebase", shown.get("title"), shown.get("body"), JSON.readValue(data.get("row"), new TypeReference<>() {})));
+        queueOf(token).add(new Pushed("firebase", shown.get("title"), shown.get("body"), rowOf(JSON.convertValue(message.get("data"), new TypeReference<>() {}))));
         reply(exchange, 200, Map.of("name", "projects/" + FIREBASE_PROJECT + "/messages/" + UUID.randomUUID()));
     }
 
@@ -179,8 +178,13 @@ public final class Push {
         final @NotNull Map<String, Object> android = JSON.convertValue(message.get("android"), new TypeReference<>() {});
         final @NotNull Map<String, Object> shown = JSON.convertValue(android.get("notification"), new TypeReference<>() {});
         queueOf(token).add(new Pushed("huawei", String.valueOf(shown.get("title")), String.valueOf(shown.get("body")),
-                JSON.readValue(String.valueOf(message.get("data")), new TypeReference<>() {})));
+                rowOf(JSON.readValue(String.valueOf(message.get("data")), new TypeReference<>() {}))));
         reply(exchange, 200, Map.of("code", "80000000", "msg", "Success"));
+    }
+
+    /** The bell row a push carries under row, the same through either service. */
+    private static @NotNull Map<String, Object> rowOf(final @NotNull Map<String, String> data) throws IOException {
+        return JSON.readValue(data.get("row"), new TypeReference<>() {});
     }
 
     private static @NotNull Map<String, String> formOf(final @NotNull HttpExchange exchange) throws IOException {
