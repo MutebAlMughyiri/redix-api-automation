@@ -501,4 +501,16 @@ public class ManageAccountsAndCashCustodiesTest {
         given(Api.asAdmin()).delete("/projects/" + project + "/accounts/" + spare).then().statusCode(200);
         assertFalse(listed(project).getList("id").contains(spare), "the DELETE left the account");
     }
+
+    @Test(description = "Whoever reads the project reads the accounts revenue may come into", testName = "441ba2c3-c936-4076-a5d7-02ec36ea28d1", priority = 40, groups = "UC-015")
+    public void whoeverReadsTheProjectReadsTheAccountsRevenueMayComeInto() {
+        final @NotNull String project = Projects.approved();
+        added(project, "cashCustody", "Site cash", People.in(project).id());
+        added(project, "bank", "Bank A", "");
+        final @NotNull String gone = added(project, "bank", "Closed bank", "");
+        given(Api.asAdmin()).post(accounts(project) + "/" + gone + "/disable").then().statusCode(200);
+        final @NotNull Person recorder = People.bare(project, "recordRevenue");
+        given(recorder.asked()).get(accounts(project)).then().statusCode(403);
+        assertEquals(given(recorder.asked()).get(accounts(project) + "/offered/revenue").then().statusCode(200).extract().path("name"), List.of("Bank A", "Site cash"));
+    }
 }

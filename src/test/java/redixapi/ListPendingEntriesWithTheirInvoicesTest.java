@@ -239,4 +239,22 @@ public class ListPendingEntriesWithTheirInvoicesTest {
         given(Api.asAdmin()).post("/projects/" + project + "/periodic-reports").then().statusCode(200);
         assertTrue(System.nanoTime() - issuing < 5_000_000_000L, "the report took longer than 5 seconds");
     }
+
+    @Test(description = "A row says why its caller may not change its description or take it away, and what taking it away asks", testName = "68d907fd-59f2-4370-b7d0-d16639a93cde", priority = 13,
+            groups = "UC-031")
+    public void aRowSaysWhyItsCallerMayNotChangeItsDescriptionOrTakeItAwayAndWhatTakingItAwayAsks() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull RequestSpecification recorder = People.in(project, "recordEntries", "chargeAnyAccount", "describeEntries", "deleteEntries").asked();
+        final @NotNull String own = sent(recorder, project, Structure.ITEM, 100);
+        final @NotNull String others = sent(Api.asAdmin(), project, Structure.ITEM, 200);
+        Entries.approve(project, others);
+        final @NotNull Map<String, Map<String, Object>> rows = new HashMap<>();
+        for (final @NotNull Map<String, Object> row : given(recorder).get("/projects/" + project + "/entries").then().statusCode(200).extract().jsonPath().<Map<String, Object>>getList("$")) {
+            rows.put(row.get("id").toString(), row);
+        }
+        assertEquals(List.of(rows.get(own).get("describeRefusal"), rows.get(own).get("removedWith"), rows.get(own).get("removeRefusal")),
+                List.of("", "deleteEntries", "entryWaitingForDecision"));
+        assertEquals(List.of(rows.get(others).get("describeRefusal"), rows.get(others).get("removedWith"), rows.get(others).get("removeRefusal")),
+                List.of("notYourEntry", "removeApprovedEntries", ""));
+    }
 }

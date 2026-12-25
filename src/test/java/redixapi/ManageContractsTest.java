@@ -469,4 +469,23 @@ public class ManageContractsTest {
         assertTrue(Structure.tablesOf(project, other).getList("id").contains(contract));
         assertFalse(Structure.tablesOf(project, item).getList("id").contains(contract));
     }
+
+    @Test(description = "Whoever reads the project reads the figures of the contracts they see without their documents", testName = "affe55f8-d8a4-487a-bad2-45bddd5b2602", priority = 33, groups = "UC-020")
+    public void whoeverReadsTheProjectReadsTheFiguresOfTheContractsTheySeeWithoutTheirDocuments() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = terms(project);
+        body.put("attachmentIds", List.of(Files.upload(Api.asAdmin(), "/projects/" + project + "/attachments", "terms.pdf", Files.pdf(2048), "application/pdf").then()
+                .statusCode(201).extract().<String>path("id")));
+        final @NotNull String seen = added(project, body);
+        final @NotNull String unseen = Contracts.add(project, Structure.itemId(project, Structure.EMPTY_ITEM), "Unseen Co");
+        paid(project, seen, 3000, false);
+        final @NotNull Person recorder = People.bare(project, "recordEntries");
+        People.seeTables(project, recorder.id(), false, unseen).then().statusCode(200);
+        given(recorder.asked()).get(contracts(project)).then().statusCode(403);
+        final @NotNull JsonPath standing = given(recorder.asked()).get(contracts(project) + "/standing").then().statusCode(200).extract().jsonPath();
+        assertEquals(standing.getList("id"), List.of(seen));
+        assertEquals(List.of(standing.getDouble("[0].paid"), standing.getDouble("[0].remaining")), List.of(3000.0, 7000.0));
+        assertEquals(standing.getList("[0].documents"), List.of());
+        assertEquals(one(project, seen).getList("documents").size(), 1);
+    }
 }

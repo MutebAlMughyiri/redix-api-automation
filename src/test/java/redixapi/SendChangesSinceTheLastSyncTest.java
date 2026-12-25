@@ -26,7 +26,8 @@ import static org.testng.Assert.assertTrue;
 
 public class SendChangesSinceTheLastSyncTest {
     private static final @NotNull List<String> LISTS = List.of("/categories/offered?itemType=expenses", "/entry-tables", "/columns",
-            "/suppliers", "/suppliers/search?text=", "/contracts", "/accounts", "/accounts/offered", "/payment-methods", "/payment-methods/offered");
+            "/suppliers", "/suppliers/search?text=", "/contracts", "/contracts/standing", "/accounts", "/accounts/offered", "/accounts/offered/revenue", "/payment-methods",
+            "/payment-methods/offered");
 
     private static @NotNull JsonPath sync(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String since) {
         return given(as).queryParam("since", since).get("/projects/" + projectId + "/sync").then().statusCode(200).extract().jsonPath();
@@ -118,7 +119,8 @@ public class SendChangesSinceTheLastSyncTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String path = "/projects/" + project;
         final @NotNull Set<String> bare = sync(People.bare(project).asked(), project, "").<String, Object>getMap("lists").keySet();
-        assertTrue(bare.containsAll(List.of(path + "/accounts/offered", path + "/columns")) && !bare.contains(path + "/accounts") && !bare.contains(path + "/contracts"), bare.toString());
+        assertTrue(bare.containsAll(List.of(path + "/accounts/offered", path + "/accounts/offered/revenue", path + "/contracts/standing", path + "/columns"))
+                && !bare.contains(path + "/accounts") && !bare.contains(path + "/contracts"), bare.toString());
         assertTrue(sync(People.in(project).asked(), project, "").getMap("lists").keySet().containsAll(List.of(path + "/accounts", path + "/contracts")));
     }
 }

@@ -123,4 +123,16 @@ public class DashboardFiguresTest {
         assertFalse(revenue.getList("revenueCategories.collectMany { it.items }").isEmpty(), "no revenue item for a holder of seeRevenue");
         assertEquals(revenue.getList("categories.collectMany { it.items }"), List.of());
     }
+
+    @Test(description = "Whoever sees the approvals reads what waits without See summary", testName = "2996b674-89f8-4f26-99cb-4336b47997e0", priority = 9, groups = "UC-049")
+    public void whoeverSeesTheApprovalsReadsWhatWaitsWithoutSeeSummary() {
+        final @NotNull String project = Projects.approved();
+        Entries.waitingOnBothSides(project);
+        final @NotNull RequestSpecification approver = People.bare(project, "seeApprovals").asked();
+        given(approver).get("/projects/" + project + "/summary").then().statusCode(403);
+        final @NotNull JsonPath waiting = given(approver).get("/projects/" + project + "/waiting").then().statusCode(200).extract().jsonPath();
+        assertEquals(List.of(waiting.getDouble("expensesCount"), waiting.getDouble("expensesAmount"), waiting.getDouble("revenueCount"), waiting.getDouble("revenueAmount")),
+                List.of(1.0, 5.0, 3.0, 270.0));
+        given(People.bare(project).asked()).get("/projects/" + project + "/waiting").then().statusCode(403);
+    }
 }

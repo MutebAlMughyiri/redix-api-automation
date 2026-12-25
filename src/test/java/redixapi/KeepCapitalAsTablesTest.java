@@ -270,4 +270,12 @@ public class KeepCapitalAsTablesTest {
             given(Api.asAdmin()).get("/projects/" + capital.project() + route).then().statusCode(404);
         }
     }
+
+    @Test(description = "An item's report gives each table its share of the item's total, to two decimals", testName = "64a366bf-3855-4b5b-a72f-c5a39b92880c", priority = 18, groups = "UC-016")
+    public void anItemsReportGivesEachTableItsShareOfTheItemsTotalToTwoDecimals() {
+        final @NotNull Capital capital = Capital.made();
+        capital.moved(capital.first(), false, 2000);
+        capital.moved(capital.second(), false, 1000);
+        assertEquals(capital.report(Api.asAdmin()).getList("tables.share", Double.class), List.of(66.67, 33.33));
+    }
 }

@@ -173,4 +173,14 @@ public class SearchSuppliersTest {
         assertEquals(found(project, "Cement"), List.of());
         assertEquals(found(project, "300123456700003"), List.of());
     }
+
+    @Test(description = "The supplier the search names comes first though not among those found", testName = "376759c1-65a8-479c-b942-605e56913ad9", priority = 17, groups = "UC-018")
+    public void theSupplierTheSearchNamesComesFirstThoughNotAmongThoseFound() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String kept = add(project, "Steel House", "");
+        add(project, "Cement Trading", "");
+        final @NotNull List<String> found = given(Api.asAdmin()).queryParam("text", "Cement").queryParam("supplier", kept).get("/projects/" + project + "/suppliers/search")
+                .then().statusCode(200).extract().path("name");
+        assertEquals(found, List.of("Steel House", "Cement Trading"));
+    }
 }

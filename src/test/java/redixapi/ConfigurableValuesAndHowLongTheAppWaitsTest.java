@@ -44,8 +44,15 @@ public class ConfigurableValuesAndHowLongTheAppWaitsTest {
                 Map.entry("documentGroupMaxLength", "100"), Map.entry("columnValueMaxLength", "1000"));
         limits.forEach((key, limit) -> assertEquals(values.get(key), limit, key));
         final @NotNull Set<String> keys = new HashSet<>(limits.keySet());
-        keys.addAll(List.of("appMinimumBuild", "appUpdateLink", "fileLimitBytes", "fileTimeoutSeconds", "googleSignIn", "pageMost", "pageSize", "pictureLimitBytes", "requestSizeMegabytes", "requestTimeoutSeconds",
-                "telegramSignIn", "vatRatePercent"));
+        keys.addAll(List.of("appMinimumBuild", "appUpdateLink", "everyMember", "fileLimitBytes", "fileTimeoutSeconds", "googleSignIn", "pageMost", "pageSize", "pictureLimitBytes",
+                "quickRejectionReasons", "requestSizeMegabytes", "requestTimeoutSeconds", "telegramSignIn", "vatRatePercent"));
         assertEquals(values.keySet(), keys);
+    }
+
+    @Test(description = "The app reads the permissions every member holds and the quick rejection reasons", testName = "c984aac8-3fb9-49c4-9900-73e9cb4f4eaf", priority = 4, groups = "UC-070")
+    public void theAppReadsThePermissionsEveryMemberHoldsAndTheQuickRejectionReasons() {
+        final @NotNull Map<String, String> values = given(Api.anonymous()).get("/config").then().statusCode(200).extract().jsonPath().getMap("$");
+        assertEquals(values.get("everyMember"), "seeSummary,seeOthersEntries,seeAccounts,seeAccountHistory,seeSuppliers,seeContracts,seeDocuments");
+        assertEquals(values.get("quickRejectionReasons"), "approvals.reasonUnclear,approvals.reasonAmount,approvals.reasonItem,approvals.reasonDuplicate");
     }
 }
