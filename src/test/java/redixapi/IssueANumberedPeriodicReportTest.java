@@ -7,6 +7,7 @@ import io.restassured.path.json.JsonPath;
 import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Accounts;
 import redix.support.Api;
 import redix.support.Contracts;
 import redix.support.Entries;
@@ -165,5 +166,24 @@ public class IssueANumberedPeriodicReportTest {
         final int number = issued(project);
         final byte @NotNull [] pdf = given(Api.asAdmin()).get(reports(project) + "/" + number + "/pdf").then().statusCode(200).extract().asByteArray();
         assertEquals(new String(pdf, 0, 4, StandardCharsets.ISO_8859_1), "%PDF");
+    }
+
+    @Test(description = "The next report carries the latest count of the accounts, as the latest reconciliation reads it", testName = "276b1fe6-1a02-43e9-a2fb-a0a22cae881e", priority = 9, groups = "UC-053")
+    public void theNextReportCarriesTheLatestCountOfTheAccounts() {
+        final @NotNull String project = Projects.approved();
+        Entries.approved(project, Map.of("amount", 100));
+        Accounts.count(project, Map.of(Accounts.bank(project), 150)).then().statusCode(200);
+        final @NotNull JsonPath next = read(Api.asAdmin(), reports(project) + "/next");
+        final @NotNull JsonPath latest = read(Api.asAdmin(), "/projects/" + project + "/reconciliations/latest");
+        assertEquals(next.getString("reconciliation.at"), latest.getString("at"));
+        assertEquals(List.of(next.getDouble("reconciliation.actualTotal"), next.getDouble("reconciliation.surplus"), next.getDouble("reconciliation.difference")), List.of(150.0, -100.0, 250.0));
+    }
+
+    @Test(description = "The next report of a project never counted carries no count, at the zero moment", testName = "7886c6a6-5bbb-4c91-84bf-885d266c577b", priority = 10, groups = "UC-053")
+    public void theNextReportOfAProjectNeverCountedCarriesNoCountAtTheZeroMoment() {
+        final @NotNull JsonPath next = read(Api.asAdmin(), reports(Projects.approved()) + "/next");
+        assertEquals(next.getString("reconciliation.at"), "0001-01-01T00:00:00Z");
+        assertEquals(next.getDouble("reconciliation.actualTotal"), 0.0);
+        assertEquals(next.getList("reconciliation.balances.findAll { it.wasChecked }"), List.of());
     }
 }
