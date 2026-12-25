@@ -452,4 +452,21 @@ public class ManageContractsTest {
         assertFalse(listed(project).getList("id").contains(contract));
         assertEquals(Structure.tablesOf(project, item).getString("find { it.id == '" + contract + "' }.kind"), "table");
     }
+
+    @Test(description = "A contract's table form moves it to another item with its payments", testName = "5b9f395d-36b4-4dca-9569-0049df19e9cd", priority = 32, groups = "UC-020")
+    public void aContractsTableFormMovesItToAnotherItemWithItsPayments() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = terms(project);
+        final @NotNull String contract = added(project, body);
+        paid(project, contract, 1000, false);
+        final @NotNull String item = Structure.itemId(project, Structure.EMPTY_ITEM);
+        final @NotNull String other = Structure.itemId(project, Structure.OTHER_ITEM);
+        final @NotNull List<Object> ticked = Structure.tablesOf(project, item).getList("find { it.id == '" + contract + "' }.columns");
+        Structure.editTable(Api.asAdmin(), project, item, contract, Map.of("name", body.get("name"), "isContract", true, "value", body.get("value"), "itemId", other,
+                "columns", ticked)).then().statusCode(200);
+        assertEquals(one(project, contract).getString("itemId"), other);
+        assertEquals(one(project, contract).getDouble("paid"), 1000.0, "its payments went with it");
+        assertTrue(Structure.tablesOf(project, other).getList("id").contains(contract));
+        assertFalse(Structure.tablesOf(project, item).getList("id").contains(contract));
+    }
 }

@@ -18,6 +18,7 @@ import redix.support.History;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
+import redix.support.Structure;
 import redix.support.Suppliers;
 
 import java.nio.charset.StandardCharsets;
@@ -220,5 +221,19 @@ public class ArchiveAndRetrieveAProjectTest {
             refusedAs(retrieve(Api.asAdmin(), project, edited(archived, edit), true), 400, "notAnArchive");
         }
         assertTrue(suppliers(project).contains(added), "a refused file changed the project");
+    }
+
+    @Test(description = "Someone with a table unticked neither takes the archive nor retrieves one", testName = "60494c22-96a0-41db-abdd-84b10251e7c1", priority = 12, groups = "UC-073")
+    public void someoneWithATableUntickedNeitherTakesTheArchiveNorRetrievesOne() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String archived = archive(Api.asAdmin(), project);
+        final @NotNull Person person = People.in(project, "archiveProject", "retrieveProject");
+        archive(person.asked(), project);
+        final @NotNull String table = Structure.firstTableId(project, Structure.itemId(project, Structure.ITEM));
+        People.seeTables(project, person.id(), false, table).then().statusCode(200);
+
+        given(person.asked()).get("/projects/" + project + "/archive/json").then().statusCode(403);
+        retrieve(person.asked(), project, archived, true).then().statusCode(403);
+        retrieve(person.asked(), project, archived, false).then().statusCode(403);
     }
 }

@@ -214,4 +214,18 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         change(Api.asAdmin(), project, draft, 200, false).then().statusCode(200);
         assertFalse(Entries.read(Api.asAdmin(), project, draft).getMap("entry").containsKey("supplierId"));
     }
+
+    @Test(description = "A draft changed to take money out keeps the movement it was changed to", testName = "1a6bf3f3-b23f-4466-b725-ac3a1732fa76", priority = 15, groups = "UC-033")
+    public void aDraftChangedToTakeMoneyOutKeepsTheMovementItWasChangedTo() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String draft = recorded(Api.asAdmin(), project, 200, false);
+        for (final @NotNull String movement : List.of("minus", "plus")) {
+            final @NotNull Map<String, Object> body = purchase(project, 200);
+            body.putAll(Map.of("id", draft, "submit", false, "movement", movement));
+            given(Api.asAdmin()).body(body).put(entry(project, draft)).then().statusCode(200);
+            final @NotNull JsonPath read = Entries.read(Api.asAdmin(), project, draft);
+            assertEquals(read.getString("entry.movement"), movement);
+            assertEquals(read.getDouble("entry.amount"), movement.equals("minus") ? -200.0 : 200.0);
+        }
+    }
 }

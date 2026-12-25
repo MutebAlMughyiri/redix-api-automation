@@ -192,4 +192,16 @@ public class TellPeopleWhatHappenedTest {
         assertEquals(kindsAbout(hidden.asked(), entry), List.of(), "a decider who cannot see the table was told");
         assertEquals(kindsAbout(seen.asked(), entry), List.of("entrySubmitted"), "a decider who can see the table was not told");
     }
+
+    @Test(description = "Someone made inactive in a project is not told of it", testName = "36870bb2-a800-4c26-8ff2-2a76fa63c308", priority = 18, groups = "UC-036")
+    public void someoneMadeInactiveInAProjectIsNotToldOfIt() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person inactive = People.in(project, "approveEntries");
+        final @NotNull Person active = People.in(project, "approveEntries");
+        given(Api.asAdmin()).post("/projects/" + project + "/users/" + inactive.id() + "/disable").then().statusCode(200);
+        final @NotNull String entry = sentBy(author(project), project);
+        assertEquals(kindsAbout(active.asked(), entry), List.of("entrySubmitted"), "an active decider was not told");
+        given(Api.asAdmin()).post("/projects/" + project + "/users/" + inactive.id() + "/enable").then().statusCode(200);
+        assertEquals(kindsAbout(inactive.asked(), entry), List.of(), "a decider inactive when it was sent was told");
+    }
 }

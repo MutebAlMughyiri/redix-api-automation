@@ -134,6 +134,9 @@ public class ChooseTheTablesAPersonSeesTest {
         for (final String path : List.of("", "/next", "/1", "/1/pdf", "/1/xlsx")) {
             given(sighted.person().asked()).get(reports + path).then().statusCode(200);
         }
+        final @NotNull List<String> sheet = given(Api.asAdmin()).get(reports + "/1").then().statusCode(200).extract().jsonPath()
+                .getList("items.find { it.itemId == '" + sighted.item() + "' }.tables.id");
+        assertTrue(sheet.containsAll(List.of(sighted.own(), sighted.group())), "the issued item sheet left out a table its issuer does not see: " + sheet);
     }
 
     @Test(description = "A table is offered until unticked and a tick brings it back", testName = "7499d941-7b7f-42df-b17e-2c18ce0b6927", priority = 4, groups = "UC-009")
