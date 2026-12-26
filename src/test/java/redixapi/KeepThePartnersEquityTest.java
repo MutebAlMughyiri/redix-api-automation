@@ -12,6 +12,7 @@ import redix.support.Entries;
 import redix.support.People;
 import redix.support.Projects;
 import redix.support.Structure;
+import redix.support.Words;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -31,6 +32,11 @@ public class KeepThePartnersEquityTest {
 
     private static @NotNull JsonPath read(final @NotNull String path) {
         return given(Api.asAdmin()).get(path).then().statusCode(200).extract().jsonPath().using(EXACT);
+    }
+
+    /** What path answers the admin asking in language, as the app asks in its own (findings row 660). */
+    private static @NotNull JsonPath readIn(final @NotNull String language, final @NotNull String path) {
+        return given(Api.asAdmin()).header("Accept-Language", language).get(path).then().statusCode(200).extract().jsonPath();
     }
 
     private static @NotNull JsonPath summaryOf(final @NotNull String projectId) {
@@ -220,5 +226,32 @@ public class KeepThePartnersEquityTest {
                 "capitalTableId", capitalA)), 400, "invalidCapitalTable");
         Structure.editTable(Api.asAdmin(), project, item, table, Map.of("name", "A 2", "columns", ticked)).then().statusCode(200);
         assertEquals(Structure.tablesOf(project, item).getList("collect { it.name + ' ' + it.capitalTableId }"), List.of("A 2 " + capitalA, "B " + capitalB));
+    }
+    @Test(description = "A built-in item is named in the readers language in the entries the approvals their history the History and its report", testName = "f1855dd9-993d-4da5-8c48-4f820f5238e6",
+            priority = 12, groups = "UC-016")
+    public void aBuiltInItemIsNamedInTheReadersLanguageInTheEntriesTheApprovalsTheirHistoryTheHistoryAndItsReport() {
+        final @NotNull String project = Projects.approved(), path = "/projects/" + project;
+        Structure.addCapital(project, "A");
+        final @NotNull String table = Structure.tableId(project, Structure.CAPITAL, "A");
+        Entries.moved(project, table, false, 1000);
+        Entries.submit(project, Entries.capital(project, table, Api.asAdmin(), false, 300));
+        for (final @NotNull String language : List.of("ar", "en")) {
+            final @NotNull String capital = Words.of(language, "items.capital"), named = "A (" + capital + ")";
+            assertEquals(readIn(language, path + "/entries").getList("tableName"), List.of(named, named), language);
+            assertEquals(readIn(language, path + "/entries/pending").getList("tableName"), List.of(named), language);
+            assertEquals(readIn(language, path + "/approvals/history").getList("table"), List.of(named), language);
+            assertTrue(readIn(language, path + "/history").getList("about").contains(capital), "History says table A is of " + capital);
+            assertEquals(readIn(language, path + "/reports/items/" + Structure.itemId(project, Structure.CAPITAL)).getString("itemName"), capital, language);
+        }
+    }
+
+    @Test(description = "An item the owner made keeps its own name for an English reader and a language REDIX lacks reads Arabic", testName = "815f0c6c-4814-4bcd-9dfa-6e0490373449",
+            priority = 13, groups = "UC-016")
+    public void anItemTheOwnerMadeKeepsItsOwnNameForAnEnglishReaderAndALanguageRedixLacksReadsArabic() {
+        final @NotNull String project = Projects.approved(), path = "/projects/" + project + "/entries";
+        Structure.addCapital(project, "A");
+        final @NotNull String moved = Entries.moved(project, Structure.tableId(project, Structure.CAPITAL, "A"), false, 1000), sold = Entries.sold(project, 50);
+        assertEquals(readIn("en", path).getString("find { it.id == '" + sold + "' }.tableName"), Structure.SALE);
+        assertEquals(readIn("fr", path).getString("find { it.id == '" + moved + "' }.tableName"), "A (" + Structure.CAPITAL + ")");
     }
 }
