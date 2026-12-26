@@ -185,4 +185,40 @@ public class KeepThePartnersEquityTest {
                 List.of(Structure.CAPITAL + " capital", Structure.DISTRIBUTIONS + " distributions"));
         assertEquals(tables.getList("collectMany { it.items }.findAll { it.side != 'partnersEquity' }.collect { it.builtIn }.unique()"), List.of("none"));
     }
+    @Test(description = "A partners distribution table names another capital table on its Edit and what remains follows it", testName = "24b5f372-9b91-4034-8c85-3b8f61d70883", priority = 10, groups = "UC-016")
+    public void aPartnersDistributionTableNamesAnotherCapitalTableOnItsEditAndWhatRemainsFollowsIt() {
+        final @NotNull String project = Projects.approved();
+        Structure.addCapital(project, "A", "B");
+        final @NotNull String capitalA = Structure.tableId(project, Structure.CAPITAL, "A"), capitalB = Structure.tableId(project, Structure.CAPITAL, "B");
+        Entries.moved(project, capitalA, false, 1000);
+        Entries.moved(project, capitalB, false, 3000);
+        final @NotNull String table = Structure.addDistribution(project, "A", capitalA);
+        Entries.distributed(project, table, 100);
+        assertEquals(figures(distributionsOf(project), "tables[0].partner.remaining"), List.of("900"));
+        final @NotNull String item = Structure.itemId(project, Structure.DISTRIBUTIONS);
+        final @NotNull List<Object> ticked = Structure.tablesOf(project, item).getList("[0].columns");
+        Structure.editTable(Api.asAdmin(), project, item, table, Map.of("name", "A", "columns", ticked, "capitalTableId", capitalB)).then().statusCode(200);
+        assertEquals(Structure.tablesOf(project, item).getString("[0].capitalTableId"), capitalB);
+        assertEquals(figures(distributionsOf(project), "tables[0].partner.remaining"), List.of("2900"));
+    }
+
+    @Test(description = "A distribution tables Edit is refused a capital table another names or one not of capital and none keeps its own", testName = "3168447a-4056-4cc1-b79c-ec8eb6495c7a", priority = 11,
+            groups = "UC-016")
+    public void aDistributionTablesEditIsRefusedACapitalTableAnotherNamesOrOneNotOfCapitalAndNoneKeepsItsOwn() {
+        final @NotNull String project = Projects.approved();
+        Structure.addCapital(project, "A", "B");
+        final @NotNull String capitalA = Structure.tableId(project, Structure.CAPITAL, "A"), capitalB = Structure.tableId(project, Structure.CAPITAL, "B");
+        final @NotNull String table = Structure.addDistribution(project, "A", capitalA);
+        Structure.addDistribution(project, "B", capitalB);
+        final @NotNull String item = Structure.itemId(project, Structure.DISTRIBUTIONS);
+        final @NotNull List<Object> ticked = Structure.tablesOf(project, item).getList("[0].columns");
+        refusedAs(Structure.editTable(Api.asAdmin(), project, item, table, Map.of("name", "A", "columns", ticked, "capitalTableId", capitalB)), 409, "capitalTableTaken");
+        final @NotNull String iron = Structure.itemId(project, Structure.ITEM);
+        refusedAs(Structure.editTable(Api.asAdmin(), project, item, table, Map.of("name", "A", "columns", ticked, "capitalTableId", Structure.firstTableId(project, iron))), 400,
+                "invalidCapitalTable");
+        refusedAs(Structure.editTable(Api.asAdmin(), project, iron, Structure.firstTableId(project, iron), Map.of("columns", Structure.tablesOf(project, iron).getList("[0].columns"),
+                "capitalTableId", capitalA)), 400, "invalidCapitalTable");
+        Structure.editTable(Api.asAdmin(), project, item, table, Map.of("name", "A 2", "columns", ticked)).then().statusCode(200);
+        assertEquals(Structure.tablesOf(project, item).getList("collect { it.name + ' ' + it.capitalTableId }"), List.of("A 2 " + capitalA, "B " + capitalB));
+    }
 }
