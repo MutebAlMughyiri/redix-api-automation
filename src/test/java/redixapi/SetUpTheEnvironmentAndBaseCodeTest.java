@@ -41,6 +41,9 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
     /** The built server the start cases run: REDIX_SERVER_PROGRAM, as ci/dev-server.sh and the PC's api-tests.ps1 name the one they started. */
     private static final @NotNull String SERVER = System.getenv().getOrDefault("REDIX_SERVER_PROGRAM", "");
 
+    /** Where the Dev server under test keeps Go's profiler, REDIX_Dev_Profiling__Address, as the PC's dev-api.ps1 and CI's dev-server.sh start it (the owner, 27 Dec 2026). */
+    private static final @NotNull String PROFILER = System.getenv().getOrDefault("REDIX_PROFILER_URL", "http://127.0.0.1:6061");
+
     /** How a server a start case ran ended: its exit code, -1 when it still ran after a minute, and what it wrote. */
     private record Ended(int code, @NotNull String said) {
     }
@@ -225,5 +228,24 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
     public void aPageSizeOrMostThatIsNoWholeNumberAboveZeroStopsTheServerAtItsStartNamingTheKey() throws IOException, InterruptedException {
         stopsNaming(Map.of(), "REDIX_pageSize=many", "pageSize");
         stopsNaming(Map.of(), "REDIX_pageMost=-5", "pageMost");
+    }
+    @Test(description = "The profiler answers on the port its variable names on the server itself", testName = "adecf864-a190-4d61-8c91-3e7e2f81dba9", priority = 17, groups = "UC-001")
+    public void theProfilerAnswersOnThePortItsVariableNamesOnTheServerItself() {
+        given().get(PROFILER + "/debug/pprof/heap?debug=1").then().statusCode(200).body(containsString("heap profile"));
+        given().get(PROFILER + "/debug/pprof/goroutine?debug=1").then().statusCode(200).body(containsString("goroutine profile"));
+    }
+
+    @Test(description = "Neither the API's door nor the web's serves the profiler", testName = "68a1c74d-ddd2-45f7-8370-82e0bedef4cf", priority = 18, groups = "UC-001")
+    public void neitherTheApisDoorNorTheWebsServesTheProfiler() {
+        for (final @NotNull String door : List.of(Api.URL, Api.WEB)) {
+            given().redirects().follow(false).get(door + "/debug/pprof/heap?debug=1").then().statusCode(404);
+        }
+    }
+
+    @Test(description = "A profiler address off the server itself stops the server at its start, naming its variable", testName = "7b437aac-4470-4c14-9d46-94856c64c6a4", priority = 19, groups = "UC-001")
+    public void aProfilerAddressOffTheServerItselfStopsTheServerAtItsStartNamingItsVariable() throws IOException, InterruptedException {
+        for (final @NotNull String address : List.of("0.0.0.0:6061", ":6061", "192.0.2.10:6061", "localhost:6061", "127.0.0.1")) {
+            stopsNaming(Map.of("REDIX_Profiling__Address", address), "", "REDIX_Profiling__Address");
+        }
     }
 }
