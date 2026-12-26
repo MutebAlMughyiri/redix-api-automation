@@ -35,6 +35,10 @@ public class ManageCategoriesAndItemsTest {
         return given(Api.asAdmin()).body(body).request(method, path);
     }
 
+    private static @NotNull String item(final @NotNull String projectId, final @NotNull String name) {
+        return "/projects/" + projectId + "/items/" + Structure.itemId(projectId, name);
+    }
+
     private static @NotNull Response changeSide(final @NotNull String projectId, final @NotNull String itemId, final @NotNull String type) {
         return asAdmin("PUT", "/projects/" + projectId + "/items/" + itemId + "/side", Map.of("side", type));
     }
@@ -471,11 +475,12 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.item(project, Structure.ITEM).get("isActive"), false);
     }
 
-    @Test(description = "No item is ever deleted", testName = "796448d9-5db2-4389-9db2-a15c8f4b0e51", priority = 34, groups = "UC-012")
-    public void noItemIsEverDeleted() {
+    @Test(description = "An item holding no table is deleted and History keeps what it was", testName = "796448d9-5db2-4389-9db2-a15c8f4b0e51", priority = 34, groups = "UC-012")
+    public void anItemHoldingNoTableIsDeletedAndHistoryKeepsWhatItWas() {
         final @NotNull String project = Projects.approved();
-        given(Api.asAdmin()).delete("/projects/" + project + "/items/" + Structure.itemId(project, Structure.ITEM)).then().statusCode(405);
-        assertEquals(Structure.of(project).getList("name"), Structure.LINES);
+        given(Api.asAdmin()).delete(item(project, Structure.EMPTY_ITEM)).then().statusCode(200);
+        assertFalse(Structure.of(project).getList("collectMany { it.items }.name").contains(Structure.EMPTY_ITEM));
+        assertEquals(History.said(Api.asAdmin(), project, "?area=structure").getFirst(), "deleted item " + Structure.EMPTY_ITEM);
     }
 
     @Test(description = "A disabled category takes its items out of entry and stays listed", testName = "fb5abc46-2bd1-4441-a3c4-95c6c7ba3446", priority = 35, groups = "UC-012")
@@ -792,5 +797,21 @@ public class ManageCategoriesAndItemsTest {
     public void anOrderNamingNoCategoryOfTheProjectIsRefused() {
         refusedAs(given(Api.asAdmin()).body(Map.of("ids", List.of(UUID.randomUUID().toString()))).post("/projects/" + Projects.approved() + "/categories/reorder"), 400,
                 "invalidOrder");
+    }
+
+    @Test(description = "An item holding a table a built-in item or another projects item is not deleted", testName = "7b6faf26-f1ae-43d4-b10b-c87989b762cd", priority = 64, groups = "UC-012")
+    public void anItemHoldingATableABuiltInItemOrAnotherProjectsItemIsNotDeleted() {
+        final @NotNull String project = Projects.approved();
+        refusedAs(given(Api.asAdmin()).delete(item(project, Structure.OTHER_ITEM)), 409, "itemHasTables");
+        refusedAs(given(Api.asAdmin()).delete(item(project, Structure.DISTRIBUTIONS)), 409, "builtInItem");
+        given(Api.asAdmin()).delete("/projects/" + Projects.approved() + "/items/" + Structure.itemId(project, Structure.EMPTY_ITEM)).then().statusCode(404);
+        assertTrue(Structure.of(project).getList("collectMany { it.items }.name").containsAll(List.of(Structure.OTHER_ITEM, Structure.DISTRIBUTIONS, Structure.EMPTY_ITEM)));
+    }
+
+    @Test(description = "Deleting an item asks its own permission", testName = "c07f2881-9f84-4618-b6a6-56fa7addae18", priority = 65, groups = "UC-012")
+    public void deletingAnItemAsksItsOwnPermission() {
+        final @NotNull String project = Projects.approved();
+        given(People.in(project, "deleteCategories", "disableItems", "deleteTables").asked()).delete(item(project, Structure.EMPTY_ITEM)).then().statusCode(403);
+        given(People.in(project, "deleteItems").asked()).delete(item(project, Structure.EMPTY_ITEM)).then().statusCode(200);
     }
 }
