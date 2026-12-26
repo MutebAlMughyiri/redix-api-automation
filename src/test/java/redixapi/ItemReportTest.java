@@ -147,7 +147,6 @@ public class ItemReportTest {
         Entries.moved(project, Structure.tableId(project, Structure.CAPITAL, "سالم"), false, 150);
         Entries.moved(project, Structure.tableId(project, Structure.CAPITAL, "خالد"), false, 50);
         final @NotNull String capital = Structure.itemId(project, Structure.CAPITAL);
-        given(Api.asAdmin()).body(Map.of("isOn", true)).put("/projects/" + project + "/items/" + capital + "/table-percentages").then().statusCode(200);
         for (final @NotNull String item : List.of(Structure.itemId(project, Structure.ITEM), capital)) {
             final byte @NotNull [] pdf = given(Api.asAdmin()).get("/projects/" + project + "/reports/items/" + item + "/pdf").then().statusCode(200).extract().asByteArray();
             assertEquals(new String(pdf, 0, 4, StandardCharsets.ISO_8859_1), "%PDF", item);

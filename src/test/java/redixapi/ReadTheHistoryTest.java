@@ -72,7 +72,7 @@ public class ReadTheHistoryTest {
         final @NotNull List<String> others = History.said(sara.asked(), project, "");
         assertTrue(manager.containsAll(hidden), manager.toString());
         assertFalse(others.stream().anyMatch(hidden::contains), others.toString());
-        assertTrue(others.contains("created item " + Structure.CAPITAL), others.toString());
+        assertTrue(others.contains("created table سعد"), others.toString());
     }
 
     @Test(description = "A line names its record even after it is deleted", testName = "ecdf93a4-3394-4b92-a137-b4d50aabc917", priority = 4, groups = "UC-069")

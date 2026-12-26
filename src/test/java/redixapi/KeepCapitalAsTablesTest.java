@@ -4,6 +4,7 @@
 package redixapi;
 
 import io.restassured.path.json.JsonPath;
+import io.restassured.path.json.config.JsonPathConfig;
 import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
@@ -16,6 +17,7 @@ import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -55,7 +57,11 @@ public class KeepCapitalAsTablesTest {
     }
 
     private static double revenueOf(final @NotNull String projectId) {
-        return given(Api.asAdmin()).get("/projects/" + projectId + "/summary").then().statusCode(200).extract().jsonPath().getDouble("revenue");
+        return summaryOf(projectId).getDouble("revenue");
+    }
+
+    private static @NotNull JsonPath summaryOf(final @NotNull String projectId) {
+        return given(Api.asAdmin()).get("/projects/" + projectId + "/summary").then().statusCode(200).extract().jsonPath();
     }
 
     @Test(description = "A partners table needs a name no other table of the item has", testName = "396cb81c-ce5b-475b-93b3-ca00936d2f17", priority = 1, groups = "UC-016")
@@ -94,8 +100,8 @@ public class KeepCapitalAsTablesTest {
         assertEquals(Structure.tablesOf(capital.project(), capital.item()).getList("name"), List.of(FIRST));
     }
 
-    @Test(description = "Money put in adds to its table and money taken out lowers it", testName = "5360db02-4d96-4bd3-9903-19e917d0b975", priority = 5, groups = "UC-016")
-    public void moneyPutInAddsToItsTableAndMoneyTakenOutLowersIt() {
+    @Test(description = "Money put in adds to its table and money taken out lowers it, never the revenue", testName = "5360db02-4d96-4bd3-9903-19e917d0b975", priority = 5, groups = "UC-016")
+    public void moneyPutInAddsToItsTableAndMoneyTakenOutLowersItNeverTheRevenue() {
         final @NotNull Capital capital = Capital.made();
         capital.moved(capital.first(), false, 5000);
         capital.moved(capital.first(), true, 2000);
@@ -103,7 +109,8 @@ public class KeepCapitalAsTablesTest {
         final @NotNull JsonPath report = capital.report(Api.asAdmin());
         assertEquals(report.getList("tables.collect { it.total as double }"), List.of(3000.0, 500.0));
         assertEquals(report.getDouble("total"), 3500.0);
-        assertEquals(revenueOf(capital.project()), 3500.0);
+        final @NotNull JsonPath summary = summaryOf(capital.project());
+        assertEquals(List.of(summary.getDouble("revenue"), summary.getDouble("capital"), summary.getDouble("surplus")), List.of(0.0, 3500.0, 3500.0));
         assertEquals(Accounts.balanceOf(capital.project(), Accounts.bank(capital.project())), 3500.0);
     }
 
@@ -119,14 +126,15 @@ public class KeepCapitalAsTablesTest {
         assertEquals(report.getDouble("total"), 700.0);
     }
 
-    @Test(description = "Money moves in and out only by whoever records revenue", testName = "aaa4e7a2-1a02-4073-a4b5-01321878e0d0", priority = 7, groups = "UC-016")
-    public void moneyMovesInAndOutOnlyByWhoeverRecordsRevenue() {
+    @Test(description = "Money moves in and out only by whoever records the partners' equity", testName = "aaa4e7a2-1a02-4073-a4b5-01321878e0d0", priority = 7, groups = "UC-016")
+    public void moneyMovesInAndOutOnlyByWhoeverRecordsThePartnersEquity() {
         final @NotNull Capital capital = Capital.made();
         Entries.capital(capital.project(), capital.first(), Api.asAdmin(), false, 100);
         final @NotNull Map<String, Object> body = Entries.purchaseOf(capital.project(), capital.item());
         body.remove("paymentMethodId");
         refusedAs(Entries.record(People.in(capital.project(), "recordEntries", "chargeAnyAccount").asked(), capital.project(), body), 400, "unknownTable");
-        Entries.record(People.in(capital.project(), "recordRevenue", "chargeAnyAccount").asked(), capital.project(), body).then().statusCode(201);
+        refusedAs(Entries.record(People.in(capital.project(), "recordRevenue", "chargeAnyAccount").asked(), capital.project(), body), 400, "unknownTable");
+        Entries.record(People.in(capital.project(), "recordPartnersEquity", "chargeAnyAccount").asked(), capital.project(), body).then().statusCode(201);
     }
 
     @Test(description = "A withdrawal may be more than what was put in", testName = "a57f14eb-0640-4f75-a5b6-e4c43f9050d1", priority = 8, groups = "UC-016")
@@ -154,14 +162,16 @@ public class KeepCapitalAsTablesTest {
         assertEquals(Accounts.balanceOf(project, Entries.purchaseOf(project, item).get("accountId")), 600.0);
     }
 
-    @Test(description = "The report of an item says its tables shares are shown once asked", testName = "540e8f77-dc6d-46bd-86b2-424b1e577f77", priority = 10, groups = "UC-016")
-    public void theReportOfAnItemSaysItsTablesSharesAreShownOnceAsked() {
+    @Test(description = "Only the built-in capital's report shows its tables' shares and no item is asked to", testName = "540e8f77-dc6d-46bd-86b2-424b1e577f77", priority = 10, groups = "UC-016")
+    public void onlyTheBuiltInCapitalsReportShowsItsTablesSharesAndNoItemIsAskedTo() {
         final @NotNull Capital capital = Capital.made();
         assertTrue(capital.report(Api.asAdmin()).getBoolean("showsTablePercentages"));
-        given(Api.asAdmin()).body(Map.of("isOn", false)).put("/projects/" + capital.project() + "/items/" + capital.item() + "/table-percentages").then().statusCode(200);
-        assertFalse(capital.report(Api.asAdmin()).getBoolean("showsTablePercentages"));
-        assertFalse(given(Api.asAdmin()).get("/projects/" + capital.project() + "/reports/items/" + Structure.itemId(capital.project(), Structure.SALE)).then().statusCode(200)
-                .extract().jsonPath().getBoolean("showsTablePercentages"), "another item never asked");
+        final @NotNull String sale = Structure.itemId(capital.project(), Structure.SALE);
+        assertFalse(given(Api.asAdmin()).get("/projects/" + capital.project() + "/reports/items/" + sale).then().statusCode(200).extract().jsonPath()
+                .getBoolean("showsTablePercentages"), "an item the owner adds");
+        for (final @NotNull String item : List.of(capital.item(), sale)) {
+            given(Api.asAdmin()).body(Map.of("isOn", true)).put("/projects/" + capital.project() + "/items/" + item + "/table-percentages").then().statusCode(404);
+        }
     }
 
     @Test(description = "An entry is named by its table and its item and by one name when they are the same", testName = "76e97e32-c82e-4d61-91e1-28be4c06b2bc", priority = 11, groups = "UC-016")
@@ -223,13 +233,13 @@ public class KeepCapitalAsTablesTest {
         assertEquals(given(Api.asAdmin()).get(entries + withReceipt).then().statusCode(200).extract().jsonPath().getList("attachments.attachmentId"), List.of(receipt));
     }
 
-    @Test(description = "A disabled capital takes no movement yet its table is still renamed", testName = "e21a2a20-7d79-41ea-bd12-51f8e5432bd7", priority = 15, groups = "UC-016")
-    public void aDisabledCapitalTakesNoMovementYetItsTableIsStillRenamed() {
+    @Test(description = "The built-in capital is never disabled and keeps taking movements while its table is renamed", testName = "e21a2a20-7d79-41ea-bd12-51f8e5432bd7", priority = 15, groups = "UC-016")
+    public void theBuiltInCapitalIsNeverDisabledAndKeepsTakingMovementsWhileItsTableIsRenamed() {
         final @NotNull Capital capital = Capital.made();
-        given(Api.asAdmin()).post("/projects/" + capital.project() + "/items/" + capital.item() + "/disable").then().statusCode(200);
+        refusedAs(given(Api.asAdmin()).post("/projects/" + capital.project() + "/items/" + capital.item() + "/disable"), 409, "builtInItem");
         final @NotNull Map<String, Object> body = Map.of("id", UUID.randomUUID().toString(), "tableId", capital.first(), "itemId", capital.item(), "accountId",
                 Accounts.bank(capital.project()), "date", Projects.today().toString(), "description", "", "amount", 100, "movement", "plus");
-        refusedAs(Entries.record(Api.asAdmin(), capital.project(), body), 400, "unknownTable");
+        Entries.record(Api.asAdmin(), capital.project(), body).then().statusCode(201);
         Structure.renameTable(Api.asAdmin(), capital.project(), capital.item(), capital.first(), "شريك أول").then().statusCode(200);
         assertEquals(Structure.tablesOf(capital.project(), capital.item()).getList("name"), List.of("شريك أول", SECOND));
     }
@@ -271,11 +281,12 @@ public class KeepCapitalAsTablesTest {
         }
     }
 
-    @Test(description = "An item's report gives each table its share of the item's total, to two decimals", testName = "64a366bf-3855-4b5b-a72f-c5a39b92880c", priority = 18, groups = "UC-016")
-    public void anItemsReportGivesEachTableItsShareOfTheItemsTotalToTwoDecimals() {
+    @Test(description = "The capital's report gives each table its share of the whole capital, to ten decimals", testName = "64a366bf-3855-4b5b-a72f-c5a39b92880c", priority = 18, groups = "UC-016")
+    public void theCapitalsReportGivesEachTableItsShareOfTheWholeCapitalToTenDecimals() {
         final @NotNull Capital capital = Capital.made();
         capital.moved(capital.first(), false, 2000);
         capital.moved(capital.second(), false, 1000);
-        assertEquals(capital.report(Api.asAdmin()).getList("tables.share", Double.class), List.of(66.67, 33.33));
+        assertEquals(capital.report(Api.asAdmin()).using(new JsonPathConfig(JsonPathConfig.NumberReturnType.BIG_DECIMAL)).getList("tables.share", BigDecimal.class),
+                List.of(new BigDecimal("66.6666666667"), new BigDecimal("33.3333333333")));
     }
 }

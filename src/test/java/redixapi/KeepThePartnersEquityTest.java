@@ -1,0 +1,178 @@
+// Copyright 2026 Tech Details. All rights reserved.
+// Use of this file is governed by the LICENSE file at the root of this repository.
+
+package redixapi;
+
+import io.restassured.path.json.JsonPath;
+import io.restassured.path.json.config.JsonPathConfig;
+import org.jetbrains.annotations.NotNull;
+import org.testng.annotations.Test;
+import redix.support.Api;
+import redix.support.Entries;
+import redix.support.People;
+import redix.support.Projects;
+import redix.support.Structure;
+
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+
+import static io.restassured.RestAssured.given;
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
+
+/** The partners' equity built into every project (redix-api #226): «رأس المال» and «توزيعات الأرباح», each partner's share and what is due to them. */
+public class KeepThePartnersEquityTest {
+    private static final @NotNull JsonPathConfig EXACT = new JsonPathConfig(JsonPathConfig.NumberReturnType.BIG_DECIMAL);
+
+    private static @NotNull JsonPath read(final @NotNull String path) {
+        return given(Api.asAdmin()).get(path).then().statusCode(200).extract().jsonPath().using(EXACT);
+    }
+
+    private static @NotNull JsonPath summaryOf(final @NotNull String projectId) {
+        return read("/projects/" + projectId + "/summary");
+    }
+
+    /** The report of توزيعات الأرباح, each table with its partner's lines. */
+    private static @NotNull JsonPath distributionsOf(final @NotNull String projectId) {
+        return read("/projects/" + projectId + "/reports/items/" + Structure.itemId(projectId, Structure.DISTRIBUTIONS));
+    }
+
+    /** The figure json holds at path, exactly as the API wrote it, a whole number or one of up to ten decimals alike. */
+    private static @NotNull BigDecimal exact(final @NotNull JsonPath json, final @NotNull String path) {
+        return new BigDecimal(String.valueOf(json.<Object>get(path)));
+    }
+
+    /** The figures json holds at paths, each written plainly with no trailing zero, as they are compared. */
+    private static @NotNull List<String> figures(final @NotNull JsonPath json, final @NotNull String... paths) {
+        return Stream.of(paths).map(path -> exact(json, path).stripTrailingZeros().toPlainString()).toList();
+    }
+
+    /** The project's tables in رأس المال of the partners named, each holding capital approved, and a table of each in توزيعات الأرباح; their ids, by partner. */
+    private static @NotNull Map<String, String> partnersOf(final @NotNull String projectId, final int capital, final @NotNull String... partners) {
+        Structure.addCapital(projectId, partners);
+        final @NotNull Map<String, String> distributions = new HashMap<>();
+        for (final @NotNull String partner : partners) {
+            final @NotNull String table = Structure.tableId(projectId, Structure.CAPITAL, partner);
+            Entries.moved(projectId, table, false, capital);
+            distributions.put(partner, Structure.addDistribution(projectId, partner, table));
+        }
+        return distributions;
+    }
+
+    @Test(description = "Each partner's share, profit and what is due come from the whole capital to ten decimals", testName = "54062b05-d7e4-4e3c-99b6-8d52ed24949f", priority = 1, groups = "UC-016")
+    public void eachPartnersShareProfitAndWhatIsDueComeFromTheWholeCapitalToTenDecimals() {
+        final @NotNull String project = Projects.approved();
+        partnersOf(project, 1_000_000, "A", "B", "C");
+        Entries.sold(project, 1_000_000);
+        final @NotNull JsonPath report = distributionsOf(project);
+        assertEquals(report.getList("tables.name"), List.of("A", "B", "C"));
+        for (final @NotNull String partner : List.of("A", "B", "C")) {
+            final @NotNull String of = "tables.find { it.name == '" + partner + "' }.partner.";
+            assertEquals(figures(report, of + "capital", of + "share", of + "rate", of + "profit", of + "due", of + "remaining"),
+                    List.of("1000000", "33.3333333333", "33.3333333333", "333333.3333", "1333333.3333", "1333333.3333"), partner);
+        }
+        final @NotNull BigDecimal profits = Stream.of(0, 1, 2).map(at -> exact(report, "tables[" + at + "].partner.profit")).reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertTrue(profits.subtract(exact(summaryOf(project), "netProfit")).abs().compareTo(new BigDecimal("0.01")) < 0, profits + " is not the net profit within a halala");
+    }
+
+    @Test(description = "The surplus is the capital and the net profit and the distributions and the revenue holds none of them", testName = "6cb6c3fe-7ba5-4c58-bba5-04ea0150a92a", priority = 2, groups = "UC-016")
+    public void theSurplusIsTheCapitalAndTheNetProfitAndTheDistributionsAndTheRevenueHoldsNoneOfThem() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, String> distributions = partnersOf(project, 1000, "A");
+        Entries.sold(project, 500);
+        Entries.approved(project, Map.of("amount", 200));
+        Entries.distributed(project, distributions.get("A"), 100);
+        final @NotNull JsonPath summary = summaryOf(project);
+        assertEquals(figures(summary, "revenue", "expenses", "netProfit", "capital", "distributions", "surplus"), List.of("500", "200", "300", "1000", "-100", "1200"));
+        assertEquals(figures(summary, "completionPercent"), List.of("14.29"), "expenses over expenses and the surplus, 200 / 1,400");
+        assertFalse(summary.getList("revenueCategories.collectMany { it.items }.name").contains(Structure.CAPITAL), "capital is never revenue");
+    }
+
+    @Test(description = "What remains is what is due and what was taken and below zero it is overdrawn yet the entry saves", testName = "8b848664-6660-4477-bad6-37813c669a3b", priority = 3, groups = "UC-016")
+    public void whatRemainsIsWhatIsDueAndWhatWasTakenAndBelowZeroItIsOverdrawnYetTheEntrySaves() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String table = partnersOf(project, 1000, "A").get("A");
+        Entries.distributed(project, table, 400);
+        final @NotNull JsonPath before = distributionsOf(project);
+        assertEquals(figures(before, "tables[0].partner.remaining"), List.of("600"));
+        assertFalse(before.getBoolean("tables[0].partner.isOverdrawn"), "600 remains");
+        Entries.distributed(project, table, 1100);
+        final @NotNull JsonPath report = distributionsOf(project);
+        assertEquals(figures(report, "tables[0].total", "tables[0].partner.remaining"), List.of("-1500", "-500"));
+        assertTrue(report.getBoolean("tables[0].partner.isOverdrawn"), "1,500 taken of 1,000 due");
+    }
+
+    @Test(description = "A partners distribution table names one capital table and that table is taken by one", testName = "89841a28-7cbc-4ea6-afa9-94e9298c23ee", priority = 4, groups = "UC-016")
+    public void aPartnersDistributionTableNamesOneCapitalTableAndThatTableIsTakenByOne() {
+        final @NotNull String project = Projects.approved();
+        Structure.addCapital(project, "A");
+        final @NotNull String capital = Structure.tableId(project, Structure.CAPITAL, "A");
+        refusedAs(Structure.askForDistribution(Api.asAdmin(), project, "A", ""), 400, "invalidCapitalTable");
+        refusedAs(Structure.askForDistribution(Api.asAdmin(), project, "A", Structure.firstTableId(project, Structure.itemId(project, Structure.ITEM))), 400, "invalidCapitalTable");
+        Structure.addDistribution(project, "A", capital);
+        refusedAs(Structure.askForDistribution(Api.asAdmin(), project, "A again", capital), 409, "capitalTableTaken");
+        final @NotNull String sale = Structure.itemId(project, Structure.SALE);
+        refusedAs(given(Api.asAdmin()).body(Map.of("name", "Other", "columns", List.of(), "capitalTableId", capital)).post("/projects/" + project + "/items/" + sale + "/tables"), 400,
+                "invalidCapitalTable");
+        assertEquals(Structure.tablesOf(project, Structure.itemId(project, Structure.DISTRIBUTIONS)).getList("collect { it.name + ' ' + (it.capitalTableId == '" + capital + "') }"),
+                List.of("A true"));
+    }
+
+    @Test(description = "A capital table a distribution table names is never removed", testName = "f2318a9f-b764-4e40-96d0-895ad3060c3c", priority = 5, groups = "UC-016")
+    public void aCapitalTableADistributionTableNamesIsNeverRemoved() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String capitalItem = Structure.addCapital(project, "A");
+        final @NotNull String capital = Structure.tableId(project, Structure.CAPITAL, "A");
+        final @NotNull String distribution = Structure.addDistribution(project, "A", capital);
+        final @NotNull String tables = "/projects/" + project + "/items/";
+        refusedAs(given(Api.asAdmin()).delete(tables + capitalItem + "/tables/" + capital), 409, "capitalTableNamed");
+        given(Api.asAdmin()).delete(tables + Structure.itemId(project, Structure.DISTRIBUTIONS) + "/tables/" + distribution).then().statusCode(200);
+        given(Api.asAdmin()).delete(tables + capitalItem + "/tables/" + capital).then().statusCode(200);
+    }
+
+    @Test(description = "Neither built-in item is renamed moved disabled or put on a side and the partners side takes nothing else", testName = "796da0f9-0b08-4a73-a6b2-9df336be347f", priority = 6, groups = "UC-016")
+    public void neitherBuiltInItemIsRenamedMovedDisabledOrPutOnASideAndThePartnersSideTakesNothingElse() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String items = "/projects/" + project + "/items/";
+        final @NotNull String category = Structure.categoryId(project, "إيرادات أخرى");
+        for (final @NotNull String name : Structure.BUILT_INS) {
+            final @NotNull String item = Structure.itemId(project, name);
+            refusedAs(given(Api.asAdmin()).body(Map.of("name", "Renamed")).put(items + item), 409, "builtInItem");
+            refusedAs(given(Api.asAdmin()).post(items + item + "/disable"), 409, "builtInItem");
+            refusedAs(given(Api.asAdmin()).body(Map.of("categoryId", category)).put(items + item + "/category"), 409, "builtInItem");
+            refusedAs(given(Api.asAdmin()).body(Map.of("side", "revenue")).put(items + item + "/side"), 409, "builtInItem");
+        }
+        refusedAs(given(Api.asAdmin()).body(Map.of("name", "Partners", "side", "partnersEquity")).post("/projects/" + project + "/categories"), 400, "partnersEquitySide");
+        refusedAs(Structure.addItem(Api.asAdmin(), project, "", "Third", "partnersEquity", List.of()), 400, "partnersEquitySide");
+        assertEquals(Structure.of(project).getList("findAll { it.side == 'partnersEquity' }.name"), Structure.BUILT_INS);
+    }
+
+    @Test(description = "The capital share of a reader who sees one partner is still of the whole capital", testName = "55aa7f51-5f6b-46a1-a3f1-4c830a45ac2e", priority = 7, groups = "UC-016")
+    public void theCapitalShareOfAReaderWhoSeesOnePartnerIsStillOfTheWholeCapital() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String capital = Structure.addCapital(project, "A", "B");
+        Entries.moved(project, Structure.tableId(project, Structure.CAPITAL, "A"), false, 600);
+        Entries.moved(project, Structure.tableId(project, Structure.CAPITAL, "B"), false, 400);
+        final @NotNull People.Person reader = People.in(project, "seeItemReports");
+        People.seeTables(project, reader.id(), false, Structure.tableId(project, Structure.CAPITAL, "A")).then().statusCode(200);
+        final @NotNull JsonPath report = given(reader.asked()).get("/projects/" + project + "/reports/items/" + capital).then().statusCode(200).extract().jsonPath().using(EXACT);
+        assertEquals(report.getList("tables.name"), List.of("B"));
+        assertEquals(figures(report, "tables[0].share"), List.of("40"));
+    }
+
+    @Test(description = "Distributions are recorded only by whoever records the partners equity", testName = "b79d610c-904c-44f1-a8a3-3b7d33aec051", priority = 8, groups = "UC-016")
+    public void distributionsAreRecordedOnlyByWhoeverRecordsThePartnersEquity() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String table = partnersOf(project, 1000, "A").get("A");
+        final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.DISTRIBUTIONS));
+        body.putAll(Map.of("tableId", table, "movement", "minus"));
+        body.remove("paymentMethodId");
+        refusedAs(Entries.record(People.in(project, "recordRevenue", "chargeAnyAccount").asked(), project, body), 400, "unknownTable");
+        Entries.record(People.in(project, "recordPartnersEquity", "chargeAnyAccount").asked(), project, body).then().statusCode(201);
+    }
+}

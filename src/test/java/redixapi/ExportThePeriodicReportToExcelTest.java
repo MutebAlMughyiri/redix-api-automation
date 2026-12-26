@@ -52,10 +52,11 @@ public class ExportThePeriodicReportToExcelTest {
         Entries.moved(project, salem, true, 1000);
         final int number = issued(project);
         final @NotNull Map<String, Object> report = given(Api.asAdmin()).get(reports(project) + "/" + number).then().statusCode(200).extract().jsonPath().getMap("$");
-        assertEquals(List.of(report.get("expenses"), report.get("revenue"), report.get("surplus")).toString(), List.of(1800.0, 9300.0, 7500.0).toString());
+        assertEquals(List.of(report.get("expenses"), report.get("revenue"), report.get("capital"), report.get("netProfit"), report.get("surplus")).toString(),
+                List.of(1800.0, 300.0, 9000.0, -1500.0, 7500.0).toString());
         final @NotNull Workbook book = Workbook.at(Api.asAdmin(), reports(project) + "/" + number + "/xlsx");
-        Map.of("رأس المال", "9000", "استرجاع ضرائب", "300", "مجموع الايرادات", "9300", "مجموع المصروفات", "1800", "مصروفات التقرير الحالي", "1800", "فرق المصروفات", "1800",
-                "الفائض\n( المبلغ المفروض بالحساب)", "7500").forEach((label, figure) -> {
+        Map.of("رأس المال", "9000", "استرجاع ضرائب", "300", "مجموع الايرادات", "300", "صافي الربح", "-1500", "مجموع المصروفات", "1800", "مصروفات التقرير الحالي", "1800",
+                "فرق المصروفات", "1800", "الفائض\n( المبلغ المفروض بالحساب)", "7500").forEach((label, figure) -> {
             final @NotNull String cell = book.beside("الخلاصة", label);
             assertEquals(book.value("الخلاصة", cell), figure, label);
             assertFalse(book.formula("الخلاصة", cell).isEmpty(), label + " is no formula");
@@ -76,8 +77,11 @@ public class ExportThePeriodicReportToExcelTest {
         final @NotNull String today = String.valueOf(Workbook.day(Projects.today()));
         Map.of("A1", name, "B2", "1", "B3", today, "B5", "0", "A9", "ايرادات", "D9", "مصروفات", "D2", Accounts.BANK)
                 .forEach((cell, shown) -> assertEquals(book.value("الخلاصة", cell), shown, cell));
-        Map.of(Structure.CAPITAL, "'رأس المال'!G4", "فرق المصروفات", "B6-B5", "مجموع الايرادات", "SUM(B10:B13)", "مجموع المصروفات", "SUM(E10:E14)", "العظم", "'الحديد'!L4")
+        Map.of(Structure.CAPITAL, "'رأس المال'!G4", "فرق المصروفات", "B6-B5", "مجموع الايرادات", "SUM(B10:B12)", "صافي الربح", "B13-E15", "الفائض\n( المبلغ المفروض بالحساب)",
+                "B16+B17+B18", "مجموع المصروفات", "SUM(E10:E14)", "العظم", "'الحديد'!L4")
                 .forEach((label, formula) -> assertEquals(book.formula("الخلاصة", book.beside("الخلاصة", label)), formula, label));
+        assertEquals(List.of(book.value("الخلاصة", "A15"), book.value("الخلاصة", "A16"), book.value("الخلاصة", "A17"), book.value("الخلاصة", "A18")),
+                List.of("حقوق الشركاء", Structure.CAPITAL, "صافي الربح", Structure.DISTRIBUTIONS));
         assertEquals(book.row(Structure.CAPITAL, 3), List.of("1", today, "Capital", "إضافة مبلغ", Accounts.BANK, "", "1000"));
         assertEquals(book.row(Structure.ITEM, 3).get(2), "P1");
         assertEquals(book.formula(Structure.ITEM, "L4"), "SUM(L3:L3)");
@@ -94,14 +98,17 @@ public class ExportThePeriodicReportToExcelTest {
         assertEquals(book.value(Structure.ITEM, "L5"), "830");
     }
 
-    @Test(description = "The workbook shows waiting expenses beside their difference and waiting revenue under the surplus", testName = "930a0615-5acc-4192-a436-42f8094ce939", priority = 4, groups = "UC-055")
-    public void theWorkbookShowsWaitingExpensesBesideTheirDifferenceAndWaitingRevenueUnderTheSurplus() {
+    @Test(description = "The workbook shows waiting expenses beside their difference and waiting revenue and partners equity under the surplus", testName = "930a0615-5acc-4192-a436-42f8094ce939", priority = 4, groups = "UC-055")
+    public void theWorkbookShowsWaitingExpensesBesideTheirDifferenceAndWaitingRevenueAndPartnersEquityUnderTheSurplus() {
         final @NotNull String project = Projects.approved();
         Entries.waitingOnBothSides(project);
         final @NotNull Workbook book = book(project);
         assertEquals(List.of(book.value("الخلاصة", "A8"), book.value("الخلاصة", "B8")), List.of("مصروفات بانتظار الاعتماد (1)", "5"));
-        assertTrue(book.value("الخلاصة", "A17").endsWith("(3)"), book.value("الخلاصة", "A17"));
-        assertEquals(book.value("الخلاصة", "B17"), "270");
+        assertTrue(book.value("الخلاصة", "A19").startsWith("الفائض"), book.value("الخلاصة", "A19"));
+        assertTrue(book.value("الخلاصة", "A20").endsWith("(1)"), book.value("الخلاصة", "A20"));
+        assertEquals(book.value("الخلاصة", "B20"), "70");
+        assertEquals(book.value("الخلاصة", "A21"), "حقوق الشركاء بانتظار الاعتماد (2)");
+        assertEquals(book.value("الخلاصة", "B21"), "200");
     }
 
     @Test(description = "Every list cell reads its block on the hidden lists sheet the supplier left empty if none", testName = "9c1eb18c-ed21-4931-b73f-65685336307f", priority = 5, groups = "UC-055")
@@ -166,14 +173,13 @@ public class ExportThePeriodicReportToExcelTest {
         assertEquals(book.printed("الخلاصة").substring(0, "A4 1 wide 0 tall".length()), "A4 1 wide 0 tall");
     }
 
-    @Test(description = "An item that chooses percentages shows each tables share under its total and the whole under the grand total", testName = "7403dedb-45cc-464f-b06c-18a2f505d911", priority = 9, groups = "UC-055")
-    public void anItemThatChoosesPercentagesShowsEachTablesShareUnderItsTotalAndTheWholeUnderTheGrandTotal() {
+    @Test(description = "The built-in capital shows each tables share under its total and the whole under the grand total and an item of the owners none", testName = "7403dedb-45cc-464f-b06c-18a2f505d911", priority = 9, groups = "UC-055")
+    public void theBuiltInCapitalShowsEachTablesShareUnderItsTotalAndTheWholeUnderTheGrandTotalAndAnItemOfTheOwnersNone() {
         final @NotNull String project = Projects.approved();
         Structure.addCapital(project, "سالم", "خالد");
         Entries.moved(project, Structure.tableId(project, Structure.CAPITAL, "سالم"), false, 150);
         Entries.moved(project, Structure.tableId(project, Structure.CAPITAL, "خالد"), false, 50);
         Entries.approved(project, Map.of("amount", 300));
-        given(Api.asAdmin()).body(Map.of("isOn", true)).put("/projects/" + project + "/items/" + Structure.itemId(project, Structure.ITEM) + "/table-percentages").then().statusCode(200);
         final @NotNull Workbook book = book(project);
         assertEquals(book.column(Structure.CAPITAL, "A").stream().filter(List.of("الاجمالي", "النسبة", "اجمالي الكل", "نسبة الكل")::contains).toList(),
                 List.of("الاجمالي", "النسبة", "الاجمالي", "النسبة", "اجمالي الكل", "نسبة الكل"));

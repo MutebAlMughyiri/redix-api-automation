@@ -33,7 +33,11 @@ public record View(
 
         Integer utcOffsetMinutes,
 
-        List<String> unseenTables) {
+        List<String> unseenTables,
+
+        String capitalItemId,
+
+        String distributionsItemId) {
 
     public record Unit(
             String id,

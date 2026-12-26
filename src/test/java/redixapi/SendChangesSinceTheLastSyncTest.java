@@ -25,7 +25,7 @@ import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertTrue;
 
 public class SendChangesSinceTheLastSyncTest {
-    private static final @NotNull List<String> LISTS = List.of("/categories/offered?itemType=expenses", "/entry-tables", "/columns",
+    private static final @NotNull List<String> LISTS = List.of("/categories/offered?side=expenses", "/entry-tables", "/columns",
             "/suppliers", "/suppliers/search?text=", "/contracts", "/contracts/standing", "/accounts", "/accounts/offered", "/accounts/offered/revenue", "/payment-methods",
             "/payment-methods/offered");
 
@@ -74,7 +74,7 @@ public class SendChangesSinceTheLastSyncTest {
         Structure.addItem(Api.asAdmin(), project, Structure.categoryId(project, "الإشراف"), "Safety", "expenses").then().statusCode(201);
         final @NotNull JsonPath next = sync(field.asked(), project, stamp);
         assertNotEquals(next.getString("stamp"), stamp);
-        assertTrue(list(next, "/projects/" + project + "/categories/offered?itemType=expenses").contains("Safety"));
+        assertTrue(list(next, "/projects/" + project + "/categories/offered?side=expenses").contains("Safety"));
         assertTrue(list(next, "/projects/" + project + "/entry-tables").contains("Safety"));
     }
 

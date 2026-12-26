@@ -95,7 +95,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         final @NotNull Map<String, Object> purchase = Entries.purchaseOf(revenue.project(), Structure.itemId(revenue.project(), Structure.ITEM));
         final @NotNull Map<String, List<String>> kinds = Map.of(
                 record(Api.asAdmin(), revenue.project(), money(revenue.project(), revenue.capital(), revenue.partner(), 500, true)).then().statusCode(201).extract().path("id"),
-                List.of("revenue", revenue.partner()),
+                List.of("partnersEquity", revenue.partner()),
                 record(Api.asAdmin(), revenue.project(), money(revenue.project(), revenue.sale(), revenue.saleTable(), 70, true)).then().statusCode(201).extract().path("id"),
                 List.of("revenue", revenue.saleTable()),
                 record(Api.asAdmin(), revenue.project(), purchase).then().statusCode(201).extract().path("id"), List.of("purchase", (String) purchase.get("tableId")));
@@ -133,7 +133,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         moved.put("id", id);
         given(Api.asAdmin()).body(moved).put("/projects/" + revenue.project() + "/entries/" + id).then().statusCode(200);
         final @NotNull JsonPath read = Entries.read(revenue.project(), id);
-        assertEquals(read.getString("entry.kind"), "revenue");
+        assertEquals(read.getString("entry.kind"), "partnersEquity", "a table of the built-in capital takes the partners' equity (redix-api #226)");
         assertEquals(read.getString("tableId"), revenue.partner());
         assertEquals(read.getString("entry.description"), "");
         assertNull(read.getString("entry.supplierId"));
@@ -184,17 +184,17 @@ public class RecordAVatRefundOrSaleRevenueTest {
         refusedAs(record(Api.asAdmin(), revenue.project(), money(revenue.project(), revenue.sale(), revenue.saleTable(), 70, true)), 400, "unknownTable");
     }
 
-    @Test(description = "The summary keeps revenue categories apart and they add up to the revenue for every reader", testName = "c5d3508b-098e-4fd5-bcc1-62cdfcf6c092", priority = 10, groups = "UC-047")
-    public void theSummaryKeepsRevenueCategoriesApartAndTheyAddUpToTheRevenueForEveryReader() {
+    @Test(description = "The summary keeps revenue categories apart and they add up to the revenue for every reader, the capital none of them", testName = "c5d3508b-098e-4fd5-bcc1-62cdfcf6c092", priority = 10, groups = "UC-047")
+    public void theSummaryKeepsRevenueCategoriesApartAndTheyAddUpToTheRevenueForEveryReaderTheCapitalNoneOfThem() {
         final @NotNull Revenue revenue = revenue();
         final @NotNull String moved = record(Api.asAdmin(), revenue.project(), money(revenue.project(), revenue.capital(), revenue.partner(), 500, true)).then().statusCode(201)
                 .extract().path("id");
         Entries.approve(revenue.project(), moved);
         Entries.approve(revenue.project(), sold(revenue, 70));
         final @NotNull JsonPath summary = summary(People.in(revenue.project(), "seeReports").asked(), revenue.project());
-        assertEquals(summary.getDouble("revenue"), 570.0);
-        assertEquals(summary.getList("revenueCategories.total", Float.class).stream().mapToDouble(Float::doubleValue).sum(), 570.0);
-        assertEquals(summary.getString("revenueCategories[-1].name"), Structure.CAPITAL);
+        assertEquals(List.of(summary.getDouble("revenue"), summary.getDouble("capital")), List.of(70.0, 500.0));
+        assertEquals(summary.getList("revenueCategories.total", Float.class).stream().mapToDouble(Float::doubleValue).sum(), 70.0);
+        assertFalse(summary.getList("revenueCategories.name").contains(Structure.CAPITAL), "capital is never revenue (redix-api #226 A3)");
         final @NotNull List<String> expenses = summary.getList("categories.id");
         assertFalse(summary.getList("revenueCategories.id").stream().anyMatch(expenses::contains), summary.prettify());
     }

@@ -13,18 +13,21 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
 
 /** A project's main categories and items as the admin reads them (UC-012), found by their names, which projectfiles/tables.json gives every project. */
 public final class Structure {
-    /** The main categories of projectfiles/tables.json, in the order of the report: the expenses, then the revenue. */
-    public static final @NotNull List<String> LINES = List.of("تكلفة الأراضي", "الرسوم والفواتير", "العظم", "التشطيب", "الإشراف",
-            "استرجاع ضرائب", "إيرادات أخرى", "فلوس البيع المودعة بالحساب");
+    /** Two expense items of projectfiles/tables.json with one table each, one with none, its revenue item of sales, and the two items built into every project. */
+    public static final @NotNull String ITEM = "الحديد", OTHER_ITEM = "الحفر", EMPTY_ITEM = "دفعات العظم", SALE = "البيع", CAPITAL = "رأس المال", TAX_REFUND = "استرجاع الضرائب",
+            DISTRIBUTIONS = "توزيعات الأرباح";
 
-    /** Two expense items of projectfiles/tables.json with one table each, one with none, its revenue item of sales, and the item addCapital adds. */
-    public static final @NotNull String ITEM = "الحديد", OTHER_ITEM = "الحفر", EMPTY_ITEM = "دفعات العظم", SALE = "البيع", CAPITAL = "رأس المال", TAX_REFUND = "استرجاع الضرائب";
+    /** The items built into every approved project, standing alone on the partners' equity side, in their order (redix-api #226 D0, D11). */
+    public static final @NotNull List<String> BUILT_INS = List.of(CAPITAL, DISTRIBUTIONS);
+
+    /** The main categories of projectfiles/tables.json, in the order of the report: the expenses, then the revenue, then the two built-in items. */
+    public static final @NotNull List<String> LINES = List.of("تكلفة الأراضي", "الرسوم والفواتير", "العظم", "التشطيب", "الإشراف",
+            "استرجاع ضرائب", "إيرادات أخرى", "فلوس البيع المودعة بالحساب", CAPITAL, DISTRIBUTIONS);
 
     /** The columns of projectfiles/tables.json a table of each kind ticks, beside the four fixed ones every table has (redix-api #196 R3, R7, #211 D7). */
     public static final @NotNull List<String> PURCHASE_COLUMNS = List.of("نوع الحركة", "المورد", "سعر الحبة", "العدد", "نوع القيد", "طريقة الدفع", "المرفق"),
@@ -105,27 +108,42 @@ public final class Structure {
         return Map.of(columns.getString(found + ".key"), columns.getString(found + ".choices.find { it.name == '" + choice + "' }.id"));
     }
 
-    /** Asks for the item name on the side type, expenses or revenue, in categoryId, "" to stand alone, with one table that takes its name, as asked. */
-    public static @NotNull Response addItem(final @NotNull RequestSpecification asked, final @NotNull String projectId, final @NotNull String categoryId, final @NotNull String name, final @NotNull String type) {
-        return addItem(asked, projectId, categoryId, name, type, List.of(Map.of("name", "", "columns", ticks(projectId, type.equals("revenue") ? REVENUE_COLUMNS : PURCHASE_COLUMNS))));
+    /** Asks for the item name on the side, expenses or revenue, in categoryId, "" to stand alone, with one table that takes its name, as asked. */
+    public static @NotNull Response addItem(final @NotNull RequestSpecification asked, final @NotNull String projectId, final @NotNull String categoryId, final @NotNull String name, final @NotNull String side) {
+        return addItem(asked, projectId, categoryId, name, side, List.of(Map.of("name", "", "columns", ticks(projectId, side.equals("revenue") ? REVENUE_COLUMNS : PURCHASE_COLUMNS))));
     }
 
-    /** Asks for the item name on the side type in categoryId, "" to stand alone, with tables, as asked (redix-api #193 R21). */
-    public static @NotNull Response addItem(final @NotNull RequestSpecification asked, final @NotNull String projectId, final @NotNull String categoryId, final @NotNull String name, final @NotNull String type, final @NotNull List<Map<String, Object>> tables) {
-        final @NotNull Map<String, Object> body = new HashMap<>(Map.of("name", name, "type", type, "tables", tables));
+    /** Asks for the item name on the side in categoryId, "" to stand alone, with tables, as asked (redix-api #193 R21). */
+    public static @NotNull Response addItem(final @NotNull RequestSpecification asked, final @NotNull String projectId, final @NotNull String categoryId, final @NotNull String name, final @NotNull String side, final @NotNull List<Map<String, Object>> tables) {
+        final @NotNull Map<String, Object> body = new HashMap<>(Map.of("name", name, "side", side, "tables", tables));
         if (!categoryId.isEmpty()) {
             body.put("categoryId", categoryId);
         }
         return given(asked).body(body).post("/projects/" + projectId + "/items");
     }
 
-    /** Adds رأس المال standing alone, a table of it for each partner and their shares shown, and answers its id (redix-api #193 R33, R37). */
+    /** Adds a table for each partner to the project's built-in رأس المال, and answers its id (redix-api #193 R33, #226 D11). */
     public static @NotNull String addCapital(final @NotNull String projectId, final @NotNull String... partners) {
+        final @NotNull String id = itemId(projectId, CAPITAL);
         final @NotNull List<Map<String, Object>> ticked = ticks(projectId, REVENUE_COLUMNS);
-        final @NotNull List<Map<String, Object>> tables = Stream.of(partners).map(partner -> Map.<String, Object>of("name", partner, "columns", ticked)).toList();
-        final @NotNull String id = addItem(Api.asAdmin(), projectId, "", CAPITAL, "revenue", tables).then().statusCode(201).extract().path("id");
-        given(Api.asAdmin()).body(Map.of("isOn", true)).put("/projects/" + projectId + "/items/" + id + "/table-percentages").then().statusCode(200);
+        for (final @NotNull String partner : partners) {
+            given(Api.asAdmin()).body(Map.of("name", partner, "columns", ticked)).post("/projects/" + projectId + "/items/" + id + "/tables").then().statusCode(201);
+        }
         return id;
+    }
+
+    /** What adding the partner's table name to توزيعات الأرباح for their table in رأس المال capitalTableId answers, ticking a revenue's columns (redix-api #226 D2). */
+    public static @NotNull Response askForDistribution(final @NotNull RequestSpecification asked, final @NotNull String projectId, final @NotNull String name, final @NotNull String capitalTableId) {
+        final @NotNull Map<String, Object> body = new HashMap<>(Map.of("name", name, "columns", ticks(projectId, REVENUE_COLUMNS)));
+        if (!capitalTableId.isEmpty()) {
+            body.put("capitalTableId", capitalTableId);
+        }
+        return given(asked).body(body).post("/projects/" + projectId + "/items/" + itemId(projectId, DISTRIBUTIONS) + "/tables");
+    }
+
+    /** Adds the partner's table name to توزيعات الأرباح for their table in رأس المال capitalTableId, and answers its id. */
+    public static @NotNull String addDistribution(final @NotNull String projectId, final @NotNull String name, final @NotNull String capitalTableId) {
+        return askForDistribution(Api.asAdmin(), projectId, name, capitalTableId).then().statusCode(201).extract().path("id");
     }
 
     /** The id of the table named name of the item named item. */

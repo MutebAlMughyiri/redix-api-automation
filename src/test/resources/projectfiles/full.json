@@ -1,6 +1,6 @@
 {
  "format": "redix.project",
- "version": 5,
+ "version": 6,
  "project": "مشروع الاختبار",
  "report": {
   "number": 7,
@@ -264,12 +264,11 @@
   },
   {
    "name": "",
-   "isRevenue": true,
+   "isRevenue": false,
    "items": [
     {
      "name": "رأس المال",
-     "side": "revenue",
-     "showsTablePercentages": true,
+     "side": "partnersEquity",
      "tables": [
       {
        "name": "شريك الاختبار",

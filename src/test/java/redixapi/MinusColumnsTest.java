@@ -314,7 +314,7 @@ public class MinusColumnsTest {
     public void aProjectFileCarriesAToggleOn() {
         final @NotNull String to = Projects.started();
         final @NotNull String row = "{\"التاريخ\": \"" + Projects.today() + "\", \"الوصف\": \"\", \"الحساب\": \"" + Accounts.BANK + "\", \"المبلغ\": 100, \"" + RETURN + "\": \"%s\"}";
-        final @NotNull String file = "{\"format\": \"redix.project\", \"version\": 5, \"accounts\": [{\"name\": \"" + Accounts.BANK + "\", \"type\": \"bank\"}], \"columns\": [{\"name\": \""
+        final @NotNull String file = "{\"format\": \"redix.project\", \"version\": 6, \"accounts\": [{\"name\": \"" + Accounts.BANK + "\", \"type\": \"bank\"}], \"columns\": [{\"name\": \""
                 + RETURN + "\", \"holds\": \"toggle\", \"showInReports\": false}], \"categories\": [{\"name\": \"العظم\", \"isRevenue\": false, \"items\": [{\"name\": \""
                 + Structure.ITEM + "\", \"side\": \"expenses\", \"tables\": [{\"name\": \"" + Structure.ITEM + "\", \"columns\": [{\"name\": \"" + RETURN + "\"}], \"rows\": ["
                 + row.formatted("نعم") + ", " + row.formatted("") + "]}]}]}]}";

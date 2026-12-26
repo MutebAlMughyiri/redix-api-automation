@@ -47,10 +47,22 @@ public final class Entries {
      * taken out when takeOut. recordedBy records revenue and charges any account.
      */
     public static @NotNull String capital(final @NotNull String projectId, final @NotNull String tableId, final @NotNull RequestSpecification recordedBy, final boolean takeOut, final int amount) {
-        final @NotNull String capital = Structure.itemId(projectId, Structure.CAPITAL);
-        return given(recordedBy).body(Map.of("id", UUID.randomUUID().toString(), "tableId", tableId, "itemId", capital, "accountId", Accounts.bank(projectId), "date",
-                Projects.today().toString(), "description", "Capital", "amount", amount, "movement", takeOut ? "minus" : "plus")).post("/projects/" + projectId + "/entries").then()
-                .statusCode(201).extract().path("id");
+        return partners(projectId, Structure.CAPITAL, tableId, recordedBy, takeOut, amount);
+    }
+
+    /** A movement recordedBy kept as a draft in a partner's table of the built-in item named item, as capital keeps one (redix-api #226). */
+    public static @NotNull String partners(final @NotNull String projectId, final @NotNull String item, final @NotNull String tableId, final @NotNull RequestSpecification recordedBy, final boolean takeOut, final int amount) {
+        return given(recordedBy).body(Map.of("id", UUID.randomUUID().toString(), "tableId", tableId, "itemId", Structure.itemId(projectId, item), "accountId", Accounts.bank(projectId),
+                "date", Projects.today().toString(), "description", "Capital", "amount", amount, "movement", takeOut ? "minus" : "plus")).post("/projects/" + projectId + "/entries")
+                .then().statusCode(201).extract().path("id");
+    }
+
+    /** What the partner whose table in توزيعات الأرباح is tableId took out, amount, the admin recorded, sent and approved (redix-api #226 D4). */
+    public static @NotNull String distributed(final @NotNull String projectId, final @NotNull String tableId, final int amount) {
+        final @NotNull String entryId = partners(projectId, Structure.DISTRIBUTIONS, tableId, Api.asAdmin(), true, amount);
+        submit(projectId, entryId);
+        approve(projectId, entryId);
+        return entryId;
     }
 
     /**
@@ -76,7 +88,7 @@ public final class Entries {
     public static void many(final @NotNull String projectId, final int count) {
         final @NotNull String row = "{\"الوصف\": \"\", \"التاريخ\": \"" + Projects.today() + "\", \"نوع الحركة\": \"إضافة مبلغ\", \"نوع القيد\": \"شراء\", \"الحساب\": \""
                 + Accounts.BANK + "\", \"طريقة الدفع\": \"" + Projects.PAYMENT_METHODS.get(0) + "\", \"المبلغ\": 100}";
-        final @NotNull String file = "{\"format\": \"redix.project\", \"version\": 5, \"accounts\": [{\"name\": \"" + Accounts.BANK + "\", \"type\": \"bank\"}], \"categories\": [{\"name\": \"العظم\", "
+        final @NotNull String file = "{\"format\": \"redix.project\", \"version\": 6, \"accounts\": [{\"name\": \"" + Accounts.BANK + "\", \"type\": \"bank\"}], \"categories\": [{\"name\": \"العظم\", "
                 + "\"isRevenue\": false, \"items\": [{\"name\": \"" + Structure.ITEM + "\", \"side\": \"expenses\", \"tables\": [{\"name\": \"" + Structure.ITEM + "\", "
                 + "\"columns\": [{\"name\": \"نوع الحركة\"}, {\"name\": \"نوع القيد\"}, {\"name\": \"طريقة الدفع\"}], \"rows\": [" + String.join(", ", Collections.nCopies(count, row)) + "]}]}]}]}";
         Files.upload(Api.asAdmin(), "/projects/" + projectId + "/project-file", "project.json", file.getBytes(StandardCharsets.UTF_8), "application/json").then().statusCode(200);
@@ -153,8 +165,8 @@ public final class Entries {
     }
 
     /**
-     * What waits for approval on both sides beside 1000 approved into رأس المال's table of شريك: an expense of 5, and revenue of 270 - 300 put
-     * into رأس المال, 100 taken out of it and 70 of استرجاع الضرائب (findings row 147).
+     * What waits for approval on all three sides beside 1000 approved into رأس المال's table of شريك: an expense of 5, revenue of 70 into استرجاع
+     * الضرائب, and partners' equity of 200 - 300 put into رأس المال and 100 taken out of it (findings row 147, redix-api #226 A10).
      */
     public static void waitingOnBothSides(final @NotNull String projectId) {
         Structure.addCapital(projectId, "شريك");

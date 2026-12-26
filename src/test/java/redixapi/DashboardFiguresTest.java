@@ -131,8 +131,8 @@ public class DashboardFiguresTest {
         final @NotNull RequestSpecification approver = People.bare(project, "seeApprovals").asked();
         given(approver).get("/projects/" + project + "/summary").then().statusCode(403);
         final @NotNull JsonPath waiting = given(approver).get("/projects/" + project + "/waiting").then().statusCode(200).extract().jsonPath();
-        assertEquals(List.of(waiting.getDouble("expensesCount"), waiting.getDouble("expensesAmount"), waiting.getDouble("revenueCount"), waiting.getDouble("revenueAmount")),
-                List.of(1.0, 5.0, 3.0, 270.0));
+        assertEquals(List.of(waiting.getDouble("expensesCount"), waiting.getDouble("expensesAmount"), waiting.getDouble("revenueCount"), waiting.getDouble("revenueAmount"),
+                waiting.getDouble("partnersCount"), waiting.getDouble("partnersAmount")), List.of(1.0, 5.0, 1.0, 70.0, 2.0, 200.0));
         given(People.bare(project).asked()).get("/projects/" + project + "/waiting").then().statusCode(403);
     }
 }

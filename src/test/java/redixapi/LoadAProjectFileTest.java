@@ -95,11 +95,11 @@ public class LoadAProjectFileTest {
     @Test(description = "A file that is not a redix project file or is of an older version is refused and nothing is read", testName = "e6458fd6-3c88-44a8-afe0-9b9bae40ffda", priority = 2, groups = "UC-071")
     public void aFileThatIsNotARedixProjectFileOrIsOfAnOlderVersionIsRefusedAndNothingIsRead() {
         final @NotNull String project = project();
-        for (final String text : List.of("{ \"format\": \"another.app\", \"version\": 5 }", "not a file at all", "{ \"format\": \"redix.project\", \"version\": 5, \"columns\": 5 }",
-                "{ \"format\": \"redix.project\", \"version\": 5, \"report\": { \"number\": 7, \"date\": \"2026-11-10\", \"time\": \"9\" } }")) {
+        for (final String text : List.of("{ \"format\": \"another.app\", \"version\": 6 }", "not a file at all", "{ \"format\": \"redix.project\", \"version\": 6, \"columns\": 5 }",
+                "{ \"format\": \"redix.project\", \"version\": 6, \"report\": { \"number\": 7, \"date\": \"2026-11-10\", \"time\": \"9\" } }")) {
             refusedAs(load(Api.asAdmin(), project, text), 400, "notAProjectFile");
         }
-        for (int version = 1; version < 5; version++) {
+        for (int version = 1; version < 6; version++) {
             refusedAs(load(Api.asAdmin(), project, "{ \"format\": \"redix.project\", \"version\": " + version + ", \"lists\": 5 }"), 400, "projectFileTooOld");
         }
         nothingSaved(project);
@@ -108,7 +108,7 @@ public class LoadAProjectFileTest {
     @Test(description = "A file of a newer version is refused before its shape is read", testName = "1da235f7-ec5a-462a-a3fb-c26543672f0e", priority = 3, groups = "UC-071")
     public void aFileOfANewerVersionIsRefusedBeforeItsShapeIsRead() {
         final @NotNull String project = project();
-        load(Api.asAdmin(), project, "{ \"format\": \"redix.project\", \"version\": 6, \"categories\": \"nothing like a list\" }").then().statusCode(400)
+        load(Api.asAdmin(), project, "{ \"format\": \"redix.project\", \"version\": 7, \"categories\": \"nothing like a list\" }").then().statusCode(400)
                 .body("code", equalTo("newerVersion"));
     }
 
@@ -118,7 +118,7 @@ public class LoadAProjectFileTest {
         assertEquals(answer.getInt("entries"), 8);
         assertEquals(answer.getInt("tables"), 6);
         assertEquals(answer.getInt("report"), 7);
-        assertTrue(answer.getList("adds.collect { it.part + ' ' + it.count }").containsAll(List.of("categories 3", "items 4", "tables 6", "columns 7", "choices 2", "suppliers 1")),
+        assertTrue(answer.getList("adds.collect { it.part + ' ' + it.count }").containsAll(List.of("categories 3", "items 3", "tables 6", "columns 7", "choices 2", "suppliers 1")),
                 answer.prettify());
     }
 
@@ -128,7 +128,7 @@ public class LoadAProjectFileTest {
         final @NotNull JsonPath preview = Files.upload(Api.asAdmin(), "/projects/" + project + "/project-file?preview=true", "project.json",
                 Files.kept("full").getBytes(StandardCharsets.UTF_8), "application/json").then().statusCode(200).extract().jsonPath();
         assertEquals(preview.getInt("entries"), 8);
-        assertEquals(Structure.of(project).getList("name"), List.of());
+        assertEquals(Structure.of(project).getList("name"), Structure.BUILT_INS);
         nothingSaved(project);
         assertEquals(loaded(project, Files.kept("full")).prettify(), preview.prettify(), "the import answers what its preview did");
     }
@@ -171,12 +171,13 @@ public class LoadAProjectFileTest {
         assertEquals(given(decider.asked()).get("/notifications").then().extract().jsonPath().getList("findAll { it.kind != 'addedToProject' }"), List.of());
     }
 
-    @Test(description = "After the load the summary its revenue its expenses and its surplus equal the files", testName = "0a97bdbd-3630-43ba-85ff-bb691c036288", priority = 9, groups = "UC-071")
-    public void afterTheLoadTheSummaryItsRevenueItsExpensesAndItsSurplusEqualTheFiles() {
+    @Test(description = "After the load the summary its revenue its capital its expenses and its surplus equal the files", testName = "0a97bdbd-3630-43ba-85ff-bb691c036288", priority = 9, groups = "UC-071")
+    public void afterTheLoadTheSummaryItsRevenueItsCapitalItsExpensesAndItsSurplusEqualTheFiles() {
         final @NotNull String project = project();
         loaded(project, Files.kept("full"));
         final @NotNull JsonPath summary = given(Api.asAdmin()).get("/projects/" + project + "/summary").then().statusCode(200).extract().jsonPath();
-        assertEquals(summary.getDouble("revenue"), 815.0);
+        assertEquals(summary.getDouble("revenue"), 15.0);
+        assertEquals(summary.getDouble("capital"), 800.0);
         assertEquals(summary.getDouble("expenses"), 469.75);
         assertEquals(summary.getDouble("surplus"), 345.25);
     }
@@ -291,6 +292,10 @@ public class LoadAProjectFileTest {
         nothingSaved(project);
         load(People.in(project, "importProjectFile", "recordEntries", "recordRevenue", "chargeAnyAccount", "approveEntries", "reconcileAccounts", "generateReports").asked(),
                 project, Files.kept("full"))
+                .then().statusCode(403);
+        nothingSaved(project);
+        load(People.in(project, "importProjectFile", "recordEntries", "recordRevenue", "recordPartnersEquity", "chargeAnyAccount", "approveEntries", "reconcileAccounts",
+                "generateReports").asked(), project, Files.kept("full"))
                 .then().statusCode(200);
     }
 
@@ -299,7 +304,7 @@ public class LoadAProjectFileTest {
         final @NotNull String from = project();
         loaded(from, Files.kept("full"));
         final @NotNull String exported = given(Api.asAdmin()).get("/projects/" + from + "/project-file/json").then().statusCode(200).extract().asString();
-        assertEquals(new JsonPath(exported).getInt("version"), 5);
+        assertEquals(new JsonPath(exported).getInt("version"), 6);
         for (final @NotNull String left : List.of("\"contract\"", "2026-11-02", "345.25", "\"rows\"")) {
             assertFalse(exported.contains(left), "the export holds " + left);
         }
@@ -327,7 +332,7 @@ public class LoadAProjectFileTest {
     public void aFileNamingAFactOfTheEntryOtherwiseLoadsItIntoTheProjectsOwnColumn() {
         final @NotNull String project = project();
         final @NotNull List<String> before = Structure.columns(project).getList("name");
-        final @NotNull String file = "{\"format\": \"redix.project\", \"version\": 5, \"columns\": [{\"name\": \"التكلفة\", \"holds\": \"entryAmount\", \"showInReports\": true}], "
+        final @NotNull String file = "{\"format\": \"redix.project\", \"version\": 6, \"columns\": [{\"name\": \"التكلفة\", \"holds\": \"entryAmount\", \"showInReports\": true}], "
                 + "\"categories\": [{\"name\": \"\", \"isRevenue\": false, \"items\": [{\"name\": \"الحراسة\", \"side\": \"expenses\", \"tables\": [{\"name\": \"الحراسة\", "
                 + "\"columns\": [{\"name\": \"التكلفة\"}], \"rows\": [{\"التاريخ\": \"2026-11-02\", \"الوصف\": \"حراسة ليلية\", \"الحساب\": \"" + BANK + "\", \"التكلفة\": 75}]}]}]}]}";
         assertEquals(loaded(project, file).getInt("entries"), 1);
@@ -344,7 +349,7 @@ public class LoadAProjectFileTest {
     public void aColumnOfTheFileThatHoldsSomethingElseInTheProjectIsRefusedAndNothingIsSaved() {
         final @NotNull String project = project();
         given(Api.asAdmin()).body(Map.of("name", "Grade", "holds", "text", "showInReports", false)).post("/projects/" + project + "/columns").then().statusCode(201);
-        final @NotNull String file = "{\"format\": \"redix.project\", \"version\": 5, \"columns\": [{\"name\": \"Grade\", \"holds\": \"list\", \"showInReports\": false, \"choices\": "
+        final @NotNull String file = "{\"format\": \"redix.project\", \"version\": 6, \"columns\": [{\"name\": \"Grade\", \"holds\": \"list\", \"showInReports\": false, \"choices\": "
                 + "[{\"name\": \"A\"}]}], \"categories\": []}";
         final @NotNull JsonPath rows = refused(project, file);
         assertEquals(codes(rows), List.of("file columnHoldsOther"));
@@ -500,7 +505,7 @@ public class LoadAProjectFileTest {
     public void partsTheFileMarksDisabledArriveDisabledAndAContractWhoseValueIsNoNumberArrivesWithNoValueSet() {
         final @NotNull String project = Projects.started();
         final @NotNull String file = """
-                {"format": "redix.project", "version": 5,
+                {"format": "redix.project", "version": 6,
                  "columns": [{"name": "Grade", "holds": "list", "showInReports": false, "choices": [{"name": "A"}, {"name": "B", "isDisabled": true}]}],
                  "categories": [{"name": "Stopped", "isRevenue": false, "isDisabled": true, "items": [{"name": "Old work", "side": "expenses", "isDisabled": true,
                    "tables": [{"name": "Old work", "columns": [{"name": "Grade"}]}]}]},
@@ -525,7 +530,7 @@ public class LoadAProjectFileTest {
     public void aBlankNameOfAColumnAMainCategoryAnItemOrATableIsRefusedNamingItsPlaceAndNothingIsSaved() {
         final @NotNull String project = Projects.started();
         final @NotNull String file = """
-                {"format": "redix.project", "version": 5,
+                {"format": "redix.project", "version": 6,
                  "columns": [{"name": " ", "holds": "text", "showInReports": false}],
                  "categories": [{"name": " ", "isRevenue": false, "items": [{"name": "Kept", "side": "expenses", "tables": []}]},
                    {"name": "Blanks", "isRevenue": false, "items": [{"name": " ", "side": "expenses", "tables": []}, {"name": "Named", "side": "expenses", "tables": [{"name": " ", "columns": []}]}]}]}""";
@@ -558,7 +563,7 @@ public class LoadAProjectFileTest {
     public void anItemWithNoTableAndATableTickingNoColumnGoThroughTheWorkbookAndBack() {
         final @NotNull String from = Projects.started();
         loaded(from, """
-                {"format": "redix.project", "version": 5,
+                {"format": "redix.project", "version": 6,
                  "categories": [{"name": "Bare", "isRevenue": false, "items": [{"name": "No tables", "side": "expenses", "tables": []},
                    {"name": "Plain", "side": "expenses", "tables": [{"name": "No columns", "columns": []}]}]}]}""");
         final byte @NotNull [] exported = given(Api.asAdmin()).get("/projects/" + from + "/project-file/xlsx").then().statusCode(200).extract().asByteArray();

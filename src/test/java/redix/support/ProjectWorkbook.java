@@ -36,8 +36,8 @@ public final class ProjectWorkbook {
     /** What a workbook is, as an upload says it. */
     public static final @NotNull String TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-    private static final @NotNull List<String> ITEMS = List.of("category", "isRevenue", "categoryDisabled", "item", "side", "showsTablePercentages", "itemDisabled", "table", "kind",
-            "contractAmount", "column", "isRequired", "sheet");
+    private static final @NotNull List<String> ITEMS = List.of("category", "isRevenue", "categoryDisabled", "item", "side", "itemDisabled", "table", "kind",
+            "contractAmount", "capitalTable", "column", "isRequired", "sheet");
     private static final @NotNull List<String> COLUMNS = List.of("column", "holds", "showInReports", "choice", "choiceDisabled");
     private static final @NotNull List<String> ACCOUNTS = List.of("account", "accountType", "disabled", "actualBalance");
     private static final @NotNull List<String> METHODS = List.of("paymentMethod", "methodDisabled", "paysFrom");
@@ -101,11 +101,11 @@ public final class ProjectWorkbook {
         for (final @NotNull Map<String, Object> category : listIn(file, "categories")) {
             final Object @NotNull [] line = {category.get("name"), written.yes(category.get("isRevenue")), written.yes(category.get("isDisabled"))};
             for (final @NotNull Map<String, Object> item : listIn(category, "items")) {
-                final Object @NotNull [] itemLine = and(line, item.get("name"), written.word("categories.side", item.get("side")), written.yes(item.get("showsTablePercentages")),
-                        written.yes(item.get("isDisabled")));
+                final Object @NotNull [] itemLine = and(line, item.get("name"), written.word("categories.side", item.get("side")), written.yes(item.get("isDisabled")));
                 for (final @NotNull Map<String, Object> table : listIn(item, "tables")) {
                     final @NotNull String name = String.valueOf(table.get("name"));
-                    final Object @NotNull [] tableLine = and(itemLine, name, written.word("tables.kind", table.getOrDefault("kind", "table")), table.getOrDefault("contractAmount", ""));
+                    final Object @NotNull [] tableLine = and(itemLine, name, written.word("tables.kind", table.getOrDefault("kind", "table")), table.getOrDefault("contractAmount", ""),
+                            table.getOrDefault("capitalTable", ""));
                     for (final @NotNull Map<String, Object> tick : listIn(table, "columns")) {
                         append(items, and(tableLine, tick.get("name"), written.yes(tick.get("isRequired")), name));
                     }

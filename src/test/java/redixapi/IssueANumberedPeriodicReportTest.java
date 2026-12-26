@@ -45,7 +45,8 @@ public class IssueANumberedPeriodicReportTest {
 
     /** What waits, as the summary and the next report say it: the expenses' count and amount, the revenue's count and amount. */
     private static @NotNull List<Double> waitingOf(final @NotNull JsonPath said) {
-        return List.of(said.getDouble("waiting.expensesCount"), said.getDouble("waiting.expensesAmount"), said.getDouble("waiting.revenueCount"), said.getDouble("waiting.revenueAmount"));
+        return List.of(said.getDouble("waiting.expensesCount"), said.getDouble("waiting.expensesAmount"), said.getDouble("waiting.revenueCount"), said.getDouble("waiting.revenueAmount"),
+                said.getDouble("waiting.partnersCount"), said.getDouble("waiting.partnersAmount"));
     }
 
     @Test(description = "Reports are numbered with no gaps and the next says what waits", testName = "c438cf98-e22f-490d-91f0-ad4f85fae883", priority = 1, groups = "UC-053")
@@ -54,7 +55,7 @@ public class IssueANumberedPeriodicReportTest {
         Entries.waiting(project, Map.of("amount", 70));
         final @NotNull JsonPath next = read(Api.asAdmin(), reports(project) + "/next");
         assertEquals(next.getInt("number"), 1);
-        assertEquals(waitingOf(next), List.of(1.0, 70.0, 0.0, 0.0));
+        assertEquals(waitingOf(next), List.of(1.0, 70.0, 0.0, 0.0, 0.0, 0.0));
         assertEquals(List.of(issued(project), issued(project)), List.of(1, 2));
         final @NotNull JsonPath listed = read(Api.asAdmin(), reports(project));
         assertEquals(listed.getList("number"), List.of(2, 1));
@@ -88,8 +89,8 @@ public class IssueANumberedPeriodicReportTest {
         Entries.approved(project, Map.of("amount", 300));
         Entries.waiting(project, Map.of("amount", 5));
         final @NotNull JsonPath report = read(Api.asAdmin(), reports(project) + "/" + issued(project));
-        assertEquals(List.of(report.getDouble("revenue"), report.getDouble("expenses"), report.getDouble("surplus"), report.getDouble("pendingCount"), report.getDouble("pendingAmount")),
-                List.of(1000.0, 300.0, 700.0, 1.0, 5.0));
+        assertEquals(List.of(report.getDouble("revenue"), report.getDouble("capital"), report.getDouble("netProfit"), report.getDouble("expenses"), report.getDouble("surplus"),
+                report.getDouble("pendingCount"), report.getDouble("pendingAmount")), List.of(0.0, 1000.0, -300.0, 300.0, 700.0, 1.0, 5.0));
         assertEquals(report.getDouble("categories.find { it.name == 'العظم' }.total"), 300.0);
     }
 
@@ -97,11 +98,12 @@ public class IssueANumberedPeriodicReportTest {
     public void whatWaitsIsExpensesAndRevenueWithPartnersMoneyApartAndTheSummaryTheNextAndTheIssuedReportAgree() {
         final @NotNull String project = Projects.approved();
         Entries.waitingOnBothSides(project);
-        final @NotNull List<Double> waiting = List.of(1.0, 5.0, 3.0, 270.0);
+        final @NotNull List<Double> waiting = List.of(1.0, 5.0, 1.0, 70.0, 2.0, 200.0);
         assertEquals(waitingOf(read(Api.asAdmin(), "/projects/" + project + "/summary")), waiting);
         assertEquals(waitingOf(read(Api.asAdmin(), reports(project) + "/next")), waiting);
         final @NotNull JsonPath report = read(Api.asAdmin(), reports(project) + "/" + issued(project));
-        assertEquals(List.of(report.getDouble("pendingCount"), report.getDouble("pendingAmount"), report.getDouble("pendingRevenueCount"), report.getDouble("pendingRevenueAmount")), waiting);
+        assertEquals(List.of(report.getDouble("pendingCount"), report.getDouble("pendingAmount"), report.getDouble("pendingRevenueCount"), report.getDouble("pendingRevenueAmount"),
+                report.getDouble("pendingPartnersCount"), report.getDouble("pendingPartnersAmount")), waiting);
     }
 
     @Test(description = "The report screens open for whoever sees reports and for no one else", testName = "a297a99d-3a15-45c8-a695-239a0b0a953c", priority = 5, groups = "UC-053")
@@ -162,7 +164,7 @@ public class IssueANumberedPeriodicReportTest {
     public void aReportIssuedWithEntriesWaitingOnBothSidesIsMadeAsAPdf() {
         final @NotNull String project = Projects.approved();
         Entries.waitingOnBothSides(project);
-        assertEquals(waitingOf(read(Api.asAdmin(), reports(project) + "/next")), List.of(1.0, 5.0, 3.0, 270.0));
+        assertEquals(waitingOf(read(Api.asAdmin(), reports(project) + "/next")), List.of(1.0, 5.0, 1.0, 70.0, 2.0, 200.0));
         final int number = issued(project);
         final byte @NotNull [] pdf = given(Api.asAdmin()).get(reports(project) + "/" + number + "/pdf").then().statusCode(200).extract().asByteArray();
         assertEquals(new String(pdf, 0, 4, StandardCharsets.ISO_8859_1), "%PDF");
