@@ -339,12 +339,12 @@ public class KeepThePartnersEquityTest {
         final @NotNull String key = Structure.key(project, "مرتجع");
         final @NotNull String out = paidOut(project, table, key, false, 300), back = paidOut(project, table, key, true, 100);
         savedTicking(project, table, capital, List.of(Map.of("columnId", movementId, "isRequired", false))).then().statusCode(200);
-        assertEquals(kept(project, back, key), List.of(-100.0, "plus", "null"), "came back, so «إيداع مبلغ»");
+        assertEquals(kept(project, back, key), List.of(-100.0, "plus", "null"), "came back, so «إضافة مبلغ»");
         assertEquals(kept(project, out, key), List.of(300.0, "none", "null"), "a payout with no movement is kept as typed");
         assertEquals(Accounts.balanceOf(project, Accounts.bank(project)), 800.0);
         refusedAs(savedTicking(project, table, capital, List.of()), 409, "minusCounted");
         savedTicking(project, table, capital, List.of(Map.of("columnId", returnedId, "isRequired", false))).then().statusCode(200);
-        assertEquals(kept(project, back, key), List.of(-100.0, "none", "true"), "«إيداع مبلغ» goes back as «مرتجع» ticked");
+        assertEquals(kept(project, back, key), List.of(-100.0, "none", "true"), "«إضافة مبلغ» goes back as «مرتجع» ticked");
         assertEquals(kept(project, out, key), List.of(300.0, "none", "null"));
         assertEquals(Accounts.balanceOf(project, Accounts.bank(project)), 800.0);
     }
