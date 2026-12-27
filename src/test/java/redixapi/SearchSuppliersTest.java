@@ -8,8 +8,11 @@ import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
+import redix.support.Entries;
 import redix.support.People;
+import redix.support.People.Person;
 import redix.support.Projects;
+import redix.support.Structure;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -182,5 +185,41 @@ public class SearchSuppliersTest {
         final @NotNull List<String> found = given(Api.asAdmin()).queryParam("text", "Cement").queryParam("supplier", kept).get("/projects/" + project + "/suppliers/search")
                 .then().statusCode(200).extract().path("name");
         assertEquals(found, List.of("Steel House", "Cement Trading"));
+    }
+
+    /** A supplier a field person added, waiting for approval, and the purchase the admin recorded with it into the item's first table, sent when sent; its id. */
+    private static @NotNull String pendingHeldBy(final @NotNull String projectId, final boolean sent) {
+        final @NotNull String supplier = given(People.in(projectId, "recordEntries", "addSupplier").asked()).body(Map.of("name", "Sand Co")).post("/projects/" + projectId + "/suppliers")
+                .then().statusCode(201).extract().path("id");
+        Entries.purchase(projectId, Map.of("supplierId", supplier, "submit", sent));
+        return supplier;
+    }
+
+    private static @NotNull List<String> named(final @NotNull Person person, final @NotNull String projectId, final @NotNull String supplierId) {
+        return given(person.asked()).queryParam("text", "Cement").queryParam("supplier", supplierId).get("/projects/" + projectId + "/suppliers/search").then().statusCode(200).extract().path("name");
+    }
+
+    @Test(description = "findings row 652: a supplier waiting for approval is answered by its id to whoever sees an entry holding it", testName = "fbe49a86-a8ae-4c18-9e3c-295a9ce52484", priority = 18, groups = "UC-018")
+    public void aSupplierWaitingForApprovalIsAnsweredByItsIdToWhoeverSeesAnEntryHoldingIt() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String supplier = pendingHeldBy(project, true);
+        assertEquals(named(People.in(project, "recordEntries"), project, supplier), List.of("Sand Co"));
+    }
+
+    @Test(description = "findings row 652: a supplier waiting for approval is not answered by its id when no entry the person sees holds it", testName = "200e9ebb-dd41-464a-a32e-399b4421f5e2", priority = 19, groups = "UC-018")
+    public void aSupplierWaitingForApprovalIsNotAnsweredByItsIdWhenNoEntryThePersonSeesHoldsIt() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String alone = given(People.in(project, "recordEntries", "addSupplier").asked()).body(Map.of("name", "Gravel Co")).post("/projects/" + project + "/suppliers")
+                .then().statusCode(201).extract().path("id");
+        assertEquals(named(People.in(project, "recordEntries"), project, alone), List.of());
+
+        final @NotNull String inADraft = pendingHeldBy(project, false);
+        assertEquals(named(People.in(project, "recordEntries"), project, inADraft), List.of());
+
+        final @NotNull String inAnUnseenTable = pendingHeldBy(project, true);
+        final @NotNull Person unticked = People.in(project, "recordEntries");
+        final @NotNull String table = Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM)).get("tableId").toString();
+        People.seeTables(project, unticked.id(), false, table).then().statusCode(200);
+        assertEquals(named(unticked, project, inAnUnseenTable), List.of());
     }
 }
