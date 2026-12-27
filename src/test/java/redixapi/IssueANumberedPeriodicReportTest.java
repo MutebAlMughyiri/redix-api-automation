@@ -16,11 +16,13 @@ import redix.support.Projects;
 import redix.support.Structure;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
 public class IssueANumberedPeriodicReportTest {
@@ -187,5 +189,25 @@ public class IssueANumberedPeriodicReportTest {
         assertEquals(next.getString("reconciliation.at"), "0001-01-01T00:00:00Z");
         assertEquals(next.getDouble("reconciliation.actualTotal"), 0.0);
         assertEquals(next.getList("reconciliation.balances.findAll { it.wasChecked }"), List.of());
+    }
+
+    @Test(description = "An issued reports PDF is the same file on every download, and another reports PDF is its own", testName = "6e0deafe-add7-4957-81d2-5c766ef00ec5",
+            priority = 11, groups = "UC-053")
+    public void anIssuedReportsPdfIsTheSameFileOnEveryDownloadAndAnotherReportsPdfIsItsOwn() {
+        final @NotNull String project = Projects.approved();
+        Entries.approved(project, Map.of("amount", 100));
+        final int first = issued(project);
+        Entries.approved(project, Map.of("amount", 250));
+        final int second = issued(project);
+        final byte @NotNull [] firstPdf = pdf(project, first);
+        final byte @NotNull [] secondPdf = pdf(project, second);
+        assertEquals(new String(secondPdf, 0, 4, StandardCharsets.ISO_8859_1), "%PDF");
+        assertEquals(pdf(project, first), firstPdf, "the report's PDF, kept once made, is the file every download reads");
+        assertFalse(Arrays.equals(firstPdf, secondPdf), "each report's PDF is kept apart from every other's");
+    }
+
+    /** The PDF of projectId's report numbered number, as the admin downloads it. */
+    private static byte @NotNull [] pdf(final @NotNull String projectId, final int number) {
+        return given(Api.asAdmin()).get(reports(projectId) + "/" + number + "/pdf").then().statusCode(200).extract().asByteArray();
     }
 }
