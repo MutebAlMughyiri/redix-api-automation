@@ -488,4 +488,30 @@ public class ManageContractsTest {
         assertEquals(standing.getList("[0].documents"), List.of());
         assertEquals(one(project, seen).getList("documents").size(), 1);
     }
+
+    @Test(description = "Contracts leaves out a contract in a table unticked for the reader, its documents with it", testName = "c4b2f2df-919b-4204-a248-ebec9907a927", priority = 34, groups = "UC-020")
+    public void contractsLeavesOutAContractInATableUntickedForTheReaderItsDocumentsWithIt() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = terms(project);
+        body.put("attachmentIds", List.of(Files.upload(Api.asAdmin(), "/projects/" + project + "/attachments", "terms.pdf", Files.pdf(2048), "application/pdf").then()
+                .statusCode(201).extract().<String>path("id")));
+        final @NotNull String hidden = added(project, body);
+        final @NotNull String seen = Contracts.add(project, Structure.itemId(project, Structure.EMPTY_ITEM), "Seen Co");
+        final @NotNull Person reader = People.in(project, "seeContracts");
+        People.seeTables(project, reader.id(), false, hidden).then().statusCode(200);
+        assertEquals(given(reader.asked()).get(contracts(project)).then().statusCode(200).extract().jsonPath().getList("id"), List.of(seen));
+        assertEquals(given(reader.asked()).get(contracts(project) + "/standing").then().statusCode(200).extract().jsonPath().getList("id"), List.of(seen));
+    }
+
+    @Test(description = "Contracts lists a contract again once its table is ticked for the reader", testName = "3da013d8-7ea4-46e6-b9fc-adcf51f672d1", priority = 35, groups = "UC-020")
+    public void contractsListsAContractAgainOnceItsTableIsTickedForTheReader() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String contract = added(project, terms(project));
+        final @NotNull Person reader = People.in(project, "seeContracts");
+        People.seeTables(project, reader.id(), false, contract).then().statusCode(200);
+        People.seeTables(project, reader.id(), true, contract).then().statusCode(200);
+        final @NotNull JsonPath listed = given(reader.asked()).get(contracts(project)).then().statusCode(200).extract().jsonPath();
+        assertEquals(listed.getList("id"), List.of(contract));
+        assertEquals(listed.getList("[0].documents"), List.of());
+    }
 }
