@@ -124,4 +124,12 @@ public class ReconcileAccountBalancesTest {
         refusedAs(given(Api.asAdmin()).body(Map.of("balances", List.of(Map.of("accountId", Accounts.bank(project), "actualBalance", 700.255))))
                 .post("/projects/" + project + "/reconciliations"), 400, "invalidAmount");
     }
+
+    @Test(description = "An entry approved after a count leaves the total it counted and the difference it found", testName = "a1a109cb-676d-415e-ba41-b5f39858db95", priority = 8, groups = "UC-041")
+    public void anEntryApprovedAfterACountLeavesTheTotalItCountedAndTheDifferenceItFound() {
+        final @NotNull List<String> held = heldInTwoAccounts(false);
+        Accounts.count(held.get(0), Map.of(held.get(1), 650.50)).then().statusCode(200);
+        Entries.moved(held.get(0), Structure.tableId(held.get(0), Structure.CAPITAL, "شريك"), false, 500);
+        assertEquals(figures(held.get(0)), List.of(1500.0, 950.5, -49.5, -49.5));
+    }
 }

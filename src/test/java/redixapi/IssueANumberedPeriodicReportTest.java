@@ -210,4 +210,43 @@ public class IssueANumberedPeriodicReportTest {
     private static byte @NotNull [] pdf(final @NotNull String projectId, final int number) {
         return given(Api.asAdmin()).get(reports(projectId) + "/" + number + "/pdf").then().statusCode(200).extract().asByteArray();
     }
+
+    @Test(description = "A report carries each account as the approved entries say and the difference the latest count found on its day", testName = "45551884-81b6-49dc-b508-51fcb5169c7d", priority = 12, groups = "UC-053")
+    public void aReportCarriesEachAccountAsTheApprovedEntriesSayAndTheDifferenceTheLatestCountFoundOnItsDay() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String partner = partnerOf(project);
+        Entries.moved(project, partner, false, 1000);
+        final @NotNull String bank = Accounts.bank(project);
+        Accounts.transfer(Api.asAdmin(), project, bank, Accounts.named(project, "كاش"), 300, "").then().statusCode(200);
+        final @NotNull String countedAt = Accounts.count(project, Map.of(bank, 650.50)).then().statusCode(200).extract().path("at");
+        Entries.moved(project, partner, false, 500);
+        final @NotNull JsonPath report = read(Api.asAdmin(), reports(project) + "/" + issued(project));
+        assertEquals(List.of(balanceOn(report, Accounts.BANK), balanceOn(report, "كاش"), report.getDouble("accountsTotal"), report.getDouble("reconciliationDifference")),
+                List.of(1200.0, 300.0, 1500.0, -49.5));
+        assertEquals(report.getString("reconciledAt"), countedAt);
+    }
+
+    @Test(description = "An entry approved after a count that already saw its money is counted once on the report", testName = "a6e5a950-52ad-4b09-8194-f535acba35f9", priority = 13, groups = "UC-053")
+    public void anEntryApprovedAfterACountThatAlreadySawItsMoneyIsCountedOnceOnTheReport() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String partner = partnerOf(project);
+        Entries.moved(project, partner, false, 1000);
+        final @NotNull String late = Entries.capital(project, partner, Api.asAdmin(), false, 500);
+        Entries.submit(project, late);
+        Accounts.count(project, Map.of(Accounts.bank(project), 1500)).then().statusCode(200);
+        Entries.approve(project, late);
+        final @NotNull JsonPath report = read(Api.asAdmin(), reports(project) + "/" + issued(project));
+        assertEquals(List.of(balanceOn(report, Accounts.BANK), report.getDouble("accountsTotal"), report.getDouble("reconciliationDifference")), List.of(1500.0, 1500.0, 500.0));
+    }
+
+    /** The table of the partner شريك added to projectId's رأس المال. */
+    private static @NotNull String partnerOf(final @NotNull String projectId) {
+        Structure.addCapital(projectId, "شريك");
+        return Structure.tableId(projectId, Structure.CAPITAL, "شريك");
+    }
+
+    /** The balance report carries for the account named name. */
+    private static double balanceOn(final @NotNull JsonPath report, final @NotNull String name) {
+        return report.getDouble("accounts.find { it.name == '" + name + "' }.balance");
+    }
 }
