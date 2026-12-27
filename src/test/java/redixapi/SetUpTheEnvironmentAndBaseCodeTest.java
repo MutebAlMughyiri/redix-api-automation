@@ -248,4 +248,16 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
             stopsNaming(Map.of("REDIX_Profiling__Address", address), "", "REDIX_Profiling__Address");
         }
     }
+
+    @Test(description = "A start that names no environment runs as Prod, with Prod's own settings", testName = "94c76066-2b5e-4354-b8d2-512493a9fe72", priority = 20, groups = "UC-001")
+    public void aStartThatNamesNoEnvironmentRunsAsProdWithProdsOwnSettings() throws IOException, InterruptedException {
+        assertFalse(SERVER.isEmpty(), "Set REDIX_SERVER_PROGRAM: the built server the start cases run");
+        final @NotNull Path folder = Files.createTempDirectory(Files.createDirectories(Path.of("target", "server-starts")), "start");
+        final @NotNull Path prod = folder.resolve("prod.db");
+        final @NotNull Ended migrated = ran(folder, Map.of("REDIX_Prod_Database__Path", prod.toString(), "LOCALAPPDATA", folder.toString(),
+                "XDG_DATA_HOME", folder.toString()), "", "migrate");
+        assertEquals(migrated.code(), 0, migrated.said());
+        assertTrue(Files.exists(prod), migrated.said());
+        assertFalse(Files.exists(folder.resolve("Redix")), migrated.said());
+    }
 }
