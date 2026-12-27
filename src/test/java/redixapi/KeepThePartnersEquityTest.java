@@ -254,4 +254,28 @@ public class KeepThePartnersEquityTest {
         assertEquals(readIn("en", path).getString("find { it.id == '" + sold + "' }.tableName"), Structure.SALE);
         assertEquals(readIn("fr", path).getString("find { it.id == '" + moved + "' }.tableName"), "A (" + Structure.CAPITAL + ")");
     }
+
+    @Test(description = "Add entrys tables the categories and the table ticks name a built-in item in the readers language", testName = "589fd141-4542-4958-bd48-ad2a8fd6b7fe",
+            priority = 14, groups = "UC-016")
+    public void addEntrysTablesTheCategoriesAndTheTableTicksNameABuiltInItemInTheReadersLanguage() {
+        final @NotNull String project = Projects.approved(), path = "/projects/" + project;
+        partnersOf(project, 1000, "A");
+        final @NotNull String builtIns = "collectMany { it.items }.findAll { it.builtIn != 'none' }.name";
+        for (final @NotNull String language : List.of("ar", "en")) {
+            final @NotNull List<String> named = List.of(Words.of(language, "items.capital"), Words.of(language, "items.distributions"));
+            assertEquals(readIn(language, path + "/entry-tables").getList(builtIns), named, language);
+            assertEquals(readIn(language, path + "/categories").getList(builtIns), named, language);
+            assertEquals(readIn(language, path + "/tables").getList(builtIns), named, language);
+        }
+    }
+
+    @Test(description = "An item the owner made keeps its own name for an English reader in Add entrys tables the categories and the table ticks", testName = "9f19f671-0f31-476c-b412-50fb42788aa6",
+            priority = 15, groups = "UC-016")
+    public void anItemTheOwnerMadeKeepsItsOwnNameForAnEnglishReaderInAddEntrysTablesTheCategoriesAndTheTableTicks() {
+        final @NotNull String path = "/projects/" + Projects.approved();
+        final @NotNull String made = "collectMany { it.items }.findAll { it.builtIn == 'none' }.name";
+        for (final @NotNull String route : List.of("/entry-tables", "/categories", "/tables")) {
+            assertTrue(readIn("en", path + route).getList(made).contains(Structure.ITEM), route);
+        }
+    }
 }
