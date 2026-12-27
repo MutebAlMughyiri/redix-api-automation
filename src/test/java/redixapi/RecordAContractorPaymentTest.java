@@ -377,7 +377,7 @@ public class RecordAContractorPaymentTest {
         assertEquals(report.getList("tables.id"), List.of(contract));
         assertEquals(List.of(report.getDouble("tables[0].total"), report.getDouble("total")), List.of(3000.0, 3777.0));
         final @NotNull Workbook book = Workbook.at(Api.asAdmin(), route + "/xlsx");
-        assertEquals(book.column(Structure.EMPTY_ITEM, "A").subList(1, 6), List.of("رقم القيد", Entries.read(project, paid).getString("entry.number"), "الاجمالي", "قيمة العقد", "المبلغ المتبقي"));
+        assertEquals(book.column(Structure.EMPTY_ITEM, "A").subList(1, 6), List.of("رقم القيد", Entries.read(project, paid).getString("entry.number"), "الاجمالي", "قيمة العقد", "المتبقي"));
         assertEquals(List.of(under(book, Structure.EMPTY_ITEM, "المبلغ", 3), under(book, Structure.EMPTY_ITEM, "المبلغ", 4), under(book, Structure.EMPTY_ITEM, "المبلغ", 5),
                 under(book, Structure.EMPTY_ITEM, "المبلغ", 6)), List.of("3000", "3000", "34000", "31000"));
         assertTrue(given(Api.asAdmin()).get(route + "/pdf").then().statusCode(200).extract().asString().startsWith("%PDF"));
@@ -416,7 +416,7 @@ public class RecordAContractorPaymentTest {
         final @NotNull String route = "/projects/" + project + "/reports/contracts/" + contract;
         final @NotNull List<String> lines = Workbook.at(Api.asAdmin(), route + "/xlsx").column(Structure.EMPTY_ITEM, "A");
         assertTrue(lines.contains("الاجمالي"), lines.toString());
-        assertFalse(lines.contains("المبلغ المتبقي"), lines.toString());
+        assertFalse(lines.contains("المتبقي"), lines.toString());
         assertTrue(given(Api.asAdmin()).get(route + "/pdf").then().statusCode(200).extract().asString().startsWith("%PDF"));
     }
 
