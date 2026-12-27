@@ -784,13 +784,13 @@ public class ManageCategoriesAndItemsTest {
         assertFalse(fromAfter.getList("tables.id").contains(table));
     }
 
-    @Test(description = "Deleting a contracts table asks to edit contracts beside deleting tables", testName = "2039a1ea-bb6f-4c33-9b03-b77dde00c58d", priority = 62, groups = "UC-012")
-    public void deletingAContractsTableAsksToEditContractsBesideDeletingTables() {
+    @Test(description = "Deleting a contracts table asks to delete contracts beside deleting tables", testName = "2039a1ea-bb6f-4c33-9b03-b77dde00c58d", priority = 62, groups = "UC-012")
+    public void deletingAContractsTableAsksToDeleteContractsBesideDeletingTables() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.ITEM);
         final @NotNull String contract = Contracts.add(project, item, "Contractor " + System.nanoTime());
-        given(People.in(project, "deleteTables").asked()).delete(tables(project, item) + "/" + contract).then().statusCode(403);
-        given(People.in(project, "deleteTables", "editContracts").asked()).delete(tables(project, item) + "/" + contract).then().statusCode(200);
+        given(People.in(project, "deleteTables", "editContracts").asked()).delete(tables(project, item) + "/" + contract).then().statusCode(403);
+        given(People.in(project, "deleteTables", "deleteContracts").asked()).delete(tables(project, item) + "/" + contract).then().statusCode(200);
     }
 
     @Test(description = "An order naming no category of the project is refused", testName = "e4c061d8-5b9a-4ab0-96c1-65996e0e5162", priority = 63, groups = "UC-012")

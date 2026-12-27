@@ -43,7 +43,7 @@ public class PermissionsTest {
             "deleteTables", "addColumns", "editColumns", "deleteColumns", "seePaymentMethods", "addPaymentMethods", "editPaymentMethods",
             "disablePaymentMethods", "deletePaymentMethods", "editProject", "addUnits", "editUnits", "deleteUnits", "closeProject", "seeDocuments",
             "addDocuments", "deleteDocuments", "exportProjectFile", "importProjectFile", "archiveProject", "retrieveProject", "recordPartnersEquity",
-            "seePartnersEquity", "deleteItems");
+            "seePartnersEquity", "deleteItems", "deleteContracts", "removeUsers");
 
     /** The routes that change something open to anyone: asking for a code, signing in with it, renewing, Google's last step. */
     private static final @NotNull Set<String> OPEN_CHANGES = Set.of("POST /auth/sign-in-code", "POST /auth/sign-in-code/finish", "POST /auth/refresh", "POST /auth/google/finish");

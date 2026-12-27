@@ -359,4 +359,19 @@ public class AddPeopleToAProjectAndTickTheirPermissionsTest {
         refusedAs(given(Api.asAdmin()).body(People.request().roleName("r".repeat(51)).build()).post("/projects/" + project + "/users"),
                 400, "invalidRoleName");
     }
+
+    @Test(description = "Taking a person out asks to remove users and unticking anything else to grant permissions", testName = "f8e54bb7-0715-4e39-8874-024e1a48f2f9", priority = 31,
+            groups = "UC-008")
+    public void takingAPersonOutAsksToRemoveUsersAndUntickingAnythingElseToGrantPermissions() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person person = People.in(project, "recordEntries");
+        final @NotNull String permissions = "/projects/" + project + "/users/" + person.id() + "/permissions/";
+        final @NotNull Person granter = People.in(project, "grantPermissions");
+        given(granter.asked()).delete(permissions + "readProject").then().statusCode(403);
+        given(granter.asked()).delete(permissions + "ReadProject").then().statusCode(403);
+        final @NotNull Person remover = People.in(project, "removeUsers");
+        given(remover.asked()).delete(permissions + "recordEntries").then().statusCode(403);
+        given(remover.asked()).delete(permissions + "readProject").then().statusCode(200);
+        given(Api.asAdmin()).get("/projects/" + project + "/users").then().body("id", not(hasItem(person.id())));
+    }
 }
