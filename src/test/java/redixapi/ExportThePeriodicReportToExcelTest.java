@@ -3,6 +3,7 @@
 
 package redixapi;
 
+import org.apache.poi.ss.util.CellReference;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Accounts;
@@ -31,6 +32,12 @@ public class ExportThePeriodicReportToExcelTest {
     /** Issues the next periodic report as the admin; its number. */
     private static int issued(final @NotNull String projectId) {
         return given(Api.asAdmin()).post(reports(projectId)).then().statusCode(200).extract().path("number");
+    }
+
+    /** The address of the figure on the line of sheet that label names, the row's last filled cell, as a partner's lines write it. */
+    private static @NotNull String figureOf(final @NotNull Workbook book, final @NotNull String sheet, final @NotNull String label) {
+        final int row = new CellReference(book.find(sheet, label)).getRow() + 1;
+        return CellReference.convertNumToColString(book.row(sheet, row).size() - 1) + row;
     }
 
     /** The workbook of the next report, issued as the admin. */
@@ -78,7 +85,7 @@ public class ExportThePeriodicReportToExcelTest {
         Map.of("A1", name, "B2", "1", "B3", today, "B5", "0", "A9", "ايرادات", "D9", "مصروفات", "D2", Accounts.BANK)
                 .forEach((cell, shown) -> assertEquals(book.value("الخلاصة", cell), shown, cell));
         Map.of(Structure.CAPITAL, "'رأس المال'!G4", "فرق المصروفات", "B6-B5", "مجموع الايرادات", "SUM(B10:B12)", "صافي الربح", "B13-E15", "الفائض\n( المبلغ المفروض بالحساب)",
-                "B16+B17+B18", "مجموع المصروفات", "SUM(E10:E14)", "العظم", "'الحديد'!L4")
+                "B16+B17-B18", "مجموع المصروفات", "SUM(E10:E14)", "العظم", "'الحديد'!L4")
                 .forEach((label, formula) -> assertEquals(book.formula("الخلاصة", book.beside("الخلاصة", label)), formula, label));
         assertEquals(List.of(book.value("الخلاصة", "A15"), book.value("الخلاصة", "A16"), book.value("الخلاصة", "A17"), book.value("الخلاصة", "A18")),
                 List.of("حقوق الشركاء", Structure.CAPITAL, "صافي الربح", Structure.DISTRIBUTIONS));
@@ -239,5 +246,24 @@ public class ExportThePeriodicReportToExcelTest {
         final @NotNull Workbook book = book(project);
         assertEquals(book.fill("الخلاصة", book.find("الخلاصة", "Site cash")), "B6D7A8");
         assertEquals(book.fill("الخلاصة", book.find("الخلاصة", Accounts.BANK)), "");
+    }
+
+    @Test(description = "A partners distributions sheet shows what remains as what is due less what was taken and the surplus takes the distributions off",
+            testName = "bc8b5577-9140-43f4-8269-8c7ea599d20d", priority = 14, groups = "UC-055")
+    public void aPartnersDistributionsSheetShowsWhatRemainsAsWhatIsDueLessWhatWasTakenAndTheSurplusTakesTheDistributionsOff() {
+        final @NotNull String project = Projects.approved();
+        Structure.addCapital(project, "شريك");
+        final @NotNull String capital = Structure.tableId(project, Structure.CAPITAL, "شريك");
+        Entries.moved(project, capital, false, 1000);
+        Entries.distributed(project, Structure.addDistribution(project, "شريك", capital), 400);
+        final @NotNull Workbook book = book(project);
+        final @NotNull String remaining = figureOf(book, Structure.DISTRIBUTIONS, "المتبقي");
+        assertTrue(book.formula(Structure.DISTRIBUTIONS, remaining).startsWith(figureOf(book, Structure.DISTRIBUTIONS, "المستحقات") + "-"),
+                book.formula(Structure.DISTRIBUTIONS, remaining));
+        assertEquals(book.value(Structure.DISTRIBUTIONS, remaining), "600", "1,000 due less the 400 taken");
+        final @NotNull String surplus = book.beside("الخلاصة", "الفائض\n( المبلغ المفروض بالحساب)");
+        assertTrue(book.formula("الخلاصة", surplus).endsWith("-" + book.beside("الخلاصة", Structure.DISTRIBUTIONS)), book.formula("الخلاصة", surplus));
+        assertEquals(List.of(book.value("الخلاصة", book.beside("الخلاصة", Structure.DISTRIBUTIONS)), book.value("الخلاصة", surplus), book.value("الخلاصة", "F4"),
+                book.value("الخلاصة", "F6")), List.of("400", "600", "600", "TRUE"), "the payout above zero, taken off the surplus and out of the bank");
     }
 }

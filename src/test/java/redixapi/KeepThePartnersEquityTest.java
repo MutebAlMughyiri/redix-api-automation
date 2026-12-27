@@ -97,7 +97,7 @@ public class KeepThePartnersEquityTest {
         Entries.approved(project, Map.of("amount", 200));
         Entries.distributed(project, distributions.get("A"), 100);
         final @NotNull JsonPath summary = summaryOf(project);
-        assertEquals(figures(summary, "revenue", "expenses", "netProfit", "capital", "distributions", "surplus"), List.of("500", "200", "300", "1000", "-100", "1200"));
+        assertEquals(figures(summary, "revenue", "expenses", "netProfit", "capital", "distributions", "surplus"), List.of("500", "200", "300", "1000", "100", "1200"));
         assertEquals(figures(summary, "completionPercent"), List.of("14.29"), "expenses over expenses and the surplus, 200 / 1,400");
         assertFalse(summary.getList("revenueCategories.collectMany { it.items }.name").contains(Structure.CAPITAL), "capital is never revenue");
     }
@@ -107,12 +107,14 @@ public class KeepThePartnersEquityTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String table = partnersOf(project, 1000, "A").get("A");
         Entries.distributed(project, table, 400);
+        assertEquals(Accounts.balanceOf(project, Accounts.bank(project)), 600.0, "400 «سحب مبلغ» taken out of the 1,000 put in");
         final @NotNull JsonPath before = distributionsOf(project);
         assertEquals(figures(before, "tables[0].partner.remaining"), List.of("600"));
         assertFalse(before.getBoolean("tables[0].partner.isOverdrawn"), "600 remains");
         Entries.distributed(project, table, 1100);
         final @NotNull JsonPath report = distributionsOf(project);
-        assertEquals(figures(report, "tables[0].total", "tables[0].partner.remaining"), List.of("-1500", "-500"));
+        assertEquals(figures(report, "tables[0].total", "tables[0].partner.remaining"), List.of("1500", "-500"));
+        assertEquals(Accounts.balanceOf(project, Accounts.bank(project)), -500.0, "1,500 taken out of 1,000");
         assertTrue(report.getBoolean("tables[0].partner.isOverdrawn"), "1,500 taken of 1,000 due");
     }
 
@@ -319,9 +321,9 @@ public class KeepThePartnersEquityTest {
         assertEquals(Accounts.balanceOf(project, Accounts.bank(project)), 700.0, "300 paid out of 1,000");
         paidOut(project, table, returnedKey, true, 100);
         assertEquals(Accounts.balanceOf(project, Accounts.bank(project)), 800.0, "100 of it came back");
-        assertEquals(figures(summaryOf(project), "capital", "distributions", "surplus"), List.of("1000", "-200", "800"));
+        assertEquals(figures(summaryOf(project), "capital", "distributions", "surplus"), List.of("1000", "200", "800"));
         assertEquals(figures(distributionsOf(project), "tables[0].rows[0].amount", "tables[0].rows[1].amount", "tables[0].total", "tables[0].partner.remaining"),
-                List.of("-300", "100", "-200", "800"));
+                List.of("300", "-100", "200", "800"));
     }
 
     @Test(description = "A distribution tables swap hands a payout that came back over as a deposit and back again and no balance moves", testName = "764220f2-6d84-43cd-bce7-7f78ad4d6d36", priority = 17,
@@ -337,13 +339,13 @@ public class KeepThePartnersEquityTest {
         final @NotNull String key = Structure.key(project, "مرتجع");
         final @NotNull String out = paidOut(project, table, key, false, 300), back = paidOut(project, table, key, true, 100);
         savedTicking(project, table, capital, List.of(Map.of("columnId", movementId, "isRequired", false))).then().statusCode(200);
-        assertEquals(kept(project, back, key), List.of(100.0, "plus", "null"), "came back, so «إيداع مبلغ»");
-        assertEquals(kept(project, out, key), List.of(-300.0, "none", "null"), "a payout with no movement is taken out");
+        assertEquals(kept(project, back, key), List.of(-100.0, "plus", "null"), "came back, so «إيداع مبلغ»");
+        assertEquals(kept(project, out, key), List.of(300.0, "none", "null"), "a payout with no movement is kept as typed");
         assertEquals(Accounts.balanceOf(project, Accounts.bank(project)), 800.0);
         refusedAs(savedTicking(project, table, capital, List.of()), 409, "minusCounted");
         savedTicking(project, table, capital, List.of(Map.of("columnId", returnedId, "isRequired", false))).then().statusCode(200);
-        assertEquals(kept(project, back, key), List.of(100.0, "none", "true"), "«إيداع مبلغ» goes back as «مرتجع» ticked");
-        assertEquals(kept(project, out, key), List.of(-300.0, "none", "null"));
+        assertEquals(kept(project, back, key), List.of(-100.0, "none", "true"), "«إيداع مبلغ» goes back as «مرتجع» ticked");
+        assertEquals(kept(project, out, key), List.of(300.0, "none", "null"));
         assertEquals(Accounts.balanceOf(project, Accounts.bank(project)), 800.0);
     }
 }
