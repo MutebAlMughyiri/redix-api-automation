@@ -5,6 +5,7 @@ package redixapi;
 
 import io.restassured.path.json.JsonPath;
 import io.restassured.path.json.config.JsonPathConfig;
+import io.restassured.response.Response;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Accounts;
@@ -282,12 +283,26 @@ public class KeepThePartnersEquityTest {
     }
 
     /** A payout of amount the admin recorded in the distribution table tableId, which asks no «نوع الحركة», «مرتجع» under returnedKey ticked or not, sent and approved. */
-    private static void paidOut(final @NotNull String projectId, final @NotNull String tableId, final @NotNull String returnedKey, final boolean returned, final int amount) {
+    private static @NotNull String paidOut(final @NotNull String projectId, final @NotNull String tableId, final @NotNull String returnedKey, final boolean returned, final int amount) {
         final @NotNull String entryId = Entries.record(Api.asAdmin(), projectId, Map.of("id", UUID.randomUUID().toString(), "tableId", tableId, "itemId",
                 Structure.itemId(projectId, Structure.DISTRIBUTIONS), "accountId", Accounts.bank(projectId), "date", Projects.today().toString(), "description", "Payout", "amount", amount,
                 "columnValues", returned ? Map.of(returnedKey, "true") : Map.of())).then().statusCode(201).extract().path("id");
         Entries.submit(projectId, entryId);
         Entries.approve(projectId, entryId);
+        return entryId;
+    }
+
+    /** The partner's table «A» of توزيعات الأرباح, for their capital table capitalTableId, saved ticking ticks as its minus column; what it answers. */
+    private static @NotNull Response savedTicking(final @NotNull String projectId, final @NotNull String tableId, final @NotNull String capitalTableId,
+            final @NotNull List<Map<String, Object>> ticks) {
+        return Structure.editTable(Api.asAdmin(), projectId, Structure.itemId(projectId, Structure.DISTRIBUTIONS), tableId, Map.of("name", "A", "columns", ticks, "capitalTableId",
+                capitalTableId));
+    }
+
+    /** The payout's amount, its movement type and what it keeps under key. */
+    private static @NotNull List<Object> kept(final @NotNull String projectId, final @NotNull String entryId, final @NotNull String key) {
+        final @NotNull JsonPath read = Entries.read(projectId, entryId);
+        return List.of(read.getDouble("entry.amount"), read.getString("entry.movement"), String.valueOf(new JsonPath(read.getString("entry.columnValues")).getString(key)));
     }
 
     @Test(description = "A payout is taken out of its account with no movement type and ticked returned it comes back", testName = "ca5a3111-5af2-40dd-8279-29a9d229a38f", priority = 16, groups = "UC-016")
@@ -307,5 +322,28 @@ public class KeepThePartnersEquityTest {
         assertEquals(figures(summaryOf(project), "capital", "distributions", "surplus"), List.of("1000", "-200", "800"));
         assertEquals(figures(distributionsOf(project), "tables[0].rows[0].amount", "tables[0].rows[1].amount", "tables[0].total", "tables[0].partner.remaining"),
                 List.of("-300", "100", "-200", "800"));
+    }
+
+    @Test(description = "A distribution tables swap hands a payout that came back over as a deposit and back again and no balance moves", testName = "764220f2-6d84-43cd-bce7-7f78ad4d6d36", priority = 17,
+            groups = "UC-016")
+    public void aDistributionTablesSwapHandsAPayoutThatCameBackOverAsADepositAndBackAgainAndNoBalanceMoves() {
+        final @NotNull String project = Projects.approved();
+        Structure.addCapital(project, "A");
+        final @NotNull String capital = Structure.tableId(project, Structure.CAPITAL, "A");
+        Entries.moved(project, capital, false, 1000);
+        final @NotNull String returnedId = Structure.newColumn(project, "مرتجع", "toggle"), movementId = Structure.columnId(project, Structure.MOVEMENT_TYPE);
+        final @NotNull String table = given(Api.asAdmin()).body(Map.of("name", "A", "columns", List.of(Map.of("columnId", returnedId, "isRequired", false)), "capitalTableId", capital))
+                .post("/projects/" + project + "/items/" + Structure.itemId(project, Structure.DISTRIBUTIONS) + "/tables").then().statusCode(201).extract().path("id");
+        final @NotNull String key = Structure.key(project, "مرتجع");
+        final @NotNull String out = paidOut(project, table, key, false, 300), back = paidOut(project, table, key, true, 100);
+        savedTicking(project, table, capital, List.of(Map.of("columnId", movementId, "isRequired", false))).then().statusCode(200);
+        assertEquals(kept(project, back, key), List.of(100.0, "plus", "null"), "came back, so «إيداع مبلغ»");
+        assertEquals(kept(project, out, key), List.of(-300.0, "none", "null"), "a payout with no movement is taken out");
+        assertEquals(Accounts.balanceOf(project, Accounts.bank(project)), 800.0);
+        refusedAs(savedTicking(project, table, capital, List.of()), 409, "minusCounted");
+        savedTicking(project, table, capital, List.of(Map.of("columnId", returnedId, "isRequired", false))).then().statusCode(200);
+        assertEquals(kept(project, back, key), List.of(100.0, "none", "true"), "«إيداع مبلغ» goes back as «مرتجع» ticked");
+        assertEquals(kept(project, out, key), List.of(-300.0, "none", "null"));
+        assertEquals(Accounts.balanceOf(project, Accounts.bank(project)), 800.0);
     }
 }
