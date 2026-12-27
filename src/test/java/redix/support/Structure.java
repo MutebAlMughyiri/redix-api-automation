@@ -171,12 +171,12 @@ public final class Structure {
         return (String) item(projectId, name).get("id");
     }
 
-    /** The item's tables in its sheet's order: named ones and contracts. */
     /** The id of the item's first table. */
     public static @NotNull String firstTableId(final @NotNull String projectId, final @NotNull String itemId) {
         return tablesOf(projectId, itemId).getString("[0].id");
     }
 
+    /** The item's tables in its sheet's order: named ones and contracts. */
     public static @NotNull JsonPath tablesOf(final @NotNull String projectId, final @NotNull String itemId) {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/items/" + itemId + "/tables").then().statusCode(200).extract().jsonPath();
     }
