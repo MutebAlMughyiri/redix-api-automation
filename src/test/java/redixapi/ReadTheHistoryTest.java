@@ -267,4 +267,28 @@ public class ReadTheHistoryTest {
         given(Api.asAdmin()).body(Map.of("roleName", "Site engineer")).put(path + "/users/" + person.id() + "/role-name").then().statusCode(200);
         assertEquals(History.said(Api.asAdmin(), project, "?area=people").getFirst(), "created roleName Site engineer");
     }
+
+    @Test(description = "A permission and a table given and taken read given and taken, as «منح» and «سحب» say", testName = "dfc4dee9-45d3-49f7-8def-7006c2f59218", priority = 17, groups = "UC-069")
+    public void aPermissionAndATableGivenAndTakenReadGivenAndTaken() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person sara = People.in(project);
+        final @NotNull String permission = "/projects/" + project + "/users/" + sara.id() + "/permissions/approveEntries";
+        given(Api.asAdmin()).post(permission).then().statusCode(200);
+        given(Api.asAdmin()).delete(permission).then().statusCode(200);
+        final @NotNull String table = Structure.addTable(project, Structure.addCapital(project, "سعد"), "زيد");
+        People.seeTables(project, sara.id(), false, table).then().statusCode(200);
+        People.seeTables(project, sara.id(), true, table).then().statusCode(200);
+        final @NotNull List<Map<String, Object>> lines = History.of(Api.asAdmin(), project, "?area=people").subList(0, 4);
+        assertEquals(lines.stream().map(line -> line.get("action") + " " + line.get("thing")).toList(),
+                List.of("given tableSight", "taken tableSight", "taken permission", "given permission"));
+    }
+
+    @Test(description = "Taking a permission the person does not hold writes no line", testName = "d619b775-93fa-46c3-b2fa-0fabe59c64e3", priority = 18, groups = "UC-069")
+    public void takingAPermissionThePersonDoesNotHoldWritesNoLine() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person sara = People.in(project);
+        final @NotNull Object before = newestLine(project);
+        given(Api.asAdmin()).delete("/projects/" + project + "/users/" + sara.id() + "/permissions/approveEntries").then().statusCode(200);
+        assertEquals(newestLine(project), before);
+    }
 }
