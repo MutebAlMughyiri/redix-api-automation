@@ -46,7 +46,7 @@ public class PermissionsTest {
             "seePartnersEquity", "deleteItems");
 
     /** The routes that change something open to anyone: asking for a code, signing in with it, renewing, Google's last step. */
-    private static final @NotNull Set<String> OPEN_CHANGES = Set.of("POST /auth/email-code", "POST /auth/email-code/finish", "POST /auth/refresh", "POST /auth/google/finish");
+    private static final @NotNull Set<String> OPEN_CHANGES = Set.of("POST /auth/sign-in-code", "POST /auth/sign-in-code/finish", "POST /auth/refresh", "POST /auth/google/finish");
 
     private static @NotNull List<String> permissionsOf(final @NotNull String token, final @NotNull String projectId) {
         return given(Api.as(token)).get("/projects").then().statusCode(200).extract().path("find { it.id == '" + projectId + "' }.permissions");

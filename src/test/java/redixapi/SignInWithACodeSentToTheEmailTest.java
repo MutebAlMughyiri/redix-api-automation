@@ -48,7 +48,7 @@ public class SignInWithACodeSentToTheEmailTest {
 
     /** Asks for the code of login in language. */
     private static @NotNull Response askForCode(final @NotNull String login, final @NotNull String language) {
-        return given(Api.anonymous()).header("Accept-Language", language).body(AskRequest.builder().login(login).build()).post("/auth/email-code");
+        return given(Api.anonymous()).header("Accept-Language", language).body(AskRequest.builder().login(login).build()).post("/auth/sign-in-code");
     }
 
     /** The email that reached address once the code of login was asked for in language. */
@@ -60,7 +60,7 @@ public class SignInWithACodeSentToTheEmailTest {
 
     /** Signs login in with code on install, whatever the API answers. */
     private static @NotNull Response finishOn(final @NotNull String login, final @NotNull String code, final @NotNull String install) {
-        return given(Api.anonymous()).body(SignInRequest.builder().login(login).install(install).code(code).build()).post("/auth/email-code/finish");
+        return given(Api.anonymous()).body(SignInRequest.builder().login(login).install(install).code(code).build()).post("/auth/sign-in-code/finish");
     }
 
     private static @NotNull String wrongCode(final @NotNull String code) {
@@ -490,7 +490,7 @@ public class SignInWithACodeSentToTheEmailTest {
     public void aSignInRequestWhoseBodyIsNotJsonIsRefused() {
         final @NotNull Person person = person();
         for (final @NotNull String body : List.of("not json", "{\"login\": ")) {
-            for (final @NotNull String path : List.of("/auth/email-code", "/auth/email-code/finish", "/auth/refresh", "/auth/google/finish")) {
+            for (final @NotNull String path : List.of("/auth/sign-in-code", "/auth/sign-in-code/finish", "/auth/refresh", "/auth/google/finish")) {
                 refusedAs(given(Api.anonymous()).body(body).post(path), 400, "badRequest");
             }
             refusedAs(given(person.asked()).body(body).post("/auth/biometrics"), 400, "badRequest");
@@ -509,5 +509,15 @@ public class SignInWithACodeSentToTheEmailTest {
         final @NotNull GoogleReturn back = googleReturn(VERIFIER);
         assertTrue(back.appLink().contains("?code="), "the first return hands a code");
         assertEquals(back.appLink(), APP + ":/google-signed-in", "Google trades its code once, so the same return again hands none");
+    }
+
+    @Test(description = "The sign-in code is asked for and typed at sign-in-code alone; the old email-code paths answer nothing",
+            testName = "dd289854-a4df-49d5-8a36-52e491120c07", priority = 45, groups = "UC-002")
+    public void theSignInCodeIsAskedForAndTypedAtSignInCodeAloneTheOldEmailCodePathsAnswerNothing() {
+        final @NotNull Person person = person();
+        askForCode(person.email(), "en").then().statusCode(202);
+        for (final @NotNull String path : List.of("/auth/email-code", "/auth/email-code/finish")) {
+            given(Api.anonymous()).body(AskRequest.builder().login(person.email()).build()).post(path).then().statusCode(404);
+        }
     }
 }

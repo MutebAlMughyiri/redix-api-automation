@@ -53,7 +53,7 @@ public class SignInByTelegramTest {
 
     /** Asks for the code of login in language. */
     private static @NotNull Response askForCode(final @NotNull String login, final @NotNull String language) {
-        return given(Api.anonymous()).header("Accept-Language", language).body(AskRequest.builder().login(login).build()).post("/auth/email-code");
+        return given(Api.anonymous()).header("Accept-Language", language).body(AskRequest.builder().login(login).build()).post("/auth/sign-in-code");
     }
 
     /** The code the bot sent user once login's code was asked for. */

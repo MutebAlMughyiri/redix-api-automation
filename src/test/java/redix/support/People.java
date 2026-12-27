@@ -95,7 +95,7 @@ public final class People {
 
     /** Asks for the code of login, as anyone may. */
     public static @NotNull Response askForCode(final @NotNull String login) {
-        return given(Api.anonymous()).body(AskRequest.builder().login(login).build()).post("/auth/email-code");
+        return given(Api.anonymous()).body(AskRequest.builder().login(login).build()).post("/auth/sign-in-code");
     }
 
     /** The code mailed to email once it is asked for, as its login. */
@@ -107,7 +107,7 @@ public final class People {
 
     /** Signs login in with code on INSTALL, whatever the API answers. */
     public static @NotNull Response finish(final @NotNull String login, final @NotNull String code) {
-        return given(Api.anonymous()).body(SignInRequest.builder().login(login).install(INSTALL).code(code).build()).post("/auth/email-code/finish");
+        return given(Api.anonymous()).body(SignInRequest.builder().login(login).install(INSTALL).code(code).build()).post("/auth/sign-in-code/finish");
     }
 
     /** Signs email in with the code mailed to it, making its account when none holds it (redix-api #190 R19). */

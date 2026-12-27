@@ -53,7 +53,7 @@ public class EmailTheNoticesTest {
     private static @NotNull Person signedInIn(final @NotNull Person person, final @NotNull String language) {
         final @NotNull String code = People.codeFor(person.email());
         final @NotNull String token = given(Api.anonymous()).header("Accept-Language", language)
-                .body(SignInRequest.builder().login(person.email()).install(People.INSTALL).code(code).build()).post("/auth/email-code/finish")
+                .body(SignInRequest.builder().login(person.email()).install(People.INSTALL).code(code).build()).post("/auth/sign-in-code/finish")
                 .then().statusCode(200).extract().path("accessToken");
         return new Person(person.id(), person.email(), token);
     }
