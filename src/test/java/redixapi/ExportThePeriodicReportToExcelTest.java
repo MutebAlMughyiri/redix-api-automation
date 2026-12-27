@@ -17,6 +17,7 @@ import redix.support.Workbook;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
@@ -153,17 +154,15 @@ public class ExportThePeriodicReportToExcelTest {
         assertEquals(book.sheets().stream().map(book::isHidden).toList(), List.of(false, false, false, true));
     }
 
-    @Test(description = "Each summary lines name opens its sheet and each sheet links back outside what prints", testName = "3859fd59-9785-48ff-90d4-2d5f11f4dc51", priority = 7, groups = "UC-055")
-    public void eachSummaryLinesNameOpensItsSheetAndEachSheetLinksBackOutsideWhatPrints() {
+    @Test(description = "Each summary lines name opens its sheet and no sheet links back", testName = "3859fd59-9785-48ff-90d4-2d5f11f4dc51", priority = 7, groups = "UC-055")
+    public void eachSummaryLinesNameOpensItsSheetAndNoSheetLinksBack() {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of("amount", 320));
         final @NotNull Workbook book = book(project);
         assertEquals(book.link("الخلاصة", book.find("الخلاصة", "العظم")), "'" + Structure.ITEM + "'!A1");
-        final @NotNull String back = book.find(Structure.ITEM, "← الخلاصة");
-        assertEquals(book.link(Structure.ITEM, back), "'الخلاصة'!A1");
-        final @NotNull String printed = book.printArea(Structure.ITEM);
-        final @NotNull String lastPrinted = printed.substring(printed.lastIndexOf('$', printed.lastIndexOf('$') - 1) + 1, printed.lastIndexOf('$'));
-        assertTrue(lastPrinted.compareTo(back.replaceAll("[0-9]", "")) < 0, back + " lies inside what prints: " + printed);
+        for (final @NotNull String sheet : book.sheets()) {
+            assertFalse(book.shows(sheet, "← الخلاصة"), sheet + " links back");
+        }
     }
 
     @Test(description = "Every sheet prints on A4 one wide with the project and report number at its foot and across the page from eight columns", testName = "1ddda7ee-0cdb-495f-95d5-256a21d8eebb", priority = 8, groups = "UC-055")
@@ -248,22 +247,32 @@ public class ExportThePeriodicReportToExcelTest {
         assertEquals(book.fill("الخلاصة", book.find("الخلاصة", Accounts.BANK)), "");
     }
 
-    @Test(description = "A partners distributions sheet shows what remains as what is due less what was taken and the surplus takes the distributions off",
+    @Test(description = "A partners lines are formulas reading the capital sheet and the summary and what remains is what is due less what was taken",
             testName = "bc8b5577-9140-43f4-8269-8c7ea599d20d", priority = 14, groups = "UC-055")
-    public void aPartnersDistributionsSheetShowsWhatRemainsAsWhatIsDueLessWhatWasTakenAndTheSurplusTakesTheDistributionsOff() {
+    public void aPartnersLinesAreFormulasReadingTheCapitalSheetAndTheSummaryAndWhatRemainsIsWhatIsDueLessWhatWasTaken() {
         final @NotNull String project = Projects.approved();
-        Structure.addCapital(project, "شريك");
+        Structure.addCapital(project, "شريك", "آخر");
         final @NotNull String capital = Structure.tableId(project, Structure.CAPITAL, "شريك");
-        Entries.moved(project, capital, false, 1000);
+        Entries.moved(project, capital, false, 600);
+        Entries.moved(project, Structure.tableId(project, Structure.CAPITAL, "آخر"), false, 400);
+        Entries.sold(project, 500);
         Entries.distributed(project, Structure.addDistribution(project, "شريك", capital), 400);
         final @NotNull Workbook book = book(project);
-        final @NotNull String remaining = figureOf(book, Structure.DISTRIBUTIONS, "المتبقي");
-        assertTrue(book.formula(Structure.DISTRIBUTIONS, remaining).startsWith(figureOf(book, Structure.DISTRIBUTIONS, "المستحقات") + "-"),
-                book.formula(Structure.DISTRIBUTIONS, remaining));
-        assertEquals(book.value(Structure.DISTRIBUTIONS, remaining), "600", "1,000 due less the 400 taken");
+        final @NotNull String sheet = Structure.DISTRIBUTIONS, of = "'" + Structure.CAPITAL + "'!";
+        final @NotNull String partnerCapital = figureOf(book, sheet, "رأس المال"), share = figureOf(book, sheet, "نسبة الشريك");
+        final @NotNull String rate = figureOf(book, sheet, "نسبة الربح"), profit = figureOf(book, sheet, "الربح"), due = figureOf(book, sheet, "المستحقات");
+        final @NotNull String remaining = figureOf(book, sheet, "المتبقي");
+        assertTrue(book.formula(sheet, partnerCapital).startsWith(of), book.formula(sheet, partnerCapital));
+        assertTrue(book.formula(sheet, share).startsWith(partnerCapital + "/" + of), book.formula(sheet, share));
+        assertTrue(book.formula(sheet, rate).startsWith("'الخلاصة'!B"), book.formula(sheet, rate));
+        assertEquals(List.of(book.formula(sheet, profit), book.formula(sheet, due)), List.of("ROUND(" + partnerCapital + "*" + rate + ",4)", partnerCapital + "+" + profit));
+        assertTrue(book.formula(sheet, remaining).startsWith(due + "-"), book.formula(sheet, remaining));
+        assertEquals(Stream.of(partnerCapital, share, rate, profit, due, remaining).map(cell -> book.value(sheet, cell)).toList(), List.of("600", "0.6", "0.5", "300", "900", "500"),
+                "600 of 1,000 capital, half of it the net profit of 500, and 400 taken");
+        assertTrue(book.width(sheet, share.replaceAll("[0-9]", "")) >= "-100.0000000000%".length(), "a share's ten decimals fit, never #####");
         final @NotNull String surplus = book.beside("الخلاصة", "الفائض\n( المبلغ المفروض بالحساب)");
         assertTrue(book.formula("الخلاصة", surplus).endsWith("-" + book.beside("الخلاصة", Structure.DISTRIBUTIONS)), book.formula("الخلاصة", surplus));
         assertEquals(List.of(book.value("الخلاصة", book.beside("الخلاصة", Structure.DISTRIBUTIONS)), book.value("الخلاصة", surplus), book.value("الخلاصة", "F4"),
-                book.value("الخلاصة", "F6")), List.of("400", "600", "600", "TRUE"), "the payout above zero, taken off the surplus and out of the bank");
+                book.value("الخلاصة", "F6")), List.of("400", "1100", "1100", "TRUE"), "the payout above zero, taken off the surplus and out of the accounts");
     }
 }
