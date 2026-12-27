@@ -26,6 +26,29 @@ public class ReconcileAccountBalancesTest {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/reconciliations/latest").then().statusCode(200).extract().jsonPath();
     }
 
+    /** A project whose bank holds 700 and whose custody «كاش» 300 by their books, the custody disabled when disabled: its id, then the bank's. */
+    private static @NotNull List<String> heldInTwoAccounts(final boolean disabled) {
+        final @NotNull String project = Projects.approved();
+        Structure.addCapital(project, "شريك");
+        final @NotNull String capital = Entries.capital(project, Structure.tableId(project, Structure.CAPITAL, "شريك"), Api.asAdmin(), false, 1000);
+        Entries.submit(project, capital);
+        Entries.approve(project, capital);
+        final @NotNull String bank = Accounts.bank(project);
+        final @NotNull String cash = Accounts.named(project, "كاش");
+        Accounts.transfer(Api.asAdmin(), project, bank, cash, 300, "").then().statusCode(200);
+        if (disabled) {
+            given(Api.asAdmin()).post("/projects/" + project + "/accounts/" + cash + "/disable").then().statusCode(200);
+        }
+        return List.of(project, bank);
+    }
+
+    /** The surplus, the counted total and the difference the latest reconciliation answers, and the difference the summary shows. */
+    private static @NotNull List<Double> figures(final @NotNull String projectId) {
+        final @NotNull JsonPath checked = latest(projectId);
+        final double summary = given(Api.asAdmin()).get("/projects/" + projectId + "/summary").then().statusCode(200).extract().jsonPath().getDouble("reconciliationDifference");
+        return List.of(checked.getDouble("surplus"), checked.getDouble("actualTotal"), checked.getDouble("difference"), summary);
+    }
+
     @Test(description = "The difference is the actual balances less the surplus", testName = "a2e53409-bbb0-480f-a851-5f013bb8d7a2", priority = 1, groups = "UC-041")
     public void theDifferenceIsTheActualBalancesLessTheSurplus() {
         final @NotNull String project = Projects.approved();
@@ -43,6 +66,22 @@ public class ReconcileAccountBalancesTest {
         final @NotNull JsonPath checked = latest(project);
         assertEquals(checked.getList("balances.findAll { it.wasChecked }.accountId"), List.of(first, cash));
         assertEquals(checked.getList("balances.findAll { !it.wasChecked }.accountId"), List.of(later));
+    }
+
+    @Test(description = "An account the count leaves out, a disabled one too, counts at its books balance and adds nothing to the difference", testName = "6ed04a76-9adb-44ff-8b37-14ebbd8969bc", priority = 6, groups = "UC-041")
+    public void anAccountTheCountLeavesOutADisabledOneTooCountsAtItsBooksBalanceAndAddsNothingToTheDifference() {
+        for (final boolean disabled : List.of(false, true)) {
+            final @NotNull List<String> held = heldInTwoAccounts(disabled);
+            Accounts.count(held.get(0), Map.of(held.get(1), 700)).then().statusCode(200);
+            assertEquals(figures(held.get(0)), List.of(1000.0, 1000.0, 0.0, 0.0), "disabled " + disabled);
+        }
+    }
+
+    @Test(description = "A counted account holding less than its books shows the shortfall as the difference, whatever was left out", testName = "dad450b4-c18d-4de0-b440-0d3b93ca118c", priority = 7, groups = "UC-041")
+    public void aCountedAccountHoldingLessThanItsBooksShowsTheShortfallAsTheDifferenceWhateverWasLeftOut() {
+        final @NotNull List<String> held = heldInTwoAccounts(false);
+        Accounts.count(held.get(0), Map.of(held.get(1), 650.50)).then().statusCode(200);
+        assertEquals(figures(held.get(0)), List.of(1000.0, 950.5, -49.5, -49.5));
     }
 
     @Test(description = "A balance that is no number is refused as an amount", testName = "ee69c644-0209-4220-94f2-d15dffea0002", priority = 2, groups = "UC-041")
