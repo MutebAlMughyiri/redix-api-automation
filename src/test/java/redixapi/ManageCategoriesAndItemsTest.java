@@ -814,4 +814,15 @@ public class ManageCategoriesAndItemsTest {
         given(People.in(project, "deleteCategories", "disableItems", "deleteTables").asked()).delete(item(project, Structure.EMPTY_ITEM)).then().statusCode(403);
         given(People.in(project, "deleteItems").asked()).delete(item(project, Structure.EMPTY_ITEM)).then().statusCode(200);
     }
+
+    @Test(description = "Reordering an items tables asks to edit tables not items", testName = "f8bc3864-291d-4684-869f-9847971ce641", priority = 66, groups = "UC-012")
+    public void reorderingAnItemsTablesAsksToEditTablesNotItems() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String item = Structure.itemId(project, Structure.OTHER_ITEM);
+        final @NotNull List<String> order = List.of(Structure.addTable(project, item, "Villa 1"), Structure.firstTableId(project, item));
+        final @NotNull String reorder = tables(project, item) + "/reorder";
+        given(People.in(project, "editItems").asked()).body(Map.of("ids", order)).post(reorder).then().statusCode(403);
+        given(People.in(project, "editTables").asked()).body(Map.of("ids", order)).post(reorder).then().statusCode(200);
+        assertEquals(Structure.tablesOf(project, item).getList("id"), order);
+    }
 }
