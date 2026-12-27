@@ -55,22 +55,31 @@ public class AttachASharedFileToARecordedEntryTest {
         assertTrue(attachable(Api.asAdmin(), project).containsAll(List.of(bare, filed, paid)));
     }
 
-    @Test(description = "10c_a deduction a credit note and a removed entry are not listed and cannot take one", testName = "69a1a3c9-dc8e-4bd3-baf4-e3c50627bebe", priority = 2, groups = "UC-039")
-    public void _10cADeductionACreditNoteAndARemovedEntryAreNotListedAndCannotTakeOne() {
+    @Test(description = "A removed entry is not listed and cannot take one", testName = "69a1a3c9-dc8e-4bd3-baf4-e3c50627bebe", priority = 2, groups = "UC-039")
+    public void aRemovedEntryIsNotListedAndCannotTakeOne() {
         final @NotNull String project = Projects.approved();
-        final @NotNull String deduction = Entries.purchase(project, Map.of("amount", 50, "movement", "minus", "description", "Discount", "submit", true));
-        final @NotNull String credit = Entries.purchase(project, Map.of("amount", 80, "movement", "minus", "submit", true));
         final @NotNull String removed = Entries.purchase(project, Map.of("submit", true));
         Entries.approve(project, removed);
         given(Api.asAdmin()).post("/projects/" + project + "/users/" + People.admin().userId() + "/permissions/removeApprovedEntries").then().statusCode(200);
         given(Api.asAdmin()).delete("/projects/" + project + "/entries/" + removed).then().statusCode(200);
-        final @NotNull List<String> listed = attachable(Api.asAdmin(), project);
-        for (final String entry : List.of(deduction, credit, removed)) {
-            assertFalse(listed.contains(entry), entry + " is listed");
-        }
-        refusedAs(attach(Api.asAdmin(), project, deduction, file(project)), 409, "entryNotAttachable");
-        refusedAs(attach(Api.asAdmin(), project, credit, file(project)), 409, "entryNotAttachable");
+        assertFalse(attachable(Api.asAdmin(), project).contains(removed), removed + " is listed");
         attach(Api.asAdmin(), project, removed, file(project)).then().statusCode(404);
+    }
+
+    @Test(description = "An entry whose amount is minus, a partner's withdrawal among them, is listed and takes a file", testName = "ea9295bd-d174-40f3-9826-0ee90adbf175", priority = 16, groups = "UC-039")
+    public void anEntryWhoseAmountIsMinusAPartnersWithdrawalAmongThemIsListedAndTakesAFile() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String deduction = Entries.purchase(project, Map.of("amount", 50, "movement", "minus", "description", "Discount", "submit", true));
+        Structure.addCapital(project, "Partner One");
+        final @NotNull String withdrawal = Entries.capital(project, Structure.tableId(project, Structure.CAPITAL, "Partner One"), Api.asAdmin(), true, 300);
+        Entries.submit(project, withdrawal);
+        Entries.approve(project, withdrawal);
+        assertTrue(attachable(Api.asAdmin(), project).containsAll(List.of(deduction, withdrawal)));
+        for (final @NotNull String entry : List.of(deduction, withdrawal)) {
+            final @NotNull String receipt = file(project);
+            attach(Api.asAdmin(), project, entry, receipt).then().statusCode(200);
+            assertTrue(Entries.read(project, entry).getList("attachments.attachmentId").contains(receipt));
+        }
     }
 
     @Test(description = "10f_field lists and attaches to their own alone", testName = "5380611c-17d0-4d9e-9b9a-9ba7d24c701b", priority = 3, groups = "UC-039")
