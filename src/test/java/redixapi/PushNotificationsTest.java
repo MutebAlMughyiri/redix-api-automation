@@ -13,6 +13,7 @@ import redix.support.Entries;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
+import redix.support.Projects.Registered;
 import redix.support.Push;
 import redix.support.Push.Pushed;
 import redix.support.Words;
@@ -22,6 +23,7 @@ import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertTrue;
 import static redix.support.Api.refusedAs;
 
@@ -197,5 +199,31 @@ public class PushNotificationsTest {
         assertEquals(android.get("category"), "WORK");
         assertEquals(((Map<?, ?>) android.get("notification")).get("importance"), "NORMAL");
         assertEquals(Push.next(firebase, welcome).message().get("android"), Map.of("priority", "HIGH"), "Firebase refuses a field it does not know");
+    }
+
+    @Test(description = "UC-036 R5: a rejected request to join is pushed titled REDIX, the project it asked for left unnamed (the owner, 28 Dec 2026)", testName = "70f3158f-27a7-4d90-b5c2-fb2cdf5e90b1", priority = 10, groups = "UC-036")
+    public void aRejectedRequestToJoinIsPushedTitledRedix() {
+        final @NotNull Registered person = Projects.newcomer();
+        final @NotNull String token = Push.token();
+        keep(person.asked(), "firebase", token, "en").then().statusCode(204);
+        final @NotNull String request = given(person.asked()).body(Map.of("projectId", project)).post("/join-requests").then().statusCode(201).extract().path("id");
+        given(Api.asAdmin()).body(Map.of("reason", "We are full")).post("/projects/" + project + "/join-requests/" + request + "/reject").then().statusCode(200);
+        final @NotNull Pushed rejected = Push.next(token, "");
+        assertEquals(rejected.title(), Words.of("en", "app.title"));
+        assertEquals(rejected.text(), Words.of("en", "notifications.joinRequestRejected"));
+        assertEquals(rejected.row().get("projectName"), "");
+    }
+
+    @Test(description = "UC-036 R5: a request to join let in is pushed titled its project's name, not REDIX", testName = "f2b5d50b-bd78-4472-bb5b-7f01f779a3be", priority = 11, groups = "UC-036")
+    public void aRequestToJoinLetInIsPushedTitledItsProject() {
+        final @NotNull Registered person = Projects.newcomer();
+        final @NotNull String token = Push.token();
+        keep(person.asked(), "firebase", token, "en").then().statusCode(204);
+        final @NotNull String request = given(person.asked()).body(Map.of("projectId", project)).post("/join-requests").then().statusCode(201).extract().path("id");
+        given(Api.asAdmin()).body(Map.of()).post("/projects/" + project + "/join-requests/" + request + "/approve").then().statusCode(200);
+        final @NotNull Pushed approved = Push.next(token, "");
+        assertEquals(approved.text(), Words.of("en", "notifications.joinRequestApproved"));
+        assertEquals(approved.title(), approved.row().get("projectName"));
+        assertNotEquals(approved.title(), Words.of("en", "app.title"));
     }
 }

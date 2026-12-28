@@ -16,6 +16,7 @@ import redix.support.Entries;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
+import redix.support.Projects.Registered;
 import redix.support.Words;
 
 import java.util.List;
@@ -43,10 +44,10 @@ public class EmailTheNoticesTest {
         return given(as).get("/notifications").then().statusCode(200).extract().jsonPath().getList("findAll { it.kind == '" + kind + "' }");
     }
 
-    /** Keeps person's email choice for each kind named, true or false. */
-    private static void choose(final @NotNull Person person, final @NotNull Map<String, Boolean> byEmail) {
+    /** Keeps the email choice of whoever as is signed in as for each kind named, true or false. */
+    private static void choose(final @NotNull RequestSpecification as, final @NotNull Map<String, Boolean> byEmail) {
         final @NotNull List<Map<String, Object>> kinds = byEmail.entrySet().stream().map(chosen -> Map.<String, Object>of("kind", chosen.getKey(), "byEmail", chosen.getValue())).toList();
-        given(person.asked()).body(Map.of("kinds", kinds)).put("/me/emails").then().statusCode(204);
+        given(as).body(Map.of("kinds", kinds)).put("/me/emails").then().statusCode(204);
     }
 
     /** Signs email in again, asking in language: the person's emails' language from then on (D6). */
@@ -106,7 +107,7 @@ public class EmailTheNoticesTest {
         Emails.settle();
         assertEquals(Emails.noticesTo(decider.email(), last), List.of(), "an entry waiting is off until turned on");
 
-        choose(decider, Map.of("entrySubmitted", true));
+        choose(decider.asked(), Map.of("entrySubmitted", true));
         final @NotNull String turnedOn = Emails.last();
         Entries.waiting(project);
         assertEquals(Emails.variable(Emails.nextNotice(decider.email(), turnedOn), "TEXT"), Words.of("ar", "notifications.entrySubmitted"));
@@ -115,7 +116,7 @@ public class EmailTheNoticesTest {
     @Test(description = "UC-077 R2: each person's choices are kept, a kind turned off mails nothing, and a kind that is not one is refused unknownKind", testName = "7d75993b-ea0e-4601-b2c6-0aa376b62678", priority = 4, groups = "UC-077")
     public void eachPersonsEmailChoicesAreKeptAndAKindTurnedOffSendsNothing() {
         final @NotNull Person person = People.in(project);
-        choose(person, Map.of("addedToProject", false, "entryApproved", true));
+        choose(person.asked(), Map.of("addedToProject", false, "entryApproved", true));
         final @NotNull JsonPath choices = given(person.asked()).get("/me/emails").then().statusCode(200).extract().jsonPath();
         assertEquals(choices.getList("kinds.findAll { it.byEmail }.kind"), List.of("entryApproved"));
 
@@ -132,7 +133,7 @@ public class EmailTheNoticesTest {
     public void anAddressNeverSignedInWithGetsTheWelcomeAlone() {
         final @NotNull NewPerson typed = People.request("approveEntries").build();
         final @NotNull Person person = People.in(project, typed);
-        choose(person, Map.of("entrySubmitted", true));
+        choose(person.asked(), Map.of("entrySubmitted", true));
         final @NotNull String typedAgain = "again." + typed.getEmail();
         given(Api.asAdmin()).body(Map.of("displayName", typed.getDisplayName(), "mobile", typed.getMobile(), "email", typedAgain)).put("/users/" + person.id())
                 .then().statusCode(200);
@@ -173,5 +174,17 @@ public class EmailTheNoticesTest {
         final @NotNull String arabic = Emails.last();
         People.addExisting(Projects.approved(), person.email()).then().statusCode(201);
         assertEquals(Emails.templateOf(Emails.nextNotice(person.email(), arabic)), "welcome-ar");
+    }
+
+    @Test(description = "UC-077 R5: a rejected request to join is emailed titled REDIX, the project it asked for left unnamed (the owner, 28 Dec 2026)", testName = "5baf95f8-c4c1-4dcb-b531-3df68c89b231", priority = 8, groups = "UC-077")
+    public void aRejectedRequestToJoinIsEmailedTitledRedix() {
+        final @NotNull Registered person = Projects.newcomer();
+        choose(person.asked(), Map.of("joinRequestRejected", true));
+        final @NotNull String request = given(person.asked()).body(Map.of("projectId", project)).post("/join-requests").then().statusCode(201).extract().path("id");
+        final @NotNull String last = Emails.last();
+        given(Api.asAdmin()).body(Map.of("reason", "We are full")).post("/projects/" + project + "/join-requests/" + request + "/reject").then().statusCode(200);
+        final @NotNull String rejected = Emails.nextNotice(person.email(), last);
+        assertEquals(Emails.variable(rejected, "TITLE"), Words.of("ar", "app.title"));
+        assertEquals(Emails.variable(rejected, "TEXT"), Words.of("ar", "notifications.joinRequestRejected"));
     }
 }
