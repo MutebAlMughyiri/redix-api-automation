@@ -187,4 +187,26 @@ public class AskForAPermissionChangeTest {
         given(asker.asked()).post(requests(project) + "/" + request + "/approve").then().statusCode(200);
         assertEquals(toldOf(asker.asked(), project), List.of("addedToProject"), "the asker was told of their own request or decision");
     }
+
+    @Test(description = "Someone removed from a project has their waiting request withdrawn, so approving it cannot let them in again; another person's request still waits (the owner, 28 Dec 2026)", testName = "5e7a3484-2da9-4168-b744-9b94a91f7fd0", priority = 11, groups = "UC-009")
+    public void someoneRemovedFromAProjectHasTheirWaitingRequestWithdrawn() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person removed = People.in(project);
+        final @NotNull String withdrawn = asked(removed.asked(), project, List.of("recordEntries"));
+        final @NotNull String stays = asked(People.in(project).asked(), project, List.of("recordEntries"));
+        given(Api.asAdmin()).delete("/projects/" + project + "/users/" + removed.id() + "/permissions/readProject").then().statusCode(200);
+        assertEquals(waiting(project).getList("id"), List.of(stays));
+        given(Api.asAdmin()).post(requests(project) + "/" + withdrawn + "/approve").then().statusCode(404);
+        assertEquals(given(removed.asked()).get("/projects").then().statusCode(200).extract().<List<String>>path("findAll { it.id == '" + project + "' }"), List.of());
+    }
+
+    @Test(description = "Someone made inactive in a project has their waiting request withdrawn (the owner, 28 Dec 2026)", testName = "dde2ab01-17e6-4fe2-8cea-165a1118bb64", priority = 12, groups = "UC-009")
+    public void someoneMadeInactiveHasTheirWaitingRequestWithdrawn() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person inactive = People.in(project);
+        final @NotNull String withdrawn = asked(inactive.asked(), project, List.of("recordEntries"));
+        given(Api.asAdmin()).post("/projects/" + project + "/users/" + inactive.id() + "/disable").then().statusCode(200);
+        assertEquals(waiting(project).getList("id"), List.of());
+        given(Api.asAdmin()).post(requests(project) + "/" + withdrawn + "/approve").then().statusCode(404);
+    }
 }

@@ -211,4 +211,26 @@ public class TellPeopleWhatHappenedTest {
         Projects.approve(project);
         assertEquals(told(Api.asAdmin()).getList("findAll { it.projectId == '" + project + "' }"), List.of());
     }
+
+    @Test(description = "UC-007 R5: someone removed from a project is told nothing of the decision on their entry, even once they are back (the owner, 28 Dec 2026)", testName = "cb2d4c90-d5a8-4ca4-83b9-13d8994cbd02", priority = 20, groups = "UC-036")
+    public void someoneRemovedFromAProjectIsToldNothingOfTheDecisionOnTheirEntry() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person author = author(project);
+        final @NotNull String entry = sentBy(author, project);
+        given(Api.asAdmin()).delete("/projects/" + project + "/users/" + author.id() + "/permissions/readProject").then().statusCode(200);
+        Entries.approve(project, entry);
+        People.addExisting(project, author.email()).then().statusCode(201);
+        assertEquals(kindsAbout(author.asked(), entry), List.of());
+    }
+
+    @Test(description = "UC-007 R5: someone made inactive in a project is told nothing of the decision on their entry, even once active again (the owner, 28 Dec 2026)", testName = "b4f25205-6294-48eb-bcdb-7b30193ee074", priority = 21, groups = "UC-036")
+    public void someoneMadeInactiveIsToldNothingOfTheDecisionOnTheirEntry() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person author = author(project);
+        final @NotNull String entry = sentBy(author, project);
+        given(Api.asAdmin()).post("/projects/" + project + "/users/" + author.id() + "/disable").then().statusCode(200);
+        given(Api.asAdmin()).body(Map.of("reason", "Wrong supplier")).post("/projects/" + project + "/entries/" + entry + "/reject").then().statusCode(200);
+        given(Api.asAdmin()).post("/projects/" + project + "/users/" + author.id() + "/enable").then().statusCode(200);
+        assertEquals(kindsAbout(author.asked(), entry), List.of());
+    }
 }
