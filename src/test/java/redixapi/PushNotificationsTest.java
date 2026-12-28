@@ -183,4 +183,19 @@ public class PushNotificationsTest {
         keep(phone, "huawei", "y".repeat(4096), "ar").then().statusCode(204);
         given(Api.anonymous()).body(Map.of("service", "firebase", "token", Push.token())).put("/me/push").then().statusCode(401);
     }
+
+    @Test(description = "UC-036 R9: a push through Huawei Push Kit is sent as an important work notice, for its banner; one through Firebase carries none of Push Kit's fields", testName = "cf071168-ff77-43b0-9ae5-1304bff6c63d", priority = 9, groups = "UC-036")
+    public void aHuaweiPushIsSentAsAnImportantWorkNotice() {
+        final @NotNull Person decider = People.in(project, "approveEntries");
+        final @NotNull String huawei = Push.token(), firebase = Push.token();
+        keep(decider.asked(), "huawei", huawei, "en").then().statusCode(204);
+        kept(anotherPhoneOf(decider), firebase);
+        final @NotNull String welcome = welcomeOf(decider.asked());
+
+        Entries.waiting(project);
+        final @NotNull Map<?, ?> android = (Map<?, ?>) Push.next(huawei, welcome).message().get("android");
+        assertEquals(android.get("category"), "WORK");
+        assertEquals(((Map<?, ?>) android.get("notification")).get("importance"), "NORMAL");
+        assertEquals(Push.next(firebase, welcome).message().get("android"), Map.of("priority", "HIGH"), "Firebase refuses a field it does not know");
+    }
 }

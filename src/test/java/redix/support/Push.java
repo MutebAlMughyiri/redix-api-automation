@@ -70,8 +70,8 @@ public final class Push {
     private Push() {
     }
 
-    /** A push a service was asked to send: through which, firebase or huawei; its title and text; and the bell row it carries. */
-    public record Pushed(@NotNull String service, @NotNull String title, @NotNull String text, @NotNull Map<String, Object> row) {
+    /** A push a service was asked to send: through which, firebase or huawei; its title and text; the bell row it carries; and the message whole, as REDIX built it. */
+    public record Pushed(@NotNull String service, @NotNull String title, @NotNull String text, @NotNull Map<String, Object> row, @NotNull Map<String, Object> message) {
     }
 
     /** A new phone's token, as its service hands it. */
@@ -147,7 +147,7 @@ public final class Push {
             return;
         }
         final @NotNull Map<String, String> shown = JSON.convertValue(message.get("notification"), new TypeReference<>() {});
-        queueOf(token).add(new Pushed("firebase", shown.get("title"), shown.get("body"), rowOf(JSON.convertValue(message.get("data"), new TypeReference<>() {}))));
+        queueOf(token).add(new Pushed("firebase", shown.get("title"), shown.get("body"), rowOf(JSON.convertValue(message.get("data"), new TypeReference<>() {})), message));
         reply(exchange, 200, Map.of("name", "projects/" + FIREBASE_PROJECT + "/messages/" + UUID.randomUUID()));
     }
 
@@ -178,7 +178,7 @@ public final class Push {
         final @NotNull Map<String, Object> android = JSON.convertValue(message.get("android"), new TypeReference<>() {});
         final @NotNull Map<String, Object> shown = JSON.convertValue(android.get("notification"), new TypeReference<>() {});
         queueOf(token).add(new Pushed("huawei", String.valueOf(shown.get("title")), String.valueOf(shown.get("body")),
-                rowOf(JSON.readValue(String.valueOf(message.get("data")), new TypeReference<>() {}))));
+                rowOf(JSON.readValue(String.valueOf(message.get("data")), new TypeReference<>() {})), message));
         reply(exchange, 200, Map.of("code", "80000000", "msg", "Success"));
     }
 
