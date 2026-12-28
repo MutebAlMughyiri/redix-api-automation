@@ -163,6 +163,7 @@ public class PushNotificationsTest {
         final @NotNull Pushed welcome = Push.next(token, joined);
         assertEquals(welcome.row().get("kind"), "addedToProject");
         assertEquals(welcome.text(), Words.of("ar", "notifications.addedToProject"));
+        assertNotEquals(welcome.text(), Words.of("ar", "notifications.addedToProjectEmail"), "the phone shows the email's long welcome (the owner, 28 Dec 2026)");
     }
 
     @Test(description = "UC-036 R3: a change refused tells nobody and pushes nothing", testName = "44d66e7a-c37d-437d-9bd2-9f52fdb16bd5", priority = 7, groups = "UC-036")

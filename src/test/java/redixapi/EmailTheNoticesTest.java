@@ -24,6 +24,7 @@ import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertTrue;
 import static redix.support.Api.refusedAs;
 
@@ -75,7 +76,7 @@ public class EmailTheNoticesTest {
         final @NotNull Map<String, Object> told = toldOf(Api.as(People.signIn(typed.getEmail()).accessToken()), "addedToProject").getFirst();
         assertEquals(Emails.templateOf(welcome), "welcome-ar");
         assertEquals(Emails.variable(welcome, "TITLE"), told.get("projectName"));
-        assertEquals(Emails.variable(welcome, "TEXT"), Words.of("ar", "notifications.addedToProject"));
+        assertEquals(Emails.variable(welcome, "TEXT"), Words.of("ar", "notifications.addedToProjectEmail"));
         assertTrue(Emails.variable(welcome, "LINK").endsWith("/notification/" + told.get("id") + "/open"), Emails.variable(welcome, "LINK"));
     }
 
@@ -144,7 +145,7 @@ public class EmailTheNoticesTest {
         final @NotNull String welcome = Emails.nextNotice(typedAgain, last);
         Emails.settle();
         assertEquals(Emails.noticesTo(typedAgain, last), List.of(welcome), "the address another person typed is mailed the welcome alone");
-        assertEquals(Emails.variable(welcome, "TEXT"), Words.of("ar", "notifications.addedToProject"));
+        assertEquals(Emails.variable(welcome, "TEXT"), Words.of("ar", "notifications.addedToProjectEmail"));
 
         People.signIn(typedAgain);
         final @NotNull String proven = Emails.last();
@@ -168,7 +169,7 @@ public class EmailTheNoticesTest {
         People.addExisting(second, person.email()).then().statusCode(201);
         final @NotNull String welcome = Emails.nextNotice(person.email(), english);
         assertEquals(Emails.templateOf(welcome), "welcome-en");
-        assertEquals(Emails.variable(welcome, "TEXT"), Words.of("en", "notifications.addedToProject"));
+        assertEquals(Emails.variable(welcome, "TEXT"), Words.of("en", "notifications.addedToProjectEmail"));
 
         signedInIn(person, "ar");
         final @NotNull String arabic = Emails.last();
@@ -186,5 +187,15 @@ public class EmailTheNoticesTest {
         final @NotNull String rejected = Emails.nextNotice(person.email(), last);
         assertEquals(Emails.variable(rejected, "TITLE"), Words.of("ar", "app.title"));
         assertEquals(Emails.variable(rejected, "TEXT"), Words.of("ar", "notifications.joinRequestRejected"));
+    }
+    @Test(description = "UC-077 R3: the welcome email tells the newcomer how to sign in, which the bell's welcome leaves out, saying only that they were added (the owner, 28 Dec 2026)", testName = "effc4c98-5cb5-42b9-a9a6-373b82927072", priority = 9, groups = "UC-077")
+    public void theWelcomeEmailTellsHowToSignInAndTheBellOnlyThatThePersonWasAdded() {
+        final @NotNull NewPerson typed = People.request().build();
+        final @NotNull String last = Emails.last();
+        given(Api.asAdmin()).body(typed).post("/projects/" + project + "/users").then().statusCode(201);
+        final @NotNull String welcome = Emails.nextNotice(typed.getEmail(), last);
+        assertEquals(Emails.variable(welcome, "TEXT"), Words.of("ar", "notifications.addedToProjectEmail"));
+        assertNotEquals(Emails.variable(welcome, "TEXT"), Words.of("ar", "notifications.addedToProject"), "the email says only what the bell says");
+        assertEquals(Words.of("en", "notifications.addedToProject"), "You were added to this project");
     }
 }
