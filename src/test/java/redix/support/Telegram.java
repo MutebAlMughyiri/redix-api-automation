@@ -27,6 +27,8 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import static redix.support.StandIn.reply;
+
 /**
  * Telegram's Bot API as the PC's dev reaches it with -Channels telegram or both: a stand-in on the JDK's own HttpServer at Telegram__Url (redix-api #215
  * D10). It hands REDIX's bot the messages a test writes to it, and keeps what the bot sends back, by chat. It answers only the bot's own token, as Telegram
@@ -153,13 +155,5 @@ public final class Telegram {
         }
         UPDATES.drainTo(updates);
         return updates;
-    }
-
-    private static void reply(final @NotNull HttpExchange exchange, final int status, final @NotNull Object body) throws IOException {
-        final byte @NotNull [] bytes = JSON.writeValueAsBytes(body);
-        exchange.getResponseHeaders().set("Content-Type", "application/json");
-        exchange.sendResponseHeaders(status, bytes.length);
-        exchange.getResponseBody().write(bytes);
-        exchange.close();
     }
 }
