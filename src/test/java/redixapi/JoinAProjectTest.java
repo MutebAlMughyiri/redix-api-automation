@@ -63,6 +63,11 @@ public class JoinAProjectTest {
         return told.stream().map(notice -> notice.get("kind") + " " + notice.get("projectName")).toList();
     }
 
+    /** Whether as's newest notice of a request to join projectId is read. */
+    private static boolean joinNoticeIsRead(final @NotNull RequestSpecification as, final @NotNull String projectId) {
+        return given(as).get("/notifications").then().statusCode(200).extract().path("find { it.projectId == '" + projectId + "' && it.kind == 'joinRequested' }.isRead");
+    }
+
     private static @NotNull String nameOf(final @NotNull String projectId) {
         return given(Api.asAdmin()).get("/projects").then().statusCode(200).extract().path("find { it.id == '" + projectId + "' }.name");
     }
@@ -280,5 +285,29 @@ public class JoinAProjectTest {
         Api.refusedAs(given(Api.asAdmin()).body(Map.of()).post(request + "/approve"), 409, "alreadyInProject");
         given(Api.asAdmin()).body(Map.of("reason", "Added by email")).post(request + "/reject").then().statusCode(200);
         assertEquals(waiting(project).getList("$"), List.of());
+    }
+    @Test(description = "UC-036: a request to join decided is read in the bell of every approver it waited for; one still waiting stays unread (the owner, 28 Dec 2026)", testName = "f06d12c7-7c97-46a0-94d6-500c8e988f96", priority = 15, groups = "UC-075")
+    public void aRequestToJoinDecidedIsReadForEveryApproverItWaitedFor() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person other = People.in(project, "seeJoinRequests", "approveJoinRequests");
+        final @NotNull String rejected = asked(Projects.newcomer(), project);
+        assertFalse(joinNoticeIsRead(other.asked(), project), "a request waiting is read before anyone decides it");
+        given(Api.asAdmin()).body(Map.of("reason", "We are full")).post(joins(project) + "/" + rejected + "/reject").then().statusCode(200);
+        assertTrue(joinNoticeIsRead(other.asked(), project), "the other approver's notice of a decided request is still unread");
+
+        final @NotNull String approved = asked(Projects.newcomer(), project);
+        asked(Projects.newcomer(), project);
+        given(Api.asAdmin()).body(Map.of("permissions", List.of(), "roleName", "", "unseenTableIds", List.of())).post(joins(project) + "/" + approved + "/approve").then().statusCode(200);
+        assertFalse(joinNoticeIsRead(other.asked(), project), "the notice of a request still waiting was marked read");
+    }
+
+    @Test(description = "UC-036: a request to join withdrawn is read in the bell of every approver it waited for (the owner, 28 Dec 2026)", testName = "027ec3ca-76f5-4cc2-9d16-40ea75496460", priority = 16, groups = "UC-075")
+    public void aRequestToJoinWithdrawnIsReadForEveryApproverItWaitedFor() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person approver = People.in(project, "seeJoinRequests", "approveJoinRequests");
+        final @NotNull Registered asker = Projects.newcomer();
+        final @NotNull String request = asked(asker, project);
+        given(asker.asked()).delete("/join-requests/" + request).then().statusCode(200);
+        assertTrue(joinNoticeIsRead(approver.asked(), project));
     }
 }

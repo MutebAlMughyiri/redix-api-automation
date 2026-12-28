@@ -47,6 +47,11 @@ public class AskForAPermissionChangeTest {
         return given(as).get("/notifications").then().statusCode(200).extract().jsonPath().getList("findAll { it.projectId == '" + projectId + "' }.kind");
     }
 
+    /** Whether as's newest notice of kind about projectId is read. */
+    private static boolean isRead(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String kind) {
+        return given(as).get("/notifications").then().statusCode(200).extract().path("find { it.projectId == '" + projectId + "' && it.kind == '" + kind + "' }.isRead");
+    }
+
     private static @NotNull JsonPath waiting(final @NotNull String projectId) {
         return given(Api.asAdmin()).get(requests(projectId)).then().statusCode(200).extract().jsonPath();
     }
@@ -208,5 +213,31 @@ public class AskForAPermissionChangeTest {
         given(Api.asAdmin()).post("/projects/" + project + "/users/" + inactive.id() + "/disable").then().statusCode(200);
         assertEquals(waiting(project).getList("id"), List.of());
         given(Api.asAdmin()).post(requests(project) + "/" + withdrawn + "/approve").then().statusCode(404);
+    }
+    @Test(description = "UC-036: a permission request decided is read in the bell of every holder it waited for, the decider's too; one still waiting stays unread (the owner, 28 Dec 2026)", testName = "176d5c88-ef77-4df2-8d69-21a103c8bbce", priority = 13, groups = "UC-009")
+    public void aPermissionRequestDecidedIsReadForEveryHolderItWaitedFor() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person decider = People.in(project, "seePermissionRequests", "approvePermissionRequests", "rejectPermissionRequests");
+        final @NotNull Person other = People.in(project, "seePermissionRequests", "approvePermissionRequests");
+        final @NotNull String approved = asked(People.in(project).asked(), project, List.of("recordEntries"));
+        assertFalse(isRead(other.asked(), project, "permissionRequested"), "a request waiting is read before anyone decides it");
+        given(decider.asked()).post(requests(project) + "/" + approved + "/approve").then().statusCode(200);
+        assertTrue(isRead(other.asked(), project, "permissionRequested"), "the other holder's notice of a decided request is still unread");
+        assertTrue(isRead(decider.asked(), project, "permissionRequested"), "the decider's own notice is still unread");
+
+        final @NotNull String rejected = asked(People.in(project).asked(), project, List.of("recordEntries"));
+        asked(People.in(project).asked(), project, List.of("recordEntries"));
+        given(decider.asked()).body(Map.of("reason", "Not now")).post(requests(project) + "/" + rejected + "/reject").then().statusCode(200);
+        assertFalse(isRead(other.asked(), project, "permissionRequested"), "the notice of a request still waiting was marked read");
+    }
+
+    @Test(description = "UC-036: a permission request withdrawn is read in the bell of every holder it waited for (the owner, 28 Dec 2026)", testName = "57dcea6b-e14e-4f5e-9c2b-51d0130b7e29", priority = 14, groups = "UC-009")
+    public void aPermissionRequestWithdrawnIsReadForEveryHolderItWaitedFor() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person holder = People.in(project, "seePermissionRequests", "approvePermissionRequests");
+        final @NotNull Person asker = People.in(project);
+        asked(asker.asked(), project, List.of("recordEntries"));
+        given(asker.asked()).delete(requests(project) + "/mine").then().statusCode(200);
+        assertTrue(isRead(holder.asked(), project, "permissionRequested"));
     }
 }

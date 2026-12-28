@@ -233,4 +233,29 @@ public class TellPeopleWhatHappenedTest {
         given(Api.asAdmin()).post("/projects/" + project + "/users/" + author.id() + "/enable").then().statusCode(200);
         assertEquals(kindsAbout(author.asked(), entry), List.of());
     }
+    @Test(description = "UC-036: an entry decided is read in the bell of every decider it waited for, the decider's too; another entry still waiting stays unread (the owner, 28 Dec 2026)", testName = "6810c3ed-794a-4ae6-9295-c6889a0b9ec3", priority = 22, groups = "UC-036")
+    public void anEntryDecidedIsReadForEveryDeciderItWaitedFor() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person other = People.in(project, "approveEntries");
+        final @NotNull Person author = author(project);
+        final @NotNull String approved = sentBy(author, project), rejected = sentBy(author, project), waiting = sentBy(author, project);
+        Entries.approve(project, approved);
+        given(Api.asAdmin()).body(Map.of("reason", "Wrong supplier")).post("/projects/" + project + "/entries/" + rejected + "/reject").then().statusCode(200);
+        for (final @NotNull String decided : List.of(approved, rejected)) {
+            assertEquals(told(other.asked()).getList("findAll { it.entryId == '" + decided + "' && it.kind == 'entrySubmitted' }.isRead"), List.of(true), decided);
+            assertEquals(told(Api.asAdmin()).getList("findAll { it.entryId == '" + decided + "' && it.kind == 'entrySubmitted' }.isRead"), List.of(true), "the decider's own notice");
+        }
+        assertEquals(told(other.asked()).getList("findAll { it.entryId == '" + waiting + "' && it.kind == 'entrySubmitted' }.isRead"), List.of(false), "an entry still waiting");
+    }
+
+    @Test(description = "UC-066: a project decided is read in the bell of the admin it waited for; another project still waiting stays unread (the owner, 28 Dec 2026)", testName = "9852d5d9-d43f-4523-8943-53853ea73c07", priority = 23, groups = "UC-036")
+    public void aProjectDecidedIsReadForTheAdminItWaitedFor() {
+        final @NotNull String approved = given(Projects.newcomer().asked()).body(Map.of("name", "Project " + System.nanoTime(), "startDate", "2026-12-01", "units", List.of("A1"), "description", ""))
+                .post("/projects").then().statusCode(201).extract().path("id");
+        final @NotNull String waiting = given(Projects.newcomer().asked()).body(Map.of("name", "Project " + System.nanoTime(), "startDate", "2026-12-01", "units", List.of("A1"), "description", ""))
+                .post("/projects").then().statusCode(201).extract().path("id");
+        Projects.approve(approved);
+        assertEquals(told(Api.asAdmin()).getList("findAll { it.projectId == '" + approved + "' && it.kind == 'projectRegistered' }.isRead"), List.of(true));
+        assertEquals(told(Api.asAdmin()).getList("findAll { it.projectId == '" + waiting + "' && it.kind == 'projectRegistered' }.isRead"), List.of(false));
+    }
 }
