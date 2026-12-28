@@ -146,8 +146,8 @@ public class KeepThePartnersEquityTest {
         given(Api.asAdmin()).delete(tables + capitalItem + "/tables/" + capital).then().statusCode(200);
     }
 
-    @Test(description = "Neither built-in item is renamed moved disabled or put on a side and the partners side takes nothing else", testName = "796da0f9-0b08-4a73-a6b2-9df336be347f", priority = 6, groups = "UC-016")
-    public void neitherBuiltInItemIsRenamedMovedDisabledOrPutOnASideAndThePartnersSideTakesNothingElse() {
+    @Test(description = "No built-in item is renamed moved disabled or put on a side and the partners side takes nothing else", testName = "796da0f9-0b08-4a73-a6b2-9df336be347f", priority = 6, groups = "UC-016")
+    public void noBuiltInItemIsRenamedMovedDisabledOrPutOnASideAndThePartnersSideTakesNothingElse() {
         final @NotNull String project = Projects.approved();
         final @NotNull String items = "/projects/" + project + "/items/";
         final @NotNull String category = Structure.categoryId(project, "إيرادات أخرى");
@@ -156,11 +156,11 @@ public class KeepThePartnersEquityTest {
             refusedAs(given(Api.asAdmin()).body(Map.of("name", "Renamed")).put(items + item), 409, "builtInItem");
             refusedAs(given(Api.asAdmin()).post(items + item + "/disable"), 409, "builtInItem");
             refusedAs(given(Api.asAdmin()).body(Map.of("categoryId", category)).put(items + item + "/category"), 409, "builtInItem");
-            refusedAs(given(Api.asAdmin()).body(Map.of("side", "revenue")).put(items + item + "/side"), 409, "builtInItem");
+            refusedAs(given(Api.asAdmin()).body(Map.of("side", "expenses")).put(items + item + "/side"), 409, "builtInItem");
         }
         refusedAs(given(Api.asAdmin()).body(Map.of("name", "Partners", "side", "partnersEquity")).post("/projects/" + project + "/categories"), 400, "partnersEquitySide");
         refusedAs(Structure.addItem(Api.asAdmin(), project, "", "Third", "partnersEquity", List.of()), 400, "partnersEquitySide");
-        assertEquals(Structure.of(project).getList("findAll { it.side == 'partnersEquity' }.name"), Structure.BUILT_INS);
+        assertEquals(Structure.of(project).getList("findAll { it.side == 'partnersEquity' }.name"), Structure.PARTNERS_BUILT_INS);
     }
 
     @Test(description = "The capital share of a reader who sees one partner is still of the whole capital", testName = "55aa7f51-5f6b-46a1-a3f1-4c830a45ac2e", priority = 7, groups = "UC-016")
@@ -187,13 +187,14 @@ public class KeepThePartnersEquityTest {
         Entries.record(People.in(project, "recordPartnersEquity", "chargeAnyAccount").asked(), project, body).then().statusCode(201);
     }
 
-    @Test(description = "Add entrys table list names the built-in items in the callers language and says no more which item is built in", testName = "60aa775b-294d-4817-9f5e-9c4c35ca9e99", priority = 9, groups = "UC-016")
-    public void addEntrysTableListNamesTheBuiltInItemsInTheCallersLanguageAndSaysNoMoreWhichItemIsBuiltIn() {
+    @Test(description = "Add entrys table list names the built-in items in the callers language and says which item is built in", testName = "60aa775b-294d-4817-9f5e-9c4c35ca9e99", priority = 9, groups = "UC-016")
+    public void addEntrysTableListNamesTheBuiltInItemsInTheCallersLanguageAndSaysWhichItemIsBuiltIn() {
         final @NotNull String project = Projects.approved();
         partnersOf(project, 1000, "A");
         final @NotNull JsonPath tables = read("/projects/" + project + "/entry-tables");
         assertEquals(tables.getList("collectMany { it.items }.findAll { it.side == 'partnersEquity' }.collect { it.name }"), List.of(Structure.CAPITAL, Structure.DISTRIBUTIONS));
-        assertEquals(tables.getList("collectMany { it.items }.findAll { it.containsKey('builtIn') }"), List.of());
+        assertEquals(tables.getList("collectMany { it.items }.findAll { it.side == 'partnersEquity' }.collect { it.builtIn }"), List.of("capital", "distributions"));
+        assertEquals(tables.getList("collectMany { it.items }.findAll { it.side != 'partnersEquity' }.collect { it.builtIn }.unique()"), List.of("none"));
     }
     @Test(description = "A partners distribution table names another capital table on its Edit and what remains follows it", testName = "24b5f372-9b91-4034-8c85-3b8f61d70883", priority = 10, groups = "UC-016")
     public void aPartnersDistributionTableNamesAnotherCapitalTableOnItsEditAndWhatRemainsFollowsIt() {

@@ -234,4 +234,20 @@ public class RecordAVatRefundOrSaleRevenueTest {
         record(recorder, revenue.project(), money(revenue.project(), revenue.sale(), revenue.saleTable(), 70, false)).then().statusCode(201);
         refusedAs(record(recorder, revenue.project(), Entries.purchaseOf(revenue.project(), Structure.itemId(revenue.project(), Structure.ITEM))), 400, "accountNotOffered");
     }
+
+    @Test(description = "A sale on the built-in «المبيعات» goes only into the tables of whoever records revenue", testName = "f2cd3f41-e1de-4b9c-81c0-90edecffe192", priority = 15, groups = "UC-047")
+    public void aSaleOnTheBuiltInSalesGoesOnlyIntoTheTablesOfWhoeverRecordsRevenue() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String sales = Structure.itemId(project, Structure.SALES);
+        final @NotNull String villa = Structure.addTable(project, sales, "Villa 1");
+        final @NotNull Map<String, Object> body = Entries.purchaseOf(project, sales);
+        body.remove("paymentMethodId");
+        body.put("submit", true);
+        final @NotNull RequestSpecification recorder = People.in(project, "recordEntries", "chargeAnyAccount").asked();
+        assertFalse(offered(recorder, project).contains(villa));
+        refusedAs(record(recorder, project, body), 400, "unknownTable");
+        final @NotNull RequestSpecification seller = People.in(project, "recordRevenue", "chargeAnyAccount").asked();
+        assertTrue(offered(seller, project).contains(villa));
+        record(seller, project, body).then().statusCode(201);
+    }
 }

@@ -63,8 +63,8 @@ public class ExportThePeriodicReportToExcelTest {
         assertEquals(List.of(report.get("expenses"), report.get("revenue"), report.get("capital"), report.get("netProfit"), report.get("surplus")).toString(),
                 List.of(1800.0, 300.0, 9000.0, -1500.0, 7500.0).toString());
         final @NotNull Workbook book = Workbook.at(Api.asAdmin(), reports(project) + "/" + number + "/xlsx");
-        Map.of("رأس المال", "9000", "استرجاع ضرائب", "300", "مجموع الايرادات", "300", "صافي الربح", "-1500", "مجموع المصروفات", "1800", "مصروفات التقرير الحالي", "1800",
-                "فرق المصروفات", "1800", "الفائض\n( المبلغ المفروض بالحساب)", "7500").forEach((label, figure) -> {
+        Map.of("رأس المال", "9000", "استرجاع ضرائب", "300", "مجموع الايرادات", "300", "صافي التكلفة", "1500", "المبيعات", "0", "الربح", "-1500", "مجموع المصروفات", "1800",
+                "مصروفات التقرير الحالي", "1800", "فرق المصروفات", "1800", "الفائض\n( المبلغ المفروض بالحساب)", "7500").forEach((label, figure) -> {
             final @NotNull String cell = book.beside("الخلاصة", label);
             assertEquals(book.value("الخلاصة", cell), figure, label);
             assertFalse(book.formula("الخلاصة", cell).isEmpty(), label + " is no formula");
@@ -85,11 +85,12 @@ public class ExportThePeriodicReportToExcelTest {
         final @NotNull String today = String.valueOf(Workbook.day(Projects.today()));
         Map.of("A1", name, "B2", "1", "B3", today, "B5", "0", "A9", "ايرادات", "D9", "مصروفات", "D2", Accounts.BANK)
                 .forEach((cell, shown) -> assertEquals(book.value("الخلاصة", cell), shown, cell));
-        Map.of(Structure.CAPITAL, "'رأس المال'!G4", "فرق المصروفات", "B6-B5", "مجموع الايرادات", "SUM(B10:B12)", "صافي الربح", "B13-E15", "الفائض\n( المبلغ المفروض بالحساب)",
-                "B16+B17-B18", "مجموع المصروفات", "SUM(E10:E14)", "العظم", "'الحديد'!L4")
+        Map.of(Structure.CAPITAL, "'رأس المال'!G4", "فرق المصروفات", "B6-B5", "مجموع الايرادات", "SUM(B10:B12)", "صافي التكلفة", "E15-B13", "الربح", "B16-B15", "نسبة الربح من التكلفة",
+                "IF(B15=0,0,B17/B15)", "الفائض\n( المبلغ المفروض بالحساب)", "B17+B20-B21", "مجموع المصروفات", "SUM(E10:E14)", "العظم", "'الحديد'!L4")
                 .forEach((label, formula) -> assertEquals(book.formula("الخلاصة", book.beside("الخلاصة", label)), formula, label));
-        assertEquals(List.of(book.value("الخلاصة", "A15"), book.value("الخلاصة", "A16"), book.value("الخلاصة", "A17"), book.value("الخلاصة", "A18")),
-                List.of("حقوق الشركاء", Structure.CAPITAL, "صافي الربح", Structure.DISTRIBUTIONS));
+        assertEquals(List.of(book.value("الخلاصة", "A15"), book.value("الخلاصة", "A16"), book.value("الخلاصة", "A17"), book.value("الخلاصة", "A18"), book.value("الخلاصة", "A19"),
+                book.value("الخلاصة", "A20"), book.value("الخلاصة", "A21")), List.of("صافي التكلفة", Structure.SALES, "الربح", "نسبة الربح من التكلفة", "", Structure.CAPITAL,
+                Structure.DISTRIBUTIONS));
         assertEquals(book.row(Structure.CAPITAL, 3), List.of("1", today, "Capital", "إضافة مبلغ", Accounts.BANK, "", "1000"));
         assertEquals(book.row(Structure.ITEM, 3).get(2), "P1");
         assertEquals(book.formula(Structure.ITEM, "L4"), "SUM(L3:L3)");
@@ -112,11 +113,11 @@ public class ExportThePeriodicReportToExcelTest {
         Entries.waitingOnBothSides(project);
         final @NotNull Workbook book = book(project);
         assertEquals(List.of(book.value("الخلاصة", "A8"), book.value("الخلاصة", "B8")), List.of("مصروفات بانتظار الاعتماد (1)", "5"));
-        assertTrue(book.value("الخلاصة", "A19").startsWith("الفائض"), book.value("الخلاصة", "A19"));
-        assertTrue(book.value("الخلاصة", "A20").endsWith("(1)"), book.value("الخلاصة", "A20"));
-        assertEquals(book.value("الخلاصة", "B20"), "70");
-        assertEquals(book.value("الخلاصة", "A21"), "حقوق الشركاء بانتظار الاعتماد (2)");
-        assertEquals(book.value("الخلاصة", "B21"), "200");
+        assertTrue(book.value("الخلاصة", "A22").startsWith("الفائض"), book.value("الخلاصة", "A22"));
+        assertTrue(book.value("الخلاصة", "A23").endsWith("(1)"), book.value("الخلاصة", "A23"));
+        assertEquals(book.value("الخلاصة", "B23"), "70");
+        assertEquals(book.value("الخلاصة", "A24"), "رأس المال والتوزيعات بانتظار الاعتماد (2)");
+        assertEquals(book.value("الخلاصة", "B24"), "200");
     }
 
     @Test(description = "Every list cell reads its block on the hidden lists sheet the supplier left empty if none", testName = "9c1eb18c-ed21-4931-b73f-65685336307f", priority = 5, groups = "UC-055")

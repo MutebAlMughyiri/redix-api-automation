@@ -18,16 +18,21 @@ import static io.restassured.RestAssured.given;
 
 /** A project's main categories and items as the admin reads them (UC-012), found by their names, which projectfiles/tables.json gives every project. */
 public final class Structure {
-    /** Two expense items of projectfiles/tables.json with one table each, one with none, its revenue item of sales, and the two items built into every project. */
+    /** Two expense items of projectfiles/tables.json with one table each, one with none, its revenue item of sales, and the three items built into every project. */
     public static final @NotNull String ITEM = "الحديد", OTHER_ITEM = "الحفر", EMPTY_ITEM = "دفعات العظم", SALE = "البيع", CAPITAL = "رأس المال", TAX_REFUND = "استرجاع الضرائب",
-            DISTRIBUTIONS = "توزيعات الأرباح";
+            DISTRIBUTIONS = "توزيعات الأرباح", SALES = "المبيعات";
 
-    /** The items built into every approved project, standing alone on the partners' equity side, in their order (redix-api #226 D0, D11). */
-    public static final @NotNull List<String> BUILT_INS = List.of(CAPITAL, DISTRIBUTIONS);
+    /** The items built into every project, each standing alone, in the order a new project lists them: «المبيعات» on the revenue side, then the partners' equity's two
+     * (redix-api #226 D0, D11, #229 D1). */
+    public static final @NotNull List<String> BUILT_INS = List.of(SALES, CAPITAL, DISTRIBUTIONS);
 
-    /** The main categories of projectfiles/tables.json, in the order of the report: the expenses, then the revenue, then the two built-in items. */
+    /** The two built-in items of the partners' equity side, the only lines it holds (redix-api #226 D0). */
+    public static final @NotNull List<String> PARTNERS_BUILT_INS = List.of(CAPITAL, DISTRIBUTIONS);
+
+    /** The main categories of projectfiles/tables.json, in the order of the report: the expenses, then the revenue, «المبيعات» first, then the partners' equity's two
+     * built-in items. */
     public static final @NotNull List<String> LINES = List.of("تكلفة الأراضي", "الرسوم والفواتير", "العظم", "التشطيب", "الإشراف",
-            "استرجاع ضرائب", "إيرادات أخرى", "فلوس البيع المودعة بالحساب", CAPITAL, DISTRIBUTIONS);
+            SALES, "استرجاع ضرائب", "إيرادات أخرى", "فلوس البيع المودعة بالحساب", CAPITAL, DISTRIBUTIONS);
 
     /** The columns of projectfiles/tables.json a table of each kind ticks, beside the four fixed ones every table has (redix-api #196 R3, R7, #211 D7). */
     public static final @NotNull List<String> PURCHASE_COLUMNS = List.of("نوع الحركة", "المورد", "سعر الحبة", "العدد", "نوع القيد", "طريقة الدفع", "المرفق"),

@@ -485,4 +485,26 @@ public class ManageProjectsAndUnitsTest {
         final @NotNull String project = Projects.approved();
         refusedAs(given(Api.asAdmin()).body(Map.of("name", "  ")).post("/projects/" + project + "/units"), 400, "invalidName");
     }
+
+    @Test(description = "More_info_whoever edits the project turns selling on and off, which changes no figure", testName = "5e99a8e8-4121-4597-a147-1b4b1a59fdf7", priority = 49, groups = "UC-006")
+    public void moreInfoWhoeverEditsTheProjectTurnsSellingOnAndOffWhichChangesNoFigure() {
+        final @NotNull String project = Projects.approved();
+        Entries.approved(project, Map.of("amount", 300));
+        final @NotNull String figures = given(Api.asAdmin()).get("/projects/" + project + "/summary").then().statusCode(200).extract().asString();
+        assertEquals(listed(project).getBoolean("sells"), false);
+        given(People.in(project, "editProject").asked()).body(Map.of("sells", true)).put("/projects/" + project + "/sales").then().statusCode(200);
+        assertEquals(listed(project).getBoolean("sells"), true);
+        assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/summary").then().statusCode(200).extract().asString(), figures);
+        given(Api.asAdmin()).body(Map.of("sells", false)).put("/projects/" + project + "/sales").then().statusCode(200);
+        assertEquals(listed(project).getBoolean("sells"), false);
+    }
+
+    @Test(description = "More_info_selling is turned on by none but whoever edits the project, nor in a finished project", testName = "602e1cab-f9e8-4eb4-9734-4f450170a8ce", priority = 50, groups = "UC-006")
+    public void moreInfoSellingIsTurnedOnByNoneButWhoeverEditsTheProjectNorInAFinishedProject() {
+        final @NotNull String project = approvedWith("A1").getString("id");
+        given(People.in(project).asked()).body(Map.of("sells", true)).put("/projects/" + project + "/sales").then().statusCode(403);
+        close(project).then().statusCode(200);
+        refusedAs(given(Api.asAdmin()).body(Map.of("sells", true)).put("/projects/" + project + "/sales"), 409, "projectFinished");
+        assertEquals(listed(project).getBoolean("sells"), false);
+    }
 }

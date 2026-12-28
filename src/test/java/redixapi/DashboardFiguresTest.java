@@ -135,4 +135,29 @@ public class DashboardFiguresTest {
                 waiting.getDouble("partnersCount"), waiting.getDouble("partnersAmount")), List.of(1.0, 5.0, 1.0, 70.0, 2.0, 200.0));
         given(People.bare(project).asked()).get("/projects/" + project + "/waiting").then().statusCode(403);
     }
+
+    @Test(description = "A sale counts in the sales and never in the revenue, and the summary works out the net cost, the profit and its percent from them",
+            testName = "97bbac3c-a048-4753-b1aa-0674f63ca0e3", priority = 10, groups = "UC-049")
+    public void aSaleCountsInTheSalesAndNeverInTheRevenueAndTheSummaryWorksOutTheNetCostTheProfitAndItsPercent() {
+        final @NotNull String project = Projects.approved();
+        Structure.addTable(project, Structure.itemId(project, Structure.SALES), "Villa 1");
+        Entries.approved(project, Map.of("amount", 1000));
+        Entries.approve(project, Entries.revenue(project, Structure.TAX_REFUND, 200));
+        Entries.approve(project, Entries.revenue(project, Structure.SALES, 1200));
+        Entries.revenue(project, Structure.SALES, 50);
+        final @NotNull JsonPath read = summary(Api.asAdmin(), project);
+        assertEquals(List.of(read.getDouble("revenue"), read.getDouble("sales"), read.getDouble("expenses"), read.getDouble("netCost"), read.getDouble("netProfit"),
+                read.getDouble("profitPercent"), read.getDouble("surplus")), List.of(200.0, 1200.0, 1000.0, 800.0, 400.0, 50.0, 400.0));
+        assertFalse(read.getList("revenueCategories.name").contains(Structure.SALES), read.prettify());
+        assertEquals(List.of(read.getDouble("waiting.revenueCount"), read.getDouble("waiting.revenueAmount")), List.of(1.0, 50.0));
+    }
+
+    @Test(description = "The profit percent is 0 while the net cost is 0, never a division by it", testName = "4c372810-98da-4a11-b9e7-395f73f7bdd9", priority = 11, groups = "UC-049")
+    public void theProfitPercentIsZeroWhileTheNetCostIsZero() {
+        final @NotNull String project = Projects.approved();
+        Entries.approved(project, Map.of("amount", 300));
+        Entries.approve(project, Entries.revenue(project, Structure.TAX_REFUND, 300));
+        final @NotNull JsonPath read = summary(Api.asAdmin(), project);
+        assertEquals(List.of(read.getDouble("netCost"), read.getDouble("netProfit"), read.getDouble("profitPercent")), List.of(0.0, 0.0, 0.0));
+    }
 }

@@ -37,7 +37,9 @@ public record View(
 
         String capitalItemId,
 
-        String distributionsItemId) {
+        String distributionsItemId,
+        String salesItemId,
+        Boolean sells) {
 
     public record Unit(
             String id,

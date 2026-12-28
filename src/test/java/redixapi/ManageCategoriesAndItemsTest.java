@@ -118,13 +118,14 @@ public class ManageCategoriesAndItemsTest {
         assertEquals(Structure.item(project, Structure.CAPITAL).get("side"), "partnersEquity");
     }
 
-    @Test(description = "A new project holds the two built-in items alone and the four fixed columns and the movement type alone", testName = "34c2ece3-c74b-4478-8c57-29ccb2ea52de", priority = 3, groups = "UC-012")
-    public void aNewProjectHoldsTheTwoBuiltInItemsAloneAndTheFourFixedColumnsAndTheMovementTypeAlone() {
+    @Test(description = "A new project holds the three built-in items alone and the four fixed columns and the movement type alone", testName = "34c2ece3-c74b-4478-8c57-29ccb2ea52de", priority = 3,
+            groups = "UC-012")
+    public void aNewProjectHoldsTheThreeBuiltInItemsAloneAndTheFourFixedColumnsAndTheMovementTypeAlone() {
         final @NotNull String project = Projects.started();
         final @NotNull JsonPath structure = Structure.of(project);
         assertEquals(structure.getList("name"), Structure.BUILT_INS);
         assertEquals(structure.getList("collectMany { it.items }.collect { it.side + ' ' + it.builtIn + ' ' + it.isActive }"),
-                List.of("partnersEquity capital true", "partnersEquity distributions true"));
+                List.of("revenue sales true", "partnersEquity capital true", "partnersEquity distributions true"));
         for (final @NotNull String item : structure.<String>getList("collectMany { it.items }.id")) {
             assertEquals(Structure.tablesOf(project, item).getList("$"), List.of(), "a built-in item starts with no table");
         }
@@ -577,8 +578,9 @@ public class ManageCategoriesAndItemsTest {
     public void theExpensesAreListedFirstThenTheRevenueThenThePartnersEquityEachInItsOrder() {
         final @NotNull JsonPath structure = Structure.of(Projects.approved());
         assertEquals(structure.getList("name"), Structure.LINES);
-        assertEquals(structure.getList("side"), List.of("expenses", "expenses", "expenses", "expenses", "expenses", "revenue", "revenue", "revenue", "partnersEquity", "partnersEquity"));
-        assertEquals(structure.getList("collect { it.items.size() }"), List.of(1, 6, 9, 14, 2, 1, 1, 1, 1, 1));
+        assertEquals(structure.getList("side"), List.of("expenses", "expenses", "expenses", "expenses", "expenses", "revenue", "revenue", "revenue", "revenue", "partnersEquity",
+                "partnersEquity"));
+        assertEquals(structure.getList("collect { it.items.size() }"), List.of(1, 6, 9, 14, 2, 1, 1, 1, 1, 1, 1));
     }
 
     @Test(description = "An item added standing alone is a line of its side by itself", testName = "1387f9dc-25e7-40cc-b80c-cf7bf454d4af", priority = 45, groups = "UC-012")
@@ -588,7 +590,7 @@ public class ManageCategoriesAndItemsTest {
         Structure.addItem(Api.asAdmin(), project, "", "Rent", "revenue").then().statusCode(201);
         final @NotNull JsonPath lines = Structure.of(project);
         assertEquals(lines.getList("findAll { it.standsAlone }.collect { it.name + ' ' + it.side }"),
-                List.of("Guarding expenses", "Rent revenue", Structure.CAPITAL + " partnersEquity", Structure.DISTRIBUTIONS + " partnersEquity"));
+                List.of("Guarding expenses", Structure.SALES + " revenue", "Rent revenue", Structure.CAPITAL + " partnersEquity", Structure.DISTRIBUTIONS + " partnersEquity"));
         final @NotNull JsonPath summary = given(Api.asAdmin()).get("/projects/" + project + "/summary").then().statusCode(200).extract().jsonPath();
         assertTrue(summary.prettify().contains("Guarding") && summary.prettify().contains("Rent"), summary.prettify());
     }
