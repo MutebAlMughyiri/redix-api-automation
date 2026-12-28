@@ -139,14 +139,14 @@ public class TellPeopleWhatHappenedTest {
         assertEquals(kindsAbout(decider.asked(), entry), List.of());
     }
 
-    @Test(description = "Someone who left a project is no longer told of it", testName = "3df479e5-34ba-4d75-9c9f-2f1b4b3c07be", priority = 10, groups = "UC-036")
+    @Test(description = "Someone who left a project is no longer told of it, but that they were removed (the owner, 28 Dec 2026)", testName = "3df479e5-34ba-4d75-9c9f-2f1b4b3c07be", priority = 10, groups = "UC-036")
     public void someoneWhoLeftAProjectIsNoLongerToldOfIt() {
         final @NotNull String project = Projects.approved();
         final @NotNull Person decider = People.in(project, "approveEntries");
         final @NotNull String entry = sentBy(author(project), project);
         assertEquals(kindsAbout(decider.asked(), entry), List.of("entrySubmitted"));
         given(Api.asAdmin()).delete("/projects/" + project + "/users/" + decider.id() + "/permissions/readProject").then().statusCode(200);
-        assertEquals(told(decider.asked()).getList("findAll { it.projectId == '" + project + "' }"), List.of());
+        assertEquals(told(decider.asked()).getList("findAll { it.projectId == '" + project + "' }.kind"), List.of("removedFromProject"));
     }
 
     @Test(description = "Nobody reads them without signing in", testName = "11847f8a-0127-4cdd-be52-f1b1d7169898", priority = 11, groups = "UC-036")
@@ -257,5 +257,77 @@ public class TellPeopleWhatHappenedTest {
         Projects.approve(approved);
         assertEquals(told(Api.asAdmin()).getList("findAll { it.projectId == '" + approved + "' && it.kind == 'projectRegistered' }.isRead"), List.of(true));
         assertEquals(told(Api.asAdmin()).getList("findAll { it.projectId == '" + waiting + "' && it.kind == 'projectRegistered' }.isRead"), List.of(false));
+    }
+
+    @Test(description = "UC-036: an approved entry removed tells whoever recorded it, naming its number (the owner, 28 Dec 2026)", testName = "7329a0f9-179f-4e99-bbd0-ae1bd5ae74d7", priority = 24, groups = "UC-036")
+    public void anApprovedEntryRemovedTellsWhoeverRecordedItByItsNumber() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person author = author(project);
+        final @NotNull String entry = sentBy(author, project);
+        Entries.approve(project, entry);
+        final int number = Entries.read(project, entry).getInt("entry.number");
+        given(People.in(project, "seeReports", "removeApprovedEntries").asked()).delete("/projects/" + project + "/entries/" + entry).then().statusCode(200);
+        final @NotNull Map<String, Object> removed = told(author.asked()).getMap("find { it.kind == 'entryRemoved' }");
+        assertEquals(removed.get("entryId"), entry);
+        assertEquals(removed.get("entryNumber"), number);
+        assertEquals(removed.get("isRead"), false);
+    }
+
+    @Test(description = "UC-036: nobody is told of their own approved entry removed, and an entry removed before it was approved tells nobody (the owner, 28 Dec 2026)", testName = "7ec5a1c0-747f-4182-829c-d880a3ff561a", priority = 25, groups = "UC-036")
+    public void anEntryRemovedByItsOwnRecorderOrBeforeItWasApprovedTellsNobody() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person remover = People.in(project, "recordEntries", "sendEntries", "chargeAnyAccount", "seeReports", "removeApprovedEntries");
+        final @NotNull String own = sentBy(remover, project);
+        Entries.approve(project, own);
+        given(remover.asked()).delete("/projects/" + project + "/entries/" + own).then().statusCode(200);
+        assertEquals(kindsAbout(remover.asked(), own), List.of("entryApproved"), "their own approved entry removed");
+
+        final @NotNull Person author = author(project);
+        final @NotNull String waiting = sentBy(author, project);
+        given(Api.asAdmin()).delete("/projects/" + project + "/entries/" + waiting).then().statusCode(200);
+        assertEquals(kindsAbout(author.asked(), waiting), List.of(), "an entry still waiting, deleted");
+    }
+
+    @Test(description = "UC-036: a manager ticking or unticking a person's permission tells them their permissions changed, once until they read it (the owner, 28 Dec 2026)", testName = "447bb190-932a-4f7d-bee1-1756553fce8d", priority = 26, groups = "UC-036")
+    public void aManagerChangingAPersonsPermissionsTellsThemOnceUntilRead() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person person = People.in(project);
+        final @NotNull String permissions = "/projects/" + project + "/users/" + person.id() + "/permissions/";
+        final @NotNull String changed = "findAll { it.kind == 'permissionsChanged' && it.projectId == '" + project + "' }";
+        given(Api.asAdmin()).post(permissions + "approveEntries").then().statusCode(200);
+        given(Api.asAdmin()).post(permissions + "rejectEntries").then().statusCode(200);
+        final @NotNull List<String> once = told(person.asked()).getList(changed + ".id");
+        assertEquals(once.size(), 1, "two ticks before reading tell once");
+
+        given(person.asked()).post("/notifications/" + once.get(0) + "/read").then().statusCode(200);
+        given(Api.asAdmin()).delete(permissions + "approveEntries").then().statusCode(200);
+        assertEquals(told(person.asked()).getList(changed + ".isRead"), List.of(false, true), "an untick after reading tells again");
+    }
+
+    @Test(description = "UC-036: a tick that changes nothing, and a permission request approved, tell nobody that permissions changed (the owner, 28 Dec 2026)", testName = "297d135d-0be8-423b-bdda-36288801448e", priority = 27, groups = "UC-036")
+    public void aTickThatChangesNothingOrARequestApprovedTellsNoPermissionsChanged() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person person = People.in(project, "approveEntries");
+        final @NotNull String permissions = "/projects/" + project + "/users/" + person.id() + "/permissions/";
+        given(Api.asAdmin()).post(permissions + "approveEntries").then().statusCode(200);
+        given(Api.asAdmin()).delete(permissions + "rejectEntries").then().statusCode(200);
+        final @NotNull String request = given(person.asked()).body(Map.of("gives", List.of("recordEntries"), "takes", List.of(), "reason", "I record the expenses"))
+                .post("/projects/" + project + "/permission-requests").then().statusCode(201).extract().path("id");
+        given(Api.asAdmin()).post("/projects/" + project + "/permission-requests/" + request + "/approve").then().statusCode(200);
+        assertEquals(told(person.asked()).getList("findAll { it.projectId == '" + project + "' }.kind"), List.of("permissionRequestApproved", "addedToProject"));
+    }
+
+    @Test(description = "UC-036: someone removed from a project is told so once, the project named, and nothing of it after (the owner, 28 Dec 2026)", testName = "2bf4bf4e-3bc4-4ac4-9f44-62a55516b6aa", priority = 28, groups = "UC-036")
+    public void someoneRemovedFromAProjectIsToldOnceOfItAndNothingAfter() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person person = People.in(project, "approveEntries");
+        final @NotNull String name = given(person.asked()).get("/projects").then().statusCode(200).extract().path("find { it.id == '" + project + "' }.name");
+        given(Api.asAdmin()).delete("/projects/" + project + "/users/" + person.id() + "/permissions/readProject").then().statusCode(200);
+        final @NotNull JsonPath removed = told(person.asked());
+        assertEquals(removed.getList("findAll { it.projectId == '" + project + "' }.kind"), List.of("removedFromProject"));
+        assertEquals(removed.getString("find { it.kind == 'removedFromProject' }.projectName"), name);
+
+        sentBy(author(project), project);
+        assertEquals(told(person.asked()).getList("findAll { it.projectId == '" + project + "' }.kind"), List.of("removedFromProject"), "an entry sent after");
     }
 }

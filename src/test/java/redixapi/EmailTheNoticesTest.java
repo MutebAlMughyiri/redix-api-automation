@@ -35,7 +35,7 @@ import static redix.support.Api.refusedAs;
 public class EmailTheNoticesTest {
     private static final @NotNull List<String> KINDS = List.of("entrySubmitted", "entryApproved", "entryRejected", "projectApproved", "projectRejected",
             "permissionRequested", "permissionRequestApproved", "permissionRequestRejected", "joinRequested", "joinRequestApproved", "joinRequestRejected",
-            "addedToProject", "projectRegistered");
+            "addedToProject", "projectRegistered", "entryRemoved", "permissionsChanged", "removedFromProject");
 
     private static String project, second;
 
