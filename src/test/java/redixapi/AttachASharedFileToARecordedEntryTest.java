@@ -217,10 +217,12 @@ public class AttachASharedFileToARecordedEntryTest {
         final @NotNull String sharedFile = file(project);
         attach(Api.asAdmin(), project, entry, sharedFile).then().statusCode(200);
         body.put("description", "بعد المشاركة");
+        body.put("lastChange", Entries.lastChange(project, entry));
         given(Api.asAdmin()).body(body).put("/projects/" + project + "/entries/" + entry).then().statusCode(200);
         assertEquals(Entries.read(project, entry).getList("attachments.attachmentId"), List.of(own, sharedFile));
         final @NotNull String chosen = file(project);
         body.put("attachmentId", chosen);
+        body.put("lastChange", Entries.lastChange(project, entry));
         given(Api.asAdmin()).body(body).put("/projects/" + project + "/entries/" + entry).then().statusCode(200);
         final @NotNull List<String> held = Entries.read(project, entry).getList("attachments.attachmentId");
         assertTrue(held.size() == 2 && held.containsAll(List.of(sharedFile, chosen)), held.toString());
@@ -235,7 +237,25 @@ public class AttachASharedFileToARecordedEntryTest {
         final @NotNull String sharedFile = file(project);
         attach(Api.asAdmin(), project, entry, sharedFile).then().statusCode(200);
         body.put("attachmentId", sharedFile);
+        body.put("lastChange", Entries.lastChange(project, entry));
         given(Api.asAdmin()).body(body).put("/projects/" + project + "/entries/" + entry).then().statusCode(200);
         assertEquals(Entries.read(project, entry).getList("attachments.attachmentId"), List.of(sharedFile));
+    }
+
+    @Test(description = "A change that replaced an entry's own file beside a shared one, sent again after its answer was lost, finds its file and is answered as kept, writing nothing (the owner, 28 Dec 2026)", testName = "63ef4a38-210a-44f8-8c14-e5cd9b7c5cbe", priority = 16, groups = "UC-039")
+    public void aChangeThatReplacedTheOwnFileSentAgainFindsItsFileAndIsAnsweredAsKept() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM));
+        body.put("attachmentId", file(project));
+        final @NotNull String entry = Entries.record(Api.asAdmin(), project, body).then().statusCode(201).extract().path("id");
+        final @NotNull String sharedFile = file(project);
+        attach(Api.asAdmin(), project, entry, sharedFile).then().statusCode(200);
+        final @NotNull String chosen = file(project);
+        body.putAll(Map.of("attachmentId", chosen, "lastChange", Entries.lastChange(project, entry)));
+        given(Api.asAdmin()).body(body).put("/projects/" + project + "/entries/" + entry).then().statusCode(200);
+        final long sent = Entries.lastChange(project, entry);
+        given(Api.asAdmin()).body(body).put("/projects/" + project + "/entries/" + entry).then().statusCode(200);
+        assertEquals(Entries.read(project, entry).getList("attachments.attachmentId"), List.of(sharedFile, chosen));
+        assertEquals(Entries.lastChange(project, entry), sent, "sent again, the change writes nothing");
     }
 }

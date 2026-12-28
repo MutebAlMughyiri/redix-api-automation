@@ -119,6 +119,16 @@ public final class Entries {
         return read(Api.asAdmin(), projectId, entryId);
     }
 
+    /** The last change of the entry entryId as as reads it, which a change of it sends back (the owner, 28 Dec 2026). */
+    public static long lastChange(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String entryId) {
+        return read(as, projectId, entryId).getLong("lastChange");
+    }
+
+    /** The last change of the entry entryId as the admin reads it. */
+    public static long lastChange(final @NotNull String projectId, final @NotNull String entryId) {
+        return lastChange(Api.asAdmin(), projectId, entryId);
+    }
+
     /** Sends the admin's draft for approval. */
     public static void submit(final @NotNull String projectId, final @NotNull String entryId) {
         given(Api.asAdmin()).post("/projects/" + projectId + "/entries/" + entryId + "/submit").then().statusCode(200);

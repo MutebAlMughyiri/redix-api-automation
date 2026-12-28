@@ -47,10 +47,15 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         return Entries.record(as, projectId, body).then().statusCode(201).extract().path("id");
     }
 
-    /** What changing the entry entryId to a purchase of amount, sent when submit, answers as. */
+    /** What changing the entry entryId to a purchase of amount, sent when submit, answers as, made on the entry as as reads it now. */
     private static @NotNull Response change(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String entryId, final int amount, final boolean submit) {
+        return changeAt(as, projectId, entryId, amount, submit, Entries.lastChange(as, projectId, entryId));
+    }
+
+    /** What the same change answers as, made on the entry as it stood at lastChange: sent again with the lastChange of its first send, it is that send whose answer was lost. */
+    private static @NotNull Response changeAt(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String entryId, final int amount, final boolean submit, final long lastChange) {
         final @NotNull Map<String, Object> body = purchase(projectId, amount);
-        body.putAll(Map.of("id", entryId, "submit", submit));
+        body.putAll(Map.of("id", entryId, "submit", submit, "lastChange", lastChange));
         return given(as).body(body).put("/projects/" + projectId + "/entries/" + entryId);
     }
 
@@ -80,7 +85,7 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String draft = recorded(field(project).asked(), project, 200, false);
         given(Api.asAdmin()).post(entry(project, draft) + "/submit").then().statusCode(403);
-        change(Api.asAdmin(), project, draft, 300, false).then().statusCode(403);
+        changeAt(Api.asAdmin(), project, draft, 300, false, 0).then().statusCode(403);
         given(Api.asAdmin()).body(Map.of("description", "x")).put(entry(project, draft) + "/description").then().statusCode(403);
         given(Api.asAdmin()).delete(entry(project, draft)).then().statusCode(403);
         given(Api.asAdmin()).body(Map.of("attachmentId", UUID.randomUUID().toString())).post(entry(project, draft) + "/invoice").then().statusCode(403);
@@ -102,10 +107,10 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         final @NotNull String project = Projects.approved();
         final @NotNull Person field = field(project);
         final @NotNull String theirs = recorded(field(project).asked(), project, 100, false);
-        change(field.asked(), project, theirs, 300, false).then().statusCode(403);
+        changeAt(field.asked(), project, theirs, 300, false, 0).then().statusCode(403);
         final @NotNull String draft = recorded(field.asked(), project, 200, false);
         final @NotNull Map<String, Object> body = purchase(project, 250);
-        body.putAll(Map.of("id", draft, "description", "بلاط"));
+        body.putAll(Map.of("id", draft, "description", "بلاط", "lastChange", Entries.lastChange(field.asked(), project, draft)));
         given(field.asked()).body(body).put(entry(project, draft)).then().statusCode(200);
         final @NotNull JsonPath read = Entries.read(field.asked(), project, draft);
         assertEquals(read.getDouble("entry.amount"), 250.0);
@@ -221,7 +226,7 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         final @NotNull String draft = recorded(Api.asAdmin(), project, 200, false);
         for (final @NotNull String movement : List.of("minus", "plus")) {
             final @NotNull Map<String, Object> body = purchase(project, 200);
-            body.putAll(Map.of("id", draft, "submit", false, "movement", movement));
+            body.putAll(Map.of("id", draft, "submit", false, "movement", movement, "lastChange", Entries.lastChange(project, draft)));
             given(Api.asAdmin()).body(body).put(entry(project, draft)).then().statusCode(200);
             final @NotNull JsonPath read = Entries.read(Api.asAdmin(), project, draft);
             assertEquals(read.getString("entry.movement"), movement);
@@ -234,8 +239,11 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         final @NotNull String project = Projects.approved();
         final @NotNull RequestSpecification recorder = field(project).asked();
         final @NotNull String id = recorded(recorder, project, 150, false);
-        change(recorder, project, id, 175, true).then().statusCode(200).body("status", equalTo("pendingApproval"));
-        change(recorder, project, id, 175, true).then().statusCode(200).body("status", equalTo("pendingApproval"));
+        final long read = Entries.lastChange(recorder, project, id);
+        changeAt(recorder, project, id, 175, true, read).then().statusCode(200).body("status", equalTo("pendingApproval"));
+        final long sent = Entries.lastChange(project, id);
+        changeAt(recorder, project, id, 175, true, read).then().statusCode(200).body("status", equalTo("pendingApproval"));
+        assertEquals(Entries.lastChange(project, id), sent, "sent again, the change writes nothing");
     }
 
     @Test(description = "Findings row 687: another change to an entry waiting for approval is still refused", testName = "af9e7c53-9666-4436-b779-c4120b0bc600", priority = 17, groups = "UC-033")
@@ -243,7 +251,48 @@ public class EditOrDeleteAnUnapprovedEntryTest {
         final @NotNull String project = Projects.approved();
         final @NotNull RequestSpecification recorder = field(project).asked();
         final @NotNull String id = recorded(recorder, project, 150, false);
-        change(recorder, project, id, 175, true).then().statusCode(200);
-        refusedAs(change(recorder, project, id, 180, true), 409, "entryWaitingForDecision");
+        final long read = Entries.lastChange(recorder, project, id);
+        changeAt(recorder, project, id, 175, true, read).then().statusCode(200);
+        refusedAs(changeAt(recorder, project, id, 180, true, read), 409, "entryWaitingForDecision");
+        assertEquals(Entries.read(project, id).getDouble("entry.amount"), 175.0);
+    }
+
+    @Test(description = "A change that carries no last change, sent by an app older than it, is refused as appTooOld and changes nothing (the owner, 28 Dec 2026)", testName = "ccc26920-4934-4cd9-9d6e-a85beb1a908b", priority = 18, groups = "UC-033")
+    public void aChangeThatCarriesNoLastChangeIsRefusedAsFromAnAppTooOldAndChangesNothing() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull RequestSpecification recorder = field(project).asked();
+        final @NotNull String id = recorded(recorder, project, 150, false);
+        final long before = Entries.lastChange(recorder, project, id);
+        final @NotNull Map<String, Object> body = purchase(project, 175);
+        body.put("id", id);
+        refusedAs(given(recorder).body(body).put(entry(project, id)), 409, "appTooOld");
+        assertEquals(Entries.read(recorder, project, id).getDouble("entry.amount"), 150.0);
+        assertEquals(Entries.lastChange(recorder, project, id), before);
+    }
+
+    @Test(description = "A change sent again after someone else changed the entry is refused as entryChangedSince and overwrites nothing (the owner, 28 Dec 2026)", testName = "71b00f72-f2d8-48e6-a081-9696a4e80b71", priority = 19, groups = "UC-033")
+    public void aChangeSentAgainAfterSomeoneElseChangedTheEntryIsRefusedAsEntryChangedSinceAndOverwritesNothing() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String id = recorded(field(project).asked(), project, 150, true);
+        final long read = Entries.lastChange(project, id);
+        changeAt(Api.asAdmin(), project, id, 175, true, read).then().statusCode(200);
+        change(People.in(project, "recordEntries", "sendEntries", "chargeAnyAccount", "manageAnyEntry").asked(), project, id, 180, true).then().statusCode(200);
+        final long changed = Entries.lastChange(project, id);
+        refusedAs(changeAt(Api.asAdmin(), project, id, 175, true, read), 409, "entryChangedSince");
+        assertEquals(Entries.read(project, id).getDouble("entry.amount"), 180.0);
+        assertEquals(Entries.lastChange(project, id), changed);
+    }
+
+    @Test(description = "A change sent again after its entry was rejected is answered as kept and leaves the rejection as it was (the owner, 28 Dec 2026)", testName = "3e0cff3b-f009-451f-9d5e-e13cbf9c23c0", priority = 20, groups = "UC-033")
+    public void aChangeSentAgainAfterItsEntryWasRejectedIsAnsweredAsKeptAndLeavesTheRejection() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull RequestSpecification recorder = field(project).asked();
+        final @NotNull String id = recorded(recorder, project, 150, false);
+        final long read = Entries.lastChange(recorder, project, id);
+        changeAt(recorder, project, id, 175, true, read).then().statusCode(200);
+        given(Api.asAdmin()).body(Map.of("reason", "المبلغ")).post(entry(project, id) + "/reject").then().statusCode(200);
+        final long rejected = Entries.lastChange(project, id);
+        changeAt(recorder, project, id, 175, true, read).then().statusCode(200).body("status", equalTo("rejected"));
+        assertEquals(Entries.lastChange(project, id), rejected);
     }
 }

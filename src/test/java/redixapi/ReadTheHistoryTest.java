@@ -229,9 +229,10 @@ public class ReadTheHistoryTest {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = new HashMap<>(Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM)));
         body.put("attachmentId", Files.upload(Api.asAdmin(), "/projects/" + project + "/attachments", "invoice.png", Files.png(2048), "image/png").then().statusCode(201).extract().path("id"));
-        final @NotNull String edited = "/projects/" + project + "/entries/" + Entries.record(Api.asAdmin(), project, body).then().statusCode(201).extract().path("id");
+        final @NotNull String id = Entries.record(Api.asAdmin(), project, body).then().statusCode(201).extract().path("id");
+        body.put("lastChange", Entries.lastChange(project, id));
         final @NotNull Object before = newestLine(project);
-        given(Api.asAdmin()).body(body).put(edited).then().statusCode(200);
+        given(Api.asAdmin()).body(body).put("/projects/" + project + "/entries/" + id).then().statusCode(200);
         assertEquals(newestLine(project), before);
     }
 
@@ -239,10 +240,10 @@ public class ReadTheHistoryTest {
     public void anEntryWhoseAccountAloneIsChangedThroughEditWritesItsLine() {
         final @NotNull String project = Projects.approved();
         final @NotNull Map<String, Object> body = new HashMap<>(Entries.purchaseOf(project, Structure.itemId(project, Structure.ITEM)));
-        final @NotNull String edited = "/projects/" + project + "/entries/" + Entries.record(Api.asAdmin(), project, body).then().statusCode(201).extract().path("id");
-        body.put("accountId", Accounts.named(project, "Second bank"));
+        final @NotNull String id = Entries.record(Api.asAdmin(), project, body).then().statusCode(201).extract().path("id");
+        body.putAll(Map.of("accountId", Accounts.named(project, "Second bank"), "lastChange", Entries.lastChange(project, id)));
         final @NotNull Object before = newestLine(project);
-        given(Api.asAdmin()).body(body).put(edited).then().statusCode(200);
+        given(Api.asAdmin()).body(body).put("/projects/" + project + "/entries/" + id).then().statusCode(200);
         assertNotEquals(newestLine(project), before);
     }
 
