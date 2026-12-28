@@ -264,7 +264,7 @@ public class KeepThePartnersEquityTest {
     public void addEntrysTablesTheCategoriesAndTheTableTicksNameABuiltInItemInTheReadersLanguage() {
         final @NotNull String project = Projects.approved(), path = "/projects/" + project;
         partnersOf(project, 1000, "A");
-        final @NotNull String builtIns = "collectMany { it.items }.findAll { it.builtIn != 'none' }.name";
+        final @NotNull String builtIns = "collectMany { it.items }.findAll { it.side == 'partnersEquity' }.name";
         for (final @NotNull String language : List.of("ar", "en")) {
             final @NotNull List<String> named = List.of(Words.of(language, "items.capital"), Words.of(language, "items.distributions"));
             assertEquals(readIn(language, path + "/entry-tables").getList(builtIns), named, language);
@@ -277,7 +277,7 @@ public class KeepThePartnersEquityTest {
             priority = 15, groups = "UC-016")
     public void anItemTheOwnerMadeKeepsItsOwnNameForAnEnglishReaderInAddEntrysTablesTheCategoriesAndTheTableTicks() {
         final @NotNull String path = "/projects/" + Projects.approved();
-        final @NotNull String made = "collectMany { it.items }.findAll { it.builtIn == 'none' }.name";
+        final @NotNull String made = "collectMany { it.items }.findAll { it.side != 'partnersEquity' }.name";
         for (final @NotNull String route : List.of("/entry-tables", "/categories", "/tables")) {
             assertTrue(readIn("en", path + route).getList(made).contains(Structure.ITEM), route);
         }
