@@ -25,6 +25,7 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
@@ -249,15 +250,24 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         }
     }
 
-    @Test(description = "A start that names no environment runs as Prod, with Prod's own settings", testName = "94c76066-2b5e-4354-b8d2-512493a9fe72", priority = 20, groups = "UC-001")
-    public void aStartThatNamesNoEnvironmentRunsAsProdWithProdsOwnSettings() throws IOException, InterruptedException {
+    @Test(description = "A start that names no environment, or names it empty, stops at once naming REDIX_Environment and opens no database: the server, migrate, settings export and settings import alike",
+            testName = "508fbdfd-75d4-45d0-a80b-8bc733305697", priority = 20, groups = "UC-001")
+    public void aStartThatNamesNoEnvironmentStopsNamingItAndOpensNoDatabase() throws IOException, InterruptedException {
         assertFalse(SERVER.isEmpty(), "Set REDIX_SERVER_PROGRAM: the built server the start cases run");
-        final @NotNull Path folder = Files.createTempDirectory(Files.createDirectories(Path.of("target", "server-starts")), "start");
-        final @NotNull Path prod = folder.resolve("prod.db");
-        final @NotNull Ended migrated = ran(folder, Map.of("REDIX_Prod_Database__Path", prod.toString(), "LOCALAPPDATA", folder.toString(),
-                "XDG_DATA_HOME", folder.toString()), "", "migrate");
-        assertEquals(migrated.code(), 0, migrated.said());
-        assertTrue(Files.exists(prod), migrated.said());
-        assertFalse(Files.exists(folder.resolve("Redix")), migrated.said());
+        for (final @NotNull Map<String, String> environment : List.of(Map.<String, String>of(), Map.of("REDIX_Environment", ""))) {
+            for (final @NotNull List<String> arguments : List.of(List.<String>of(), List.of("migrate"), List.of("settings", "export"), List.of("settings", "import"))) {
+                final @NotNull Path folder = Files.createTempDirectory(Files.createDirectories(Path.of("target", "server-starts")), "start");
+                final @NotNull Map<String, String> settings = new HashMap<>(Map.of("REDIX_Database__Path", folder.resolve("redix.db").toString(),
+                        "REDIX_Prod_Database__Path", folder.resolve("prod.db").toString(), "REDIX_Jwt__SigningKey", Base64.getEncoder().encodeToString(new byte[32]),
+                        "LOCALAPPDATA", folder.toString(), "XDG_DATA_HOME", folder.toString()));
+                settings.putAll(environment);
+                final @NotNull Ended ended = ran(folder, settings, "REDIX_Urls=http://127.0.0.1:1\n", arguments.toArray(String[]::new));
+                assertEquals(ended.code(), 1, arguments + ": " + ended.said());
+                assertTrue(ended.said().contains("REDIX_Environment"), arguments + ": " + ended.said());
+                try (final @NotNull Stream<Path> kept = Files.list(folder)) {
+                    assertEquals(kept.map(path -> path.getFileName().toString()).toList(), List.of("said.txt"), arguments + " opened or made no database");
+                }
+            }
+        }
     }
 }
