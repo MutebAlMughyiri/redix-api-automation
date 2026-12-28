@@ -239,6 +239,20 @@ public class IssueANumberedPeriodicReportTest {
         assertEquals(List.of(balanceOn(report, Accounts.BANK), report.getDouble("accountsTotal"), report.getDouble("reconciliationDifference")), List.of(1500.0, 1500.0, 500.0));
     }
 
+    @Test(description = "Approving a payout and issuing again lowers its accounts line by it and leaves the difference where the count put it",
+            testName = "0594ef16-39c5-47ea-bcb4-d51e00c22c3a", priority = 14, groups = "UC-053")
+    public void approvingAPayoutAndIssuingAgainLowersItsAccountsLineByItAndLeavesTheDifferenceWhereTheCountPutIt() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String partner = partnerOf(project);
+        Entries.moved(project, partner, false, 1000);
+        Accounts.count(project, Map.of(Accounts.bank(project), 990)).then().statusCode(200);
+        final @NotNull JsonPath before = read(Api.asAdmin(), reports(project) + "/" + issued(project));
+        Entries.distributed(project, Structure.addDistribution(project, "شريك", partner), 300);
+        final @NotNull JsonPath after = read(Api.asAdmin(), reports(project) + "/" + issued(project));
+        assertEquals(List.of(balanceOn(before, Accounts.BANK), before.getDouble("reconciliationDifference")), List.of(1000.0, -10.0));
+        assertEquals(List.of(balanceOn(after, Accounts.BANK), after.getDouble("reconciliationDifference")), List.of(700.0, -10.0));
+    }
+
     /** The table of the partner شريك added to projectId's رأس المال. */
     private static @NotNull String partnerOf(final @NotNull String projectId) {
         Structure.addCapital(projectId, "شريك");
