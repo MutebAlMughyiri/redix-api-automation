@@ -4,6 +4,7 @@
 package redixapi;
 
 import io.restassured.path.json.JsonPath;
+import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Admin;
@@ -143,5 +144,25 @@ public class RegisterAProjectAndApproveItTest {
     @Test(description = "With no session nobody registers", testName = "1e2e9d35-779b-40f2-af72-d4f6ee6cc10b", priority = 12, groups = "UC-066")
     public void withNoSessionNobodyRegisters() {
         Projects.start(Api.anonymous(), Projects.start(uniqueName(), List.of("A1")).build()).then().statusCode(401);
+    }
+
+    @Test(description = "UC-066: a project registered tells the admin it waits for their approval, naming the project, about no entry", testName = "cbfb6719-3ca4-45bc-9cb8-9ad9a1b35f4e", priority = 13, groups = "UC-066")
+    public void aProjectRegisteredTellsTheAdminItWaits() {
+        final @NotNull Registered registered = Projects.waiting();
+        final @NotNull Map<String, Object> told = given(Api.asAdmin()).get("/notifications").then().statusCode(200).extract().jsonPath()
+                .getMap("find { it.projectId == '" + registered.id() + "' }");
+        assertEquals(told.get("kind"), "projectRegistered");
+        assertEquals(told.get("isRead"), false);
+        assertEquals(told.get("entryId"), "00000000-0000-0000-0000-000000000000");
+        assertEquals(told.get("projectName"), listedTo(registered.token(), registered.id()).getString("name"));
+    }
+
+    @Test(description = "UC-066: nobody but the admin is told of a project registered, its manager and the people of other projects alike", testName = "5134c9f5-58ba-48f7-80de-e99d5772ba7b", priority = 14, groups = "UC-066")
+    public void nobodyButTheAdminIsToldOfAProjectRegistered() {
+        final @NotNull Person elsewhere = People.in(Projects.approved(), "grantPermissions", "approveEntries");
+        final @NotNull Registered registered = Projects.waiting();
+        for (final @NotNull RequestSpecification as : List.of(registered.asked(), elsewhere.asked())) {
+            assertEquals(given(as).get("/notifications").then().statusCode(200).extract().jsonPath().getList("findAll { it.kind == 'projectRegistered' }"), List.of());
+        }
     }
 }
