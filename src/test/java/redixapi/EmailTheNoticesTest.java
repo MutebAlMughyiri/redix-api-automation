@@ -8,7 +8,6 @@ import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
-import redix.model.auth.SignInRequest;
 import redix.model.users.NewPerson;
 import redix.support.Api;
 import redix.support.Emails;
@@ -49,15 +48,6 @@ public class EmailTheNoticesTest {
     private static void choose(final @NotNull RequestSpecification as, final @NotNull Map<String, Boolean> byEmail) {
         final @NotNull List<Map<String, Object>> kinds = byEmail.entrySet().stream().map(chosen -> Map.<String, Object>of("kind", chosen.getKey(), "byEmail", chosen.getValue())).toList();
         given(as).body(Map.of("kinds", kinds)).put("/me/emails").then().statusCode(204);
-    }
-
-    /** Signs email in again, asking in language: the person's emails' language from then on (D6). */
-    private static @NotNull Person signedInIn(final @NotNull Person person, final @NotNull String language) {
-        final @NotNull String code = People.codeFor(person.email());
-        final @NotNull String token = given(Api.anonymous()).header("Accept-Language", language)
-                .body(SignInRequest.builder().login(person.email()).install(People.INSTALL).code(code).build()).post("/auth/sign-in-code/finish")
-                .then().statusCode(200).extract().path("accessToken");
-        return new Person(person.id(), person.email(), token);
     }
 
     @BeforeClass(alwaysRun = true)
@@ -166,14 +156,14 @@ public class EmailTheNoticesTest {
 
     @Test(description = "UC-077 R5: a notice is mailed in the language its person last signed in with", testName = "1b2335df-755a-46c6-9a80-a64d593c77b0", priority = 7, groups = "UC-077")
     public void theEmailIsInTheLanguageThePersonLastSignedInWith() {
-        final @NotNull Person person = signedInIn(People.in(project), "en");
+        final @NotNull Person person = People.signIn(People.in(project), "en");
         final @NotNull String english = Emails.last();
         People.addExisting(second, person.email()).then().statusCode(201);
         final @NotNull String welcome = Emails.nextNotice(person.email(), english);
         assertEquals(Emails.templateOf(welcome), "welcome-en");
         assertEquals(Emails.variable(welcome, "TEXT"), Words.of("en", "notifications.addedToProjectEmail"));
 
-        signedInIn(person, "ar");
+        People.signIn(person, "ar");
         final @NotNull String arabic = Emails.last();
         People.addExisting(Projects.approved(), person.email()).then().statusCode(201);
         assertEquals(Emails.templateOf(Emails.nextNotice(person.email(), arabic)), "welcome-ar");

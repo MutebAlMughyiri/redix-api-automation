@@ -107,11 +107,23 @@ public final class People {
 
     /** Signs login in with code on INSTALL, whatever the API answers. */
     public static @NotNull Response finish(final @NotNull String login, final @NotNull String code) {
-        return given(Api.anonymous()).body(SignInRequest.builder().login(login).install(INSTALL).code(code).build()).post("/auth/sign-in-code/finish");
+        return finish(given(Api.anonymous()), login, code);
+    }
+
+    /** Signs login in with code on INSTALL through asked, whatever the API answers. */
+    private static @NotNull Response finish(final @NotNull RequestSpecification asked, final @NotNull String login, final @NotNull String code) {
+        return asked.body(SignInRequest.builder().login(login).install(INSTALL).code(code).build()).post("/auth/sign-in-code/finish");
     }
 
     /** Signs email in with the code mailed to it, making its account when none holds it (redix-api #190 R19). */
     public static @NotNull Session signIn(final @NotNull String email) {
         return finish(email, codeFor(email)).then().statusCode(200).extract().as(Session.class);
+    }
+
+    /** Signs person in again, asking in language: the language of their emails and messages from then on (UC-077 R5, R8); them, with the new session. */
+    public static @NotNull Person signIn(final @NotNull Person person, final @NotNull String language) {
+        final @NotNull String code = codeFor(person.email());
+        final @NotNull Session session = finish(given(Api.anonymous()).header("Accept-Language", language), person.email(), code).then().statusCode(200).extract().as(Session.class);
+        return new Person(person.id(), person.email(), session.accessToken());
     }
 }

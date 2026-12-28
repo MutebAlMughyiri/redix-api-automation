@@ -28,6 +28,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
+import static redix.support.StandIn.reply;
+
 /**
  * Firebase Cloud Messaging and Huawei Push Kit as the dev reaches them, a stand-in on the JDK's own HttpServer at Push__Url (redix-api #53 R18), with
  * the made-up Firebase project and Huawei app dev-api.ps1 and ci/dev-server.sh give every dev. It hands the server an access token for a service
@@ -191,13 +193,5 @@ public final class Push {
         return Arrays.stream(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8).split("&")).map(pair -> pair.split("=", 2))
                 .filter(pair -> pair.length == 2)
                 .collect(Collectors.toMap(pair -> pair[0], pair -> URLDecoder.decode(pair[1], StandardCharsets.UTF_8), (first, second) -> first));
-    }
-
-    private static void reply(final @NotNull HttpExchange exchange, final int status, final @NotNull Object body) throws IOException {
-        final byte @NotNull [] bytes = JSON.writeValueAsBytes(body);
-        exchange.getResponseHeaders().set("Content-Type", "application/json");
-        exchange.sendResponseHeaders(status, bytes.length);
-        exchange.getResponseBody().write(bytes);
-        exchange.close();
     }
 }

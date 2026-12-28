@@ -3,7 +3,6 @@
 
 package redix.support;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import org.jetbrains.annotations.NotNull;
@@ -27,6 +26,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.Executors;
 
+import static redix.support.StandIn.reply;
+
 /**
  * Google as dev reaches it at Google__Url, which CI's dev-server.sh and the PC's dev-api.ps1 always set: a stand-in on the JDK's own HttpServer answering
  * Google's page, its token and its userinfo (redix-api #141 D10). Its page answers at once as a case told it to: the account chosen, the person cancelling,
@@ -38,7 +39,6 @@ public final class Google {
 
     /** Where dev reaches this stand-in, its Google__Url. */
     public static final @NotNull String ADDRESS = "http://127.0.0.1:" + PORT;
-    private static final @NotNull ObjectMapper JSON = new ObjectMapper();
     private static final @NotNull Queue<Choice> NEXT = new ConcurrentLinkedQueue<>();
     private static final @NotNull Map<String, Grant> CODES = new ConcurrentHashMap<>();
     private static final @NotNull Map<String, Choice> TOKENS = new ConcurrentHashMap<>();
@@ -154,13 +154,5 @@ public final class Google {
 
     private static @NotNull String encoded(final @NotNull String value) {
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
-    }
-
-    private static void reply(final @NotNull HttpExchange exchange, final int status, final @NotNull Object body) throws IOException {
-        final byte @NotNull [] bytes = JSON.writeValueAsBytes(body);
-        exchange.getResponseHeaders().set("Content-Type", "application/json");
-        exchange.sendResponseHeaders(status, bytes.length);
-        exchange.getResponseBody().write(bytes);
-        exchange.close();
     }
 }

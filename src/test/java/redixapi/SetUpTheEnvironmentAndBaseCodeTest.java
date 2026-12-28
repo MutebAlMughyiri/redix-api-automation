@@ -25,6 +25,7 @@ import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
@@ -43,6 +44,9 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
 
     /** Where the Dev server under test keeps Go's profiler, REDIX_Dev_Profiling__Address, as the PC's dev-api.ps1 and CI's dev-server.sh start it (the owner, 27 Dec 2026). */
     private static final @NotNull String PROFILER = System.getenv().getOrDefault("REDIX_PROFILER_URL", "http://127.0.0.1:6061");
+
+    /** Where the Dev server under test keeps its metrics page, REDIX_Dev_Metrics__Address, as CI's dev-server.sh starts it on dev's port of the server (redix-api #151, the owner, 28 Dec 2026). */
+    private static final @NotNull String METRICS = System.getenv().getOrDefault("REDIX_METRICS_URL", "http://127.0.0.1:9472");
 
     /** How a server a start case ran ended: its exit code, -1 when it still ran after a minute, and what it wrote. */
     private record Ended(int code, @NotNull String said) {
@@ -66,6 +70,13 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         final @NotNull Ended started = ran(folder, settings, "");
         assertEquals(started.code(), 1, started.said());
         assertTrue(started.said().contains(named), started.said());
+    }
+
+    /** The value of the metrics page's line that names figure, failing when the page holds none. */
+    private static double figureOf(final @NotNull String page, final @NotNull String figure) {
+        final @NotNull Matcher line = Pattern.compile("(?m)^" + Pattern.quote(figure) + " (\\S+)$").matcher(page);
+        assertTrue(line.find(), "The metrics page holds " + figure + ":\n" + page);
+        return Double.parseDouble(line.group(1));
     }
 
     /** Runs the built server with arguments, settings as its only REDIX_ variables and input on its standard input, its output kept in folder, a run's own under target/. */
@@ -249,15 +260,53 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         }
     }
 
-    @Test(description = "A start that names no environment runs as Prod, with Prod's own settings", testName = "94c76066-2b5e-4354-b8d2-512493a9fe72", priority = 20, groups = "UC-001")
-    public void aStartThatNamesNoEnvironmentRunsAsProdWithProdsOwnSettings() throws IOException, InterruptedException {
+    @Test(description = "A start that names no environment, or names it empty, stops at once naming REDIX_Environment and opens no database: the server, migrate, settings export and settings import alike",
+            testName = "508fbdfd-75d4-45d0-a80b-8bc733305697", priority = 20, groups = "UC-001")
+    public void aStartThatNamesNoEnvironmentStopsNamingItAndOpensNoDatabase() throws IOException, InterruptedException {
         assertFalse(SERVER.isEmpty(), "Set REDIX_SERVER_PROGRAM: the built server the start cases run");
-        final @NotNull Path folder = Files.createTempDirectory(Files.createDirectories(Path.of("target", "server-starts")), "start");
-        final @NotNull Path prod = folder.resolve("prod.db");
-        final @NotNull Ended migrated = ran(folder, Map.of("REDIX_Prod_Database__Path", prod.toString(), "LOCALAPPDATA", folder.toString(),
-                "XDG_DATA_HOME", folder.toString()), "", "migrate");
-        assertEquals(migrated.code(), 0, migrated.said());
-        assertTrue(Files.exists(prod), migrated.said());
-        assertFalse(Files.exists(folder.resolve("Redix")), migrated.said());
+        for (final @NotNull Map<String, String> environment : List.of(Map.<String, String>of(), Map.of("REDIX_Environment", ""))) {
+            for (final @NotNull List<String> arguments : List.of(List.<String>of(), List.of("migrate"), List.of("settings", "export"), List.of("settings", "import"))) {
+                final @NotNull Path folder = Files.createTempDirectory(Files.createDirectories(Path.of("target", "server-starts")), "start");
+                final @NotNull Map<String, String> settings = new HashMap<>(Map.of("REDIX_Database__Path", folder.resolve("redix.db").toString(),
+                        "REDIX_Prod_Database__Path", folder.resolve("prod.db").toString(), "REDIX_Jwt__SigningKey", Base64.getEncoder().encodeToString(new byte[32]),
+                        "LOCALAPPDATA", folder.toString(), "XDG_DATA_HOME", folder.toString()));
+                settings.putAll(environment);
+                final @NotNull Ended ended = ran(folder, settings, "REDIX_Urls=http://127.0.0.1:1\n", arguments.toArray(String[]::new));
+                assertEquals(ended.code(), 1, arguments + ": " + ended.said());
+                assertTrue(ended.said().contains("REDIX_Environment"), arguments + ": " + ended.said());
+                try (final @NotNull Stream<Path> kept = Files.list(folder)) {
+                    assertEquals(kept.map(path -> path.getFileName().toString()).toList(), List.of("said.txt"), arguments + " opened or made no database");
+                }
+            }
+        }
+    }
+
+    @Test(description = "The metrics page answers on the port its setting names on the server itself", testName = "be541372-5b53-419d-8927-95f213bf0f73", priority = 21, groups = "UC-001")
+    public void theMetricsPageAnswersOnThePortItsSettingNamesOnTheServerItself() {
+        final @NotNull String page = given().get(METRICS + "/metrics").then().statusCode(200).contentType(startsWith("text/plain")).extract().asString();
+        assertTrue(figureOf(page, "redix_goroutines") > 0, page);
+        assertTrue(figureOf(page, "redix_heap_bytes") > 0, page);
+        assertTrue(figureOf(page, "redix_database_bytes{file=\"database\"}") > 0, page);
+        for (final @NotNull String figure : List.of("redix_heap_goal_bytes", "redix_gc_cycles_total", "redix_gc_pause_seconds_total", "redix_database_bytes{file=\"wal\"}",
+                "redix_connection_waits_total{pool=\"write\"}", "redix_connection_waits_total{pool=\"read\"}", "redix_connection_wait_seconds_total{pool=\"write\"}",
+                "redix_connection_wait_seconds_total{pool=\"read\"}")) {
+            assertTrue(figureOf(page, figure) >= 0, figure);
+        }
+        assertTrue(page.contains("\nredix_memory_bytes ") || page.startsWith("# redix_memory_bytes is not measured: "), page);
+    }
+
+    @Test(description = "Neither the API's door nor the web's serves the metrics page", testName = "c0c2d4f2-163b-49b6-ac46-4f3fcf5cc20c", priority = 22, groups = "UC-001")
+    public void neitherTheApisDoorNorTheWebsServesTheMetricsPage() {
+        for (final @NotNull String door : List.of(Api.URL, Api.WEB)) {
+            given().redirects().follow(false).get(door + "/metrics").then().statusCode(404);
+        }
+    }
+
+    @Test(description = "A metrics page address off the server itself stops the server at its start, naming its variable", testName = "86335da3-db64-4649-b28b-ee9994017f37", priority = 23, groups = "UC-001")
+    public void aMetricsPageAddressOffTheServerItselfStopsTheServerAtItsStartNamingItsVariable() throws IOException, InterruptedException {
+        for (final @NotNull String address : List.of("0.0.0.0:9472", ":9472", "192.0.2.10:9472", "localhost:9472", "127.0.0.1")) {
+            stopsNaming(Map.of("REDIX_Metrics__Address", address), "", "REDIX_Metrics__Address");
+        }
+        stopsNaming(Map.of(), "REDIX_Metrics__Address=0.0.0.0:9472", "REDIX_Metrics__Address");
     }
 }

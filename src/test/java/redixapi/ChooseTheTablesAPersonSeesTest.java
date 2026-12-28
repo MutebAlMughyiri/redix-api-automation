@@ -21,6 +21,7 @@ import redix.support.Structure;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
@@ -115,12 +116,16 @@ public class ChooseTheTablesAPersonSeesTest {
     @Test(description = "The VAT statement is for whoever sees every table", testName = "22682c6a-752c-4489-993e-e171efca968f", priority = 3, groups = "UC-009")
     public void theVatStatementIsForWhoeverSeesEveryTable() {
         final @NotNull Sighted sighted = Sighted.made();
-        final @NotNull String path = "/projects/" + sighted.project() + "/vat-statement/xlsx";
-        assertNotEquals(given(sighted.person().asked()).get(path).statusCode(), 403, "refused while every table is seen");
+        final @NotNull List<String> paths = Stream.of("", "/xlsx", "/zip").map(file -> "/projects/" + sighted.project() + "/vat-statement" + file + Projects.quarter()).toList();
+        for (final @NotNull String path : paths) {
+            assertNotEquals(given(sighted.person().asked()).get(path).statusCode(), 403, "refused while every table is seen: " + path);
+        }
 
         sighted.untick(sighted.group());
 
-        given(sighted.person().asked()).get(path).then().statusCode(403);
+        for (final @NotNull String path : paths) {
+            given(sighted.person().asked()).get(path).then().statusCode(403);
+        }
     }
 
     @Test(description = "The periodic report is read, issued and downloaded by whoever holds each permission whatever tables they see",

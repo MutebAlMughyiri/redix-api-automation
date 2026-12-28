@@ -85,6 +85,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         assertEquals(Entries.read(revenue.project(), id).getString("entry.status"), "pendingApproval");
         given(Api.asAdmin()).body(Map.of("reason", "أرفق إيصال التحويل")).post("/projects/" + revenue.project() + "/entries/" + id + "/reject").then().statusCode(200);
         body.put("amount", 600);
+        body.put("lastChange", Entries.lastChange(revenue.project(), id));
         given(Api.asAdmin()).body(body).put("/projects/" + revenue.project() + "/entries/" + id).then().statusCode(200).body("status", equalTo("pendingApproval"))
                 .body("amount", equalTo(600f));
     }
@@ -131,6 +132,7 @@ public class RecordAVatRefundOrSaleRevenueTest {
         final @NotNull String id = record(Api.asAdmin(), revenue.project(), purchase).then().statusCode(201).extract().path("id");
         final @NotNull Map<String, Object> moved = money(revenue.project(), revenue.capital(), revenue.partner(), 200, false);
         moved.put("id", id);
+        moved.put("lastChange", Entries.lastChange(revenue.project(), id));
         given(Api.asAdmin()).body(moved).put("/projects/" + revenue.project() + "/entries/" + id).then().statusCode(200);
         final @NotNull JsonPath read = Entries.read(revenue.project(), id);
         assertEquals(read.getString("entry.kind"), "partnersEquity", "a table of the built-in capital takes the partners' equity (redix-api #226)");

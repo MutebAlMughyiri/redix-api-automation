@@ -7,7 +7,6 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
-import redix.model.auth.SignInRequest;
 import redix.model.users.NewPerson;
 import redix.support.Api;
 import redix.support.Channels;
@@ -49,15 +48,6 @@ public class WelcomeOnTelegramTest {
                 .getMap("find { it.kind == 'addedToProject' && it.projectId == '" + projectId + "' }");
     }
 
-    /** Signs person in again, asking in language: their messages' language from then on (R8). */
-    private static @NotNull Person signedInIn(final @NotNull Person person, final @NotNull String language) {
-        final @NotNull String code = People.codeFor(person.email());
-        final @NotNull String token = given(Api.anonymous()).header("Accept-Language", language)
-                .body(SignInRequest.builder().login(person.email()).install(People.INSTALL).code(code).build()).post("/auth/sign-in-code/finish")
-                .then().statusCode(200).extract().path("accessToken");
-        return new Person(person.id(), person.email(), token);
-    }
-
     /** The rows of buttons under a message, each button its words and its link. */
     private static @NotNull List<List<Map<String, Object>>> rowsOf(final Telegram.@NotNull Sent sent) {
         return JSON.convertValue(sent.buttons().get("inline_keyboard"), new TypeReference<>() {});
@@ -88,7 +78,7 @@ public class WelcomeOnTelegramTest {
             groups = {Channels.TELEGRAM, "UC-077"})
     public void theMessageIsInThePersonsLanguage() {
         final Telegram.@NotNull User user = Telegram.user("ar");
-        final @NotNull Person person = signedInIn(linked(user), "en");
+        final @NotNull Person person = People.signIn(linked(user), "en");
         final @NotNull String project = Projects.approved();
         People.addExisting(project, person.email()).then().statusCode(201);
         final Telegram.@NotNull Sent sent = user.next();

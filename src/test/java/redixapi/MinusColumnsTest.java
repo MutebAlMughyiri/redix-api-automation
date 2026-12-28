@@ -270,6 +270,7 @@ public class MinusColumnsTest {
         final @NotNull Map<String, Object> typed = returned(project, key, true);
         final @NotNull String id = recorded(project, typed);
         assertEquals(kept(project, id, key), List.of(-1000.0, "none", "true"));
+        typed.put("lastChange", Entries.lastChange(project, id));
         given(Api.asAdmin()).body(typed).put("/projects/" + project + "/entries/" + id).then().statusCode(200);
         assertEquals(kept(project, id, key), List.of(-1000.0, "none", "true"));
     }
@@ -360,6 +361,7 @@ public class MinusColumnsTest {
         final @NotNull String id = recorded(project, typed);
         final @NotNull JsonPath read = Entries.read(project, id);
         assertEquals(List.of(read.getDouble("entry.amount"), read.getString("entry.movement")), List.of(-1000.0, "minus"));
+        typed.put("lastChange", Entries.lastChange(project, id));
         given(Api.asAdmin()).body(typed).put("/projects/" + project + "/entries/" + id).then().statusCode(200);
         final @NotNull JsonPath again = Entries.read(project, id);
         assertEquals(List.of(again.getDouble("entry.amount"), again.getString("entry.movement")), List.of(-1000.0, "minus"));
