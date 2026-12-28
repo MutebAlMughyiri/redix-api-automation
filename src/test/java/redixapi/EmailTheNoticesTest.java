@@ -30,7 +30,7 @@ import static redix.support.Api.refusedAs;
 
 /**
  * UC-077, redix-api #124: each notification the bell tells is mailed to its person after the change that told it commits, when they keep its
- * kind on: the welcome until turned off, every other kind once turned on; to an address no code or Google ever reached,
+ * kind on: the welcome and an entry waiting until turned off, every other kind once turned on; to an address no code or Google ever reached,
  * the welcome alone. The Dev server keeps each mail in its folder (Emails).
  */
 public class EmailTheNoticesTest {
@@ -95,23 +95,24 @@ public class EmailTheNoticesTest {
         assertEquals(Emails.picturesOf(welcome), "app-store, google-play");
     }
 
-    @Test(description = "UC-077 R1, R2: every kind the bell tells can be mailed, the welcome on until turned off, every other kind once turned on", testName = "4056970f-fefc-435d-a377-4008287946bb", priority = 3, groups = "UC-077")
-    public void everyKindTheBellTellsCanBeEmailedAndIsOnlyWhenChosen() {
+    @Test(description = "UC-077 R1, R2: every kind the bell tells can be mailed, the welcome and an entry waiting on until turned off, every other kind once turned on (the owner, 28 Dec 2026)", testName = "4056970f-fefc-435d-a377-4008287946bb", priority = 3, groups = "UC-077")
+    public void everyKindTheBellTellsCanBeEmailedTheWelcomeAndAnEntryWaitingUntilTurnedOff() {
         final @NotNull Person decider = People.in(project, "approveEntries");
         final @NotNull JsonPath choices = given(decider.asked()).get("/me/emails").then().statusCode(200).extract().jsonPath();
         assertEquals(choices.getList("kinds.kind"), KINDS);
-        assertEquals(choices.getList("kinds.findAll { it.byEmail }.kind"), List.of("addedToProject"));
+        assertEquals(choices.getList("kinds.findAll { it.byEmail }.kind"), List.of("entrySubmitted", "addedToProject"));
         assertTrue(choices.getBoolean("isProven"), "a code to the email signed them in");
 
         final @NotNull String last = Emails.last();
         Entries.waiting(project);
-        Emails.settle();
-        assertEquals(Emails.noticesTo(decider.email(), last), List.of(), "an entry waiting is off until turned on");
+        assertEquals(Emails.variable(Emails.nextNotice(decider.email(), last), "TEXT"), Words.of("ar", "notifications.entrySubmitted"), "an entry waiting is mailed to a decider who never chose");
 
-        choose(decider.asked(), Map.of("entrySubmitted", true));
-        final @NotNull String turnedOn = Emails.last();
+        choose(decider.asked(), Map.of("entrySubmitted", false));
+        assertEquals(given(decider.asked()).get("/me/emails").then().statusCode(200).extract().jsonPath().getList("kinds.findAll { it.byEmail }.kind"), List.of("addedToProject"));
+        final @NotNull String turnedOff = Emails.last();
         Entries.waiting(project);
-        assertEquals(Emails.variable(Emails.nextNotice(decider.email(), turnedOn), "TEXT"), Words.of("ar", "notifications.entrySubmitted"));
+        Emails.settle();
+        assertEquals(Emails.noticesTo(decider.email(), turnedOff), List.of(), "an entry waiting turned off stays off");
     }
 
     @Test(description = "UC-077 R2: each person's choices are kept, a kind turned off mails nothing, and a kind that is not one is refused unknownKind", testName = "7d75993b-ea0e-4601-b2c6-0aa376b62678", priority = 4, groups = "UC-077")
@@ -119,7 +120,7 @@ public class EmailTheNoticesTest {
         final @NotNull Person person = People.in(project);
         choose(person.asked(), Map.of("addedToProject", false, "entryApproved", true));
         final @NotNull JsonPath choices = given(person.asked()).get("/me/emails").then().statusCode(200).extract().jsonPath();
-        assertEquals(choices.getList("kinds.findAll { it.byEmail }.kind"), List.of("entryApproved"));
+        assertEquals(choices.getList("kinds.findAll { it.byEmail }.kind"), List.of("entrySubmitted", "entryApproved"), "an entry waiting stays on, as it never was chosen");
 
         final @NotNull String last = Emails.last();
         People.addExisting(second, person.email()).then().statusCode(201);
