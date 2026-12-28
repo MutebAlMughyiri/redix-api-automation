@@ -104,8 +104,9 @@ public class EmailTheNoticesTest {
         assertTrue(choices.getBoolean("isProven"), "a code to the email signed them in");
 
         final @NotNull String last = Emails.last();
-        Entries.waiting(project);
-        assertEquals(Emails.variable(Emails.nextNotice(decider.email(), last), "TEXT"), Words.of("ar", "notifications.entrySubmitted"), "an entry waiting is mailed to a decider who never chose");
+        final @NotNull String waiting = Entries.waiting(project);
+        assertEquals(Emails.variable(Emails.nextNotice(decider.email(), last), "TEXT"), Words.ofEntry("ar", "entrySubmitted", Entries.read(project, waiting).getInt("entry.number")),
+                "an entry waiting is mailed to a decider who never chose, named by its number");
 
         choose(decider.asked(), Map.of("entrySubmitted", false));
         assertEquals(given(decider.asked()).get("/me/emails").then().statusCode(200).extract().jsonPath().getList("kinds.findAll { it.byEmail }.kind"), List.of("addedToProject"));
@@ -150,8 +151,8 @@ public class EmailTheNoticesTest {
 
         People.signIn(typedAgain);
         final @NotNull String proven = Emails.last();
-        Entries.waiting(project);
-        assertEquals(Emails.variable(Emails.nextNotice(typedAgain, proven), "TEXT"), Words.of("ar", "notifications.entrySubmitted"));
+        final @NotNull String waiting = Entries.waiting(project);
+        assertEquals(Emails.variable(Emails.nextNotice(typedAgain, proven), "TEXT"), Words.ofEntry("ar", "entrySubmitted", Entries.read(project, waiting).getInt("entry.number")));
     }
 
     @Test(description = "UC-077 R1: a change refused tells nobody and mails nothing", testName = "47778002-9be9-4ec9-af10-cdf6816fa109", priority = 6, groups = "UC-077")

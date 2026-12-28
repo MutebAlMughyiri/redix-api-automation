@@ -19,4 +19,9 @@ public final class Words {
     public static @NotNull String of(final @NotNull String language, final @NotNull String key) {
         return given(Api.anonymous()).get("/translations/" + language).then().statusCode(200).extract().as(new TypeRef<Map<String, String>>() {}).get(key);
     }
+
+    /** What a notice of kind about an entry says in language: the entry named by its number (UC-036 R5, the owner, 28 Dec 2026). */
+    public static @NotNull String ofEntry(final @NotNull String language, final @NotNull String kind, final @NotNull Object number) {
+        return of(language, "notifications." + kind + "Numbered").replace("{0}", String.valueOf(number));
+    }
 }

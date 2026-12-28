@@ -3,6 +3,7 @@
 
 package redixapi;
 
+import io.restassured.path.json.JsonPath;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
@@ -23,6 +24,7 @@ import java.util.Map;
 
 import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertTrue;
 import static redix.support.Api.refusedAs;
@@ -76,7 +78,7 @@ public class PushNotificationsTest {
         final @NotNull Map<String, Object> told = newestOf(decider.asked(), "entrySubmitted");
         assertEquals(pushed.service(), "firebase");
         assertEquals(pushed.title(), told.get("projectName"));
-        assertEquals(pushed.text(), Words.of("ar", "notifications.entrySubmitted"));
+        assertEquals(pushed.text(), Words.ofEntry("ar", "entrySubmitted", told.get("entryNumber")));
         assertEquals(pushed.row(), told, "the bell row itself, which tapping opens");
         assertEquals(told.get("entryId"), entry);
     }
@@ -95,12 +97,12 @@ public class PushNotificationsTest {
         Entries.approve(project, entries.getFirst());
         final @NotNull Pushed approved = Push.next(token, welcome);
         assertEquals(approved.service(), "huawei");
-        assertEquals(approved.text(), Words.of("en", "notifications.entryApproved"));
+        assertEquals(approved.text(), Words.ofEntry("en", "entryApproved", approved.row().get("entryNumber")));
         assertEquals(approved.row().get("entryId"), entries.getFirst());
 
         given(Api.asAdmin()).body(Map.of("reason", "duplicate invoice")).post("/projects/" + project + "/entries/" + entries.getLast() + "/reject").then().statusCode(200);
         final @NotNull Pushed rejected = Push.next(token, welcome);
-        assertEquals(rejected.text(), Words.of("en", "notifications.entryRejected"));
+        assertEquals(rejected.text(), Words.ofEntry("en", "entryRejected", rejected.row().get("entryNumber")));
         assertEquals(rejected.row().get("entryId"), entries.getLast());
     }
 
@@ -114,9 +116,10 @@ public class PushNotificationsTest {
         final @NotNull String welcome = welcomeOf(decider.asked());
 
         Entries.waiting(project);
-        assertEquals(Push.next(arabic, welcome).text(), Words.of("ar", "notifications.entrySubmitted"));
-        assertEquals(Push.next(english, welcome).text(), Words.of("en", "notifications.entrySubmitted"));
-        assertEquals(Push.next(french, welcome).text(), Words.of("ar", "notifications.entrySubmitted"));
+        final @NotNull Pushed inArabic = Push.next(arabic, welcome);
+        assertEquals(inArabic.text(), Words.ofEntry("ar", "entrySubmitted", inArabic.row().get("entryNumber")));
+        assertEquals(Push.next(english, welcome).text(), Words.ofEntry("en", "entrySubmitted", inArabic.row().get("entryNumber")));
+        assertEquals(Push.next(french, welcome).text(), Words.ofEntry("ar", "entrySubmitted", inArabic.row().get("entryNumber")));
     }
 
     @Test(description = "UC-036 R4: a phone signed out is pushed nothing, and the person's other phones still are", testName = "2699ecd1-2a2b-45c7-bd0b-87b9feb003c3", priority = 4, groups = "UC-036")
@@ -226,5 +229,31 @@ public class PushNotificationsTest {
         assertEquals(approved.text(), Words.of("en", "notifications.joinRequestApproved"));
         assertEquals(approved.title(), approved.row().get("projectName"));
         assertNotEquals(approved.title(), Words.of("en", "app.title"));
+    }
+    @Test(description = "UC-036 R5: a notice about an entry names the entry by its number on the phone, never its amount, which a lock screen would show (the owner, 28 Dec 2026)", testName = "19093e9b-0dc1-4732-974c-1180805015b5", priority = 12, groups = "UC-036")
+    public void aNoticeAboutAnEntryNamesItsNumberNeverItsAmount() {
+        final @NotNull Person decider = People.in(project, "approveEntries");
+        final @NotNull String token = Push.token();
+        kept(decider.asked(), token);
+
+        final @NotNull String entry = Entries.waiting(project);
+        final @NotNull Pushed pushed = Push.next(token, welcomeOf(decider.asked()));
+        final @NotNull JsonPath recorded = given(Api.asAdmin()).get("/projects/" + project + "/entries/" + entry).then().statusCode(200).extract().jsonPath();
+        assertEquals(pushed.row().get("entryNumber"), recorded.getInt("entry.number"));
+        assertTrue(pushed.text().contains(String.valueOf(recorded.getInt("entry.number"))), pushed.text());
+        assertFalse(pushed.text().contains(recorded.getString("entry.amount")), "the phone shows the entry's amount");
+    }
+
+    @Test(description = "UC-036 R5: a notice about no entry names no number", testName = "c018d2d1-6330-4937-bc08-d13b1c742003", priority = 13, groups = "UC-036")
+    public void aNoticeAboutNoEntryNamesNoNumber() {
+        final @NotNull Person newcomer = People.in(project);
+        final @NotNull String token = Push.token();
+        kept(newcomer.asked(), token);
+        final @NotNull String joined = welcomeOf(newcomer.asked());
+
+        People.addExisting(Projects.approved(), newcomer.email()).then().statusCode(201);
+        final @NotNull Pushed welcome = Push.next(token, joined);
+        assertEquals(welcome.row().get("entryNumber"), 0);
+        assertEquals(welcome.text(), Words.of("ar", "notifications.addedToProject"));
     }
 }
