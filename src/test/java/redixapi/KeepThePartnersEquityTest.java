@@ -187,14 +187,13 @@ public class KeepThePartnersEquityTest {
         Entries.record(People.in(project, "recordPartnersEquity", "chargeAnyAccount").asked(), project, body).then().statusCode(201);
     }
 
-    @Test(description = "Add entrys table list says which built-in item an item is and none for any other", testName = "60aa775b-294d-4817-9f5e-9c4c35ca9e99", priority = 9, groups = "UC-016")
-    public void addEntrysTableListSaysWhichBuiltInItemAnItemIsAndNoneForAnyOther() {
+    @Test(description = "Add entrys table list names the built-in items in the callers language and says no more which item is built in", testName = "60aa775b-294d-4817-9f5e-9c4c35ca9e99", priority = 9, groups = "UC-016")
+    public void addEntrysTableListNamesTheBuiltInItemsInTheCallersLanguageAndSaysNoMoreWhichItemIsBuiltIn() {
         final @NotNull String project = Projects.approved();
         partnersOf(project, 1000, "A");
         final @NotNull JsonPath tables = read("/projects/" + project + "/entry-tables");
-        assertEquals(tables.getList("collectMany { it.items }.findAll { it.side == 'partnersEquity' }.collect { it.name + ' ' + it.builtIn }"),
-                List.of(Structure.CAPITAL + " capital", Structure.DISTRIBUTIONS + " distributions"));
-        assertEquals(tables.getList("collectMany { it.items }.findAll { it.side != 'partnersEquity' }.collect { it.builtIn }.unique()"), List.of("none"));
+        assertEquals(tables.getList("collectMany { it.items }.findAll { it.side == 'partnersEquity' }.collect { it.name }"), List.of(Structure.CAPITAL, Structure.DISTRIBUTIONS));
+        assertEquals(tables.getList("collectMany { it.items }.findAll { it.containsKey('builtIn') }"), List.of());
     }
     @Test(description = "A partners distribution table names another capital table on its Edit and what remains follows it", testName = "24b5f372-9b91-4034-8c85-3b8f61d70883", priority = 10, groups = "UC-016")
     public void aPartnersDistributionTableNamesAnotherCapitalTableOnItsEditAndWhatRemainsFollowsIt() {
