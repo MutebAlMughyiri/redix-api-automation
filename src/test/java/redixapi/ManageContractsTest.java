@@ -514,4 +514,12 @@ public class ManageContractsTest {
         assertEquals(listed.getList("id"), List.of(contract));
         assertEquals(listed.getList("[0].documents"), List.of());
     }
+
+    @Test(description = "Findings row 701: a contract with no item chosen is refused as no item offered", testName = "00ba7b72-47b1-4580-8aae-86a58c143850", priority = 36, groups = "UC-020")
+    public void aContractWithNoItemChosenIsRefusedAsNoItemOffered() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Object> body = terms(project);
+        body.remove("itemId");
+        refusedAs(add(project, body), 400, "itemNotOffered");
+    }
 }

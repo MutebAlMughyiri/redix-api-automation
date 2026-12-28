@@ -42,6 +42,11 @@ import static org.testng.Assert.assertTrue;
 import static redix.support.Api.refusedAs;
 
 public class SignInWithACodeSentToTheEmailTest {
+    /** The session renewing with refreshToken answers. */
+    private static @NotNull Session renewed(final @NotNull String refreshToken) {
+        return given(Api.anonymous()).body(RefreshRequest.builder().refreshToken(refreshToken).build()).post("/auth/refresh").then().statusCode(200).extract().as(Session.class);
+    }
+
     private static @NotNull Person person() {
         return People.in(Projects.approved());
     }
@@ -158,13 +163,13 @@ public class SignInWithACodeSentToTheEmailTest {
         throw new AssertionError("needs the server's clock moved past the token's end");
     }
 
-    @Test(description = "A refresh replaces the refresh token", testName = "49e3afff-0324-4616-9ac3-1eea9684d840", priority = 6, groups = "UC-002")
-    public void aRefreshReplacesTheRefreshToken() {
-        final @NotNull Person person = person();
-        final @NotNull String first = People.signIn(person.email()).refreshToken();
-        final @NotNull String second = given(Api.anonymous()).body(RefreshRequest.builder().refreshToken(first).build()).post("/auth/refresh").then()
-                .statusCode(200).extract().as(Session.class).refreshToken();
+    @Test(description = "A refresh replaces the refresh token, and the one it replaced is refused once the new one has renewed", testName = "49e3afff-0324-4616-9ac3-1eea9684d840",
+            priority = 6, groups = "UC-002")
+    public void aRefreshReplacesTheRefreshTokenAndTheOneItReplacedIsRefusedOnceTheNewOneHasRenewed() {
+        final @NotNull String first = People.signIn(person().email()).refreshToken();
+        final @NotNull String second = renewed(first).refreshToken();
         assertNotEquals(second, first);
+        renewed(second);
         refusedAs(given(Api.anonymous()).body(RefreshRequest.builder().refreshToken(first).build()).post("/auth/refresh"), 401, "sessionExpired");
     }
 
@@ -519,5 +524,12 @@ public class SignInWithACodeSentToTheEmailTest {
         for (final @NotNull String path : List.of("/auth/email-code", "/auth/email-code/finish")) {
             given(Api.anonymous()).body(AskRequest.builder().login(person.email()).build()).post(path).then().statusCode(404);
         }
+    }
+
+    @Test(description = "Findings row 688: a renewal whose answer was lost renews again with the token it sent", testName = "fe1b5662-706d-4ad1-924b-f79153c4a949", priority = 46, groups = "UC-002")
+    public void aRenewalWhoseAnswerWasLostRenewsAgainWithTheTokenItSent() {
+        final @NotNull String sent = People.signIn(person().email()).refreshToken();
+        renewed(sent);
+        renewed(renewed(sent).refreshToken());
     }
 }

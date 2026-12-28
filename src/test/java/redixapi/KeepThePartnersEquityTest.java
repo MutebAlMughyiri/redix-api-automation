@@ -83,10 +83,10 @@ public class KeepThePartnersEquityTest {
         for (final @NotNull String partner : List.of("A", "B", "C")) {
             final @NotNull String of = "tables.find { it.name == '" + partner + "' }.partner.";
             assertEquals(figures(report, of + "capital", of + "share", of + "rate", of + "profit", of + "due", of + "remaining"),
-                    List.of("1000000", "33.3333333333", "33.3333333333", "333333.3333", "1333333.3333", "1333333.3333"), partner);
+                    List.of("1000000", "33.3333333333", "33.3333333333", "333333.33", "1333333.33", "1333333.33"), partner);
         }
         final @NotNull BigDecimal profits = Stream.of(0, 1, 2).map(at -> exact(report, "tables[" + at + "].partner.profit")).reduce(BigDecimal.ZERO, BigDecimal::add);
-        assertTrue(profits.subtract(exact(summaryOf(project), "netProfit")).abs().compareTo(new BigDecimal("0.01")) < 0, profits + " is not the net profit within a halala");
+        assertTrue(profits.subtract(exact(summaryOf(project), "netProfit")).abs().compareTo(new BigDecimal("0.015")) <= 0, profits + " is not the net profit within half a halala for each of the three");
     }
 
     @Test(description = "The surplus is the capital and the net profit and the distributions and the revenue holds none of them", testName = "6cb6c3fe-7ba5-4c58-bba5-04ea0150a92a", priority = 2, groups = "UC-016")
@@ -116,6 +116,25 @@ public class KeepThePartnersEquityTest {
         assertEquals(figures(report, "tables[0].total", "tables[0].partner.remaining"), List.of("1500", "-500"));
         assertEquals(Accounts.balanceOf(project, Accounts.bank(project)), -500.0, "1,500 taken out of 1,000");
         assertTrue(report.getBoolean("tables[0].partner.isOverdrawn"), "1,500 taken of 1,000 due");
+    }
+
+    @Test(description = "Taking what is due as it shows leaves nothing and a riyal more is overdrawn", testName = "83d7f6c8-ce8f-4769-a38c-47f0d10c8728", priority = 19, groups = "UC-016")
+    public void takingWhatIsDueAsItShowsLeavesNothingAndARiyalMoreIsOverdrawn() {
+        final @NotNull String project = Projects.approved();
+        partnersOf(project, 1, "B");
+        final @NotNull String table = partnersOf(project, 299, "A").get("A");
+        Entries.sold(project, 301);
+        assertEquals(figures(distributionsOf(project), "tables.find { it.name == 'A' }.partner.profit", "tables.find { it.name == 'A' }.partner.due"), List.of("300", "599"),
+                "299 × 301 ÷ 300 is 299.99666…, rounded once to the halala, never kept as 299.9967");
+        Entries.distributed(project, table, 599);
+        final @NotNull JsonPath taken = distributionsOf(project);
+        assertEquals(figures(taken, "tables.find { it.name == 'A' }.partner.remaining"), List.of("0"), "the due taken as it shows");
+        assertFalse(taken.getBoolean("tables.find { it.name == 'A' }.partner.isOverdrawn"), "599 taken of 599 due is not overdrawn");
+        Entries.distributed(project, table, 1);
+        final @NotNull JsonPath more = distributionsOf(project);
+        assertEquals(figures(more, "tables.find { it.name == 'A' }.partner.remaining"), List.of("-1"));
+        assertTrue(more.getBoolean("tables.find { it.name == 'A' }.partner.isOverdrawn"), "600 taken of 599 due");
+        assertEquals(figures(more, "tables.find { it.name == 'B' }.partner.due"), List.of("2"), "B's 1.00333… rounds to 1.00");
     }
 
     @Test(description = "A partners distribution table names one capital table and that table is taken by one", testName = "89841a28-7cbc-4ea6-afa9-94e9298c23ee", priority = 4, groups = "UC-016")

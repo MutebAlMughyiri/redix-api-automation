@@ -11,6 +11,7 @@ import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
+import redix.support.Entries;
 import redix.support.Accounts;
 import redix.support.Api;
 import redix.support.Files;
@@ -235,5 +236,19 @@ public class ArchiveAndRetrieveAProjectTest {
         given(person.asked()).get("/projects/" + project + "/archive/json").then().statusCode(403);
         retrieve(person.asked(), project, archived, true).then().statusCode(403);
         retrieve(person.asked(), project, archived, false).then().statusCode(403);
+    }
+
+    @Test(description = "Findings row 696: an archive edited to point at another project's account is refused and nothing is saved", testName = "3990dc1d-4532-4b73-b1ae-e5f72cd9427c", priority = 13, groups = "UC-073")
+    public void anArchiveEditedToPointAtAnotherProjectsAccountIsRefusedAndNothingIsSaved() {
+        final @NotNull String project = Projects.approved();
+        Entries.approved(project);
+        final @NotNull String archived = archive(Api.asAdmin(), project);
+        final @NotNull String added = newSupplier(project);
+        final @NotNull String elsewhere = Accounts.bank(Projects.approved());
+
+        final @NotNull String edited = edited(archived, file -> ((ObjectNode) file.withObject("tables").withArray("entry_accounts").get(0)).put("account_id", elsewhere));
+        refusedAs(retrieve(Api.asAdmin(), project, edited, true), 400, "notAnArchive");
+        refusedAs(retrieve(Api.asAdmin(), project, edited, false), 400, "notAnArchive");
+        assertTrue(suppliers(project).contains(added), "a refused file changed the project");
     }
 }

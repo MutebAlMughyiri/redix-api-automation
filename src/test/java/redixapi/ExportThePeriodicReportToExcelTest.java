@@ -266,7 +266,7 @@ public class ExportThePeriodicReportToExcelTest {
         assertTrue(book.formula(sheet, partnerCapital).startsWith(of), book.formula(sheet, partnerCapital));
         assertTrue(book.formula(sheet, share).startsWith(partnerCapital + "/" + of), book.formula(sheet, share));
         assertTrue(book.formula(sheet, rate).startsWith("'الخلاصة'!B"), book.formula(sheet, rate));
-        assertEquals(List.of(book.formula(sheet, profit), book.formula(sheet, due)), List.of("ROUND(" + partnerCapital + "*" + rate + ",4)", partnerCapital + "+" + profit));
+        assertEquals(List.of(book.formula(sheet, profit), book.formula(sheet, due)), List.of("ROUND(" + partnerCapital + "*" + rate + ",2)", partnerCapital + "+" + profit));
         assertTrue(book.formula(sheet, remaining).startsWith(due + "-"), book.formula(sheet, remaining));
         assertEquals(Stream.of(partnerCapital, share, rate, profit, due, remaining).map(cell -> book.value(sheet, cell)).toList(), List.of("600", "0.6", "0.5", "300", "900", "500"),
                 "600 of 1,000 capital, half of it the net profit of 500, and 400 taken");

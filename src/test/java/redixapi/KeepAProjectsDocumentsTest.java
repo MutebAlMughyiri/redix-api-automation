@@ -102,4 +102,12 @@ public class KeepAProjectsDocumentsTest {
         Files.upload(People.in(project, "addDocuments").asked(), path, "deed.txt", text("deed"), "application/octet-stream").then().statusCode(201);
         Files.upload(People.in(project, "attachContractDocuments").asked(), path, "terms.txt", text("terms"), "application/octet-stream").then().statusCode(201);
     }
+
+    @Test(description = "Findings row 698: a project's file is sent for no cache to keep", testName = "86713cfb-2c50-44ea-9929-1bd252caf3ed", priority = 8, groups = "UC-064")
+    public void aProjectsFileIsSentForNoCacheToKeep() {
+        final @NotNull String project = Projects.approved();
+        keep(Api.asAdmin(), project, "Deed", "", "deed.txt", text("deed")).then().statusCode(200);
+        given(Api.asAdmin()).get("/projects/" + project + "/attachments/" + documents(Api.asAdmin(), project).getString("[0].attachmentId")).then().statusCode(200)
+                .header("Cache-Control", equalTo("no-store"));
+    }
 }

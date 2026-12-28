@@ -228,4 +228,22 @@ public class EditOrDeleteAnUnapprovedEntryTest {
             assertEquals(read.getDouble("entry.amount"), movement.equals("minus") ? -200.0 : 200.0);
         }
     }
+
+    @Test(description = "Findings row 687: a change sent again after it went for approval is answered as kept", testName = "09762d04-2c07-44e1-9016-cdc239abdd55", priority = 16, groups = "UC-033")
+    public void aChangeSentAgainAfterItWentForApprovalIsAnsweredAsKept() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull RequestSpecification recorder = field(project).asked();
+        final @NotNull String id = recorded(recorder, project, 150, false);
+        change(recorder, project, id, 175, true).then().statusCode(200).body("status", equalTo("pendingApproval"));
+        change(recorder, project, id, 175, true).then().statusCode(200).body("status", equalTo("pendingApproval"));
+    }
+
+    @Test(description = "Findings row 687: another change to an entry waiting for approval is still refused", testName = "af9e7c53-9666-4436-b779-c4120b0bc600", priority = 17, groups = "UC-033")
+    public void anotherChangeToAnEntryWaitingForApprovalIsStillRefused() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull RequestSpecification recorder = field(project).asked();
+        final @NotNull String id = recorded(recorder, project, 150, false);
+        change(recorder, project, id, 175, true).then().statusCode(200);
+        refusedAs(change(recorder, project, id, 180, true), 409, "entryWaitingForDecision");
+    }
 }

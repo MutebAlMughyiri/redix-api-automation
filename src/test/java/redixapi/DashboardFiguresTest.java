@@ -160,4 +160,14 @@ public class DashboardFiguresTest {
         final @NotNull JsonPath read = summary(Api.asAdmin(), project);
         assertEquals(List.of(read.getDouble("netCost"), read.getDouble("netProfit"), read.getDouble("profitPercent")), List.of(0.0, 0.0, 0.0));
     }
+
+    @Test(description = "The profit percent is kept to ten decimals, as a partner's share is", testName = "a71b8e99-062d-41db-b5fd-5925a2b86f40", priority = 12, groups = "UC-049")
+    public void theProfitPercentIsKeptToTenDecimals() {
+        final @NotNull String project = Projects.approved();
+        Structure.addTable(project, Structure.itemId(project, Structure.SALES), "Villa 1");
+        Entries.approved(project, Map.of("amount", 300));
+        Entries.approve(project, Entries.revenue(project, Structure.SALES, 400));
+        final @NotNull String written = given(Api.asAdmin()).get("/projects/" + project + "/summary").then().statusCode(200).extract().asString();
+        assertTrue(written.contains("\"profitPercent\":33.3333333333,") || written.contains("\"profitPercent\":33.3333333333}"), written);
+    }
 }

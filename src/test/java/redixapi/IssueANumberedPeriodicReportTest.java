@@ -263,4 +263,22 @@ public class IssueANumberedPeriodicReportTest {
     private static double balanceOn(final @NotNull JsonPath report, final @NotNull String name) {
         return report.getDouble("accounts.find { it.name == '" + name + "' }.balance");
     }
+
+    @Test(description = "Findings row 685: an issue sent again with the number it showed issues one report", testName = "ca389962-a6e6-4741-8a2a-65e32bd35b0f", priority = 15, groups = "UC-053")
+    public void anIssueSentAgainWithTheNumberItShowedIssuesOneReport() {
+        final @NotNull String project = Projects.approved();
+        final int shown = read(Api.asAdmin(), reports(project) + "/next").getInt("number");
+        final int first = given(Api.asAdmin()).post(reports(project) + "?number=" + shown).then().statusCode(200).extract().path("number");
+        final int again = given(Api.asAdmin()).post(reports(project) + "?number=" + shown).then().statusCode(200).extract().path("number");
+        assertEquals(List.of(first, again), List.of(shown, shown));
+        assertEquals(read(Api.asAdmin(), reports(project)).getList("$").size(), 1);
+    }
+
+    @Test(description = "Findings row 685: an issue naming the number after the latest issues it", testName = "c0b38a4f-35d5-4697-a818-0562d6153b9a", priority = 16, groups = "UC-053")
+    public void anIssueNamingTheNumberAfterTheLatestIssuesIt() {
+        final @NotNull String project = Projects.approved();
+        given(Api.asAdmin()).post(reports(project) + "?number=1").then().statusCode(200);
+        assertEquals((int) given(Api.asAdmin()).post(reports(project) + "?number=2").then().statusCode(200).extract().path("number"), 2);
+        assertEquals(read(Api.asAdmin(), reports(project)).getList("$").size(), 2);
+    }
 }

@@ -16,6 +16,7 @@ import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
 
+import java.util.UUID;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +38,16 @@ public class TransferBetweenAccountsTest {
 
         @NotNull Response transfer(final @NotNull Object amount, final @NotNull String notes) {
             return Accounts.transfer(Api.asAdmin(), project, bank, treasury, amount, notes);
+        }
+
+        /** The address of the project's transfers. */
+        @NotNull String transfers() {
+            return "/projects/" + project + "/transfers";
+        }
+
+        /** A transfer of amount from the bank to the treasury today, carrying the id its form gave it (findings row 685). */
+        @NotNull Map<String, Object> withItsOwnId(final int amount) {
+            return Map.of("id", UUID.randomUUID().toString(), "fromAccountId", bank, "toAccountId", treasury, "amount", amount, "date", Projects.today().toString(), "notes", "");
         }
 
         @NotNull List<Double> balances() {
@@ -182,5 +193,23 @@ public class TransferBetweenAccountsTest {
             Accounts.transferOn(Api.asAdmin(), project, bank, treasury, 100, day.toString(), "").then().statusCode(200);
         }
         assertEquals(Accounts.balanceOf(project, treasury), 200.0);
+    }
+
+    @Test(description = "Findings row 685: a transfer sent again with its own id moves the money once", testName = "bd13e398-d5c1-44f5-91f8-0db7e7c4bd69", priority = 9, groups = "UC-040")
+    public void aTransferSentAgainWithItsOwnIdMovesTheMoneyOnce() {
+        final @NotNull Funded funded = Funded.with(5000);
+        final @NotNull Map<String, Object> transfer = funded.withItsOwnId(100);
+        given(Api.asAdmin()).body(transfer).post(funded.transfers()).then().statusCode(200);
+        given(Api.asAdmin()).body(transfer).post(funded.transfers()).then().statusCode(200);
+        assertEquals(funded.balances(), List.of(4900.0, 100.0));
+    }
+
+    @Test(description = "Findings row 685: an id another person's transfer holds is refused and nothing moves again", testName = "a46c1fc1-4343-4f60-85cf-71104bd771ec", priority = 10, groups = "UC-040")
+    public void anIdAnotherPersonsTransferHoldsIsRefusedAndNothingMovesAgain() {
+        final @NotNull Funded funded = Funded.with(5000);
+        final @NotNull Map<String, Object> transfer = funded.withItsOwnId(100);
+        given(Api.asAdmin()).body(transfer).post(funded.transfers()).then().statusCode(200);
+        refusedAs(given(People.in(funded.project(), "transferMoney").asked()).body(transfer).post(funded.transfers()), 409, "transferExists");
+        assertEquals(funded.balances(), List.of(4900.0, 100.0));
     }
 }
