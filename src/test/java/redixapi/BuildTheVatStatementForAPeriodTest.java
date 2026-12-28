@@ -3,11 +3,15 @@
 
 package redixapi;
 
+import io.restassured.path.json.JsonPath;
+import io.restassured.response.Response;
+import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
 import redix.support.Contracts;
 import redix.support.Entries;
+import redix.support.Files;
 import redix.support.People;
 import redix.support.Projects;
 import redix.support.Structure;
@@ -40,7 +44,7 @@ public class BuildTheVatStatementForAPeriodTest {
         assertEquals(book.row(book.sheets().get(0), 3).get(0), "الإجمالي");
         final @NotNull String day = String.valueOf(Workbook.day(today));
         final @NotNull String sheet = book.sheets().get(1);
-        assertEquals(List.of(book.row(sheet, 3).subList(0, 5), book.row(sheet, 4).subList(0, 5), book.row(sheet, 5).subList(0, 5)), List.of(
+        assertEquals(List.of(book.row(sheet, 3).subList(1, 6), book.row(sheet, 4).subList(1, 6), book.row(sheet, 5).subList(1, 6)), List.of(
                 List.of(day, "شركة النخيل", "بلاط", "325856719869553", "100.01"), List.of(day, "", Structure.ITEM, "", "50"), List.of(day, "", "مرتجع", "", "-15")));
         assertEquals(book.row(sheet, 6).get(0), "الإجمالي");
         refusedAs(given(Api.asAdmin()).get("/projects/" + project + "/vat-statement/xlsx?from=" + today + "&to=" + today.minusDays(1)), 400, "invalidPeriod");
@@ -53,22 +57,23 @@ public class BuildTheVatStatementForAPeriodTest {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of("amount", 115, "description", ""));
         final @NotNull Workbook book = Workbook.at(Api.asAdmin(), "/projects/" + project + "/vat-statement/xlsx" + Projects.quarter());
-        assertEquals(book.row(book.sheets().get(0), 3).subList(0, 5), List.of(String.valueOf(Workbook.day(Projects.today())), "", Structure.ITEM, "", "115"));
+        assertEquals(book.row(book.sheets().get(0), 3).subList(1, 6), List.of(String.valueOf(Workbook.day(Projects.today())), "", Structure.ITEM, "", "115"));
     }
 
-    @Test(description = "A payment into a contract is not on the VAT statement", testName = "9dfab535-43bd-4970-ab4c-b3b1753bdad9", priority = 3, groups = "UC-056")
-    public void aPaymentIntoAContractIsNotOnTheVatStatement() {
+    @Test(description = "redix-app #113: an approved payment into a contract is on the VAT statement beside the purchases", testName = "90f9bcbd-c49c-451c-bf68-ac1d889cd290", priority = 3,
+            groups = "UC-056")
+    public void anApprovedPaymentIntoAContractIsOnTheVatStatementBesideThePurchases() {
         final @NotNull String project = Projects.approved();
         final @NotNull String item = Structure.itemId(project, Structure.EMPTY_ITEM);
-        final @NotNull String payment = Entries.record(Api.asAdmin(), project, Entries.paymentOf(project, item, Contracts.add(project, item, "Contractor Z"), 1000)).then().statusCode(201)
-                .extract().path("id");
+        final @NotNull String payment = Entries.payment(project, item, Contracts.add(project, item, "Contractor Z"), 1000, false);
         Entries.submit(project, payment);
         Entries.approve(project, payment);
         Entries.approved(project, Map.of("amount", 115, "description", ""));
         final @NotNull Workbook book = Workbook.at(Api.asAdmin(), "/projects/" + project + "/vat-statement/xlsx" + Projects.quarter());
         final @NotNull String sheet = book.sheets().get(0);
-        assertEquals(book.row(sheet, 3).subList(0, 5), List.of(String.valueOf(Workbook.day(Projects.today())), "", Structure.ITEM, "", "115"));
-        assertEquals(book.row(sheet, 4).get(0), "الإجمالي");
+        final @NotNull String day = String.valueOf(Workbook.day(Projects.today()));
+        assertEquals(List.of(book.row(sheet, 3).subList(1, 6), book.row(sheet, 4).subList(1, 6)), List.of(List.of(day, "", "Payment", "", "1000"), List.of(day, "", Structure.ITEM, "", "115")));
+        assertEquals(book.row(sheet, 5).get(0), "الإجمالي");
     }
 
     @Test(description = "The VAT statements file asks seeVat beside downloadVatStatement", testName = "edb7252c-30dd-4674-a533-71a5c0dc5851", priority = 4, groups = "UC-056")
@@ -77,5 +82,96 @@ public class BuildTheVatStatementForAPeriodTest {
         final @NotNull String file = "/projects/" + project + "/vat-statement/xlsx" + Projects.quarter();
         given(People.in(project, "downloadVatStatement").asked()).get(file).then().statusCode(403);
         given(People.in(project, "downloadVatStatement", "seeVat").asked()).get(file).then().statusCode(200);
+    }
+
+    @Test(description = "redix-app #113: the VAT refund page lists the approved expenses dated in the period, both its days included, the oldest first",
+            testName = "0440f686-86b8-41b2-ae2b-710b5135a706", priority = 5, groups = "UC-056")
+    public void theVatRefundPageListsTheApprovedExpensesDatedInThePeriodBothItsDaysIncludedTheOldestFirst() {
+        final @NotNull LocalDate today = Projects.today();
+        final @NotNull String project = Projects.approvedFrom(today.minusDays(3));
+        Entries.approved(project, Map.of("amount", 10, "date", today.minusDays(3).toString()));
+        final @NotNull String last = Entries.approved(project, Map.of("amount", 20, "date", today.minusDays(1).toString()));
+        final @NotNull String first = Entries.approved(project, Map.of("amount", 30, "date", today.minusDays(2).toString()));
+        Entries.approved(project, Map.of("amount", 40));
+        final @NotNull JsonPath vat = listed(Api.asAdmin(), project, today.minusDays(2), today.minusDays(1)).then().statusCode(200).extract().jsonPath();
+        assertEquals(vat.getList("expenses.number", Integer.class), List.of(number(project, first), number(project, last)));
+        assertEquals(vat.getList("expenses.date"), List.of(today.minusDays(2).toString(), today.minusDays(1).toString()));
+        assertEquals(vat.getInt("count"), 2);
+        assertEquals(vat.getDouble("total"), 50, 0.001);
+    }
+
+    @Test(description = "redix-app #113: the VAT refund page holds no waiting, draft, rejected or removed entry, and no revenue, sale, capital or distribution",
+            testName = "7ee54192-a961-4fc8-949d-f6ba4855a28c", priority = 6, groups = "UC-056")
+    public void theVatRefundPageHoldsNoWaitingDraftRejectedOrRemovedEntryAndNoRevenueSaleCapitalOrDistribution() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String purchase = Entries.approved(project, Map.of("amount", 115));
+        Entries.purchase(project, Map.of("amount", 50));
+        Entries.waiting(project, Map.of("amount", 60));
+        Entries.rejected(project);
+        final @NotNull String removed = Entries.approved(project, Map.of("amount", 70));
+        given(People.in(project, "seeReports", "removeApprovedEntries").asked()).delete("/projects/" + project + "/entries/" + removed).then().statusCode(200);
+        Entries.approve(project, Entries.revenue(project, Structure.TAX_REFUND, 80));
+        Entries.sold(project, 90);
+        Structure.addCapital(project, "شريك");
+        final @NotNull String capital = Structure.tableId(project, Structure.CAPITAL, "شريك");
+        Entries.moved(project, capital, false, 1000);
+        Entries.distributed(project, Structure.addDistribution(project, "شريك", capital), 100);
+        final @NotNull JsonPath vat = listed(Api.asAdmin(), project, Projects.today(), Projects.today()).then().statusCode(200).extract().jsonPath();
+        assertEquals(vat.getList("expenses.number", Integer.class), List.of(number(project, purchase)));
+        assertEquals(vat.getDouble("total"), 115, 0.001);
+    }
+
+    @Test(description = "UC-026, redix-app #113: a credit note is on the VAT refund page below zero and takes its amount away from the total", testName = "fc99c114-de6a-4d39-9934-8b5297cd899c",
+            priority = 7, groups = "UC-056")
+    public void aCreditNoteIsOnTheVatRefundPageBelowZeroAndTakesItsAmountAwayFromTheTotal() {
+        final @NotNull String project = Projects.approved();
+        Entries.approved(project, Map.of("amount", 100));
+        Entries.approved(project, Map.of("amount", 15, "movement", "minus", "description", "مرتجع"));
+        final @NotNull JsonPath vat = listed(Api.asAdmin(), project, Projects.today(), Projects.today()).then().statusCode(200).extract().jsonPath();
+        assertEquals(vat.getDouble("expenses[1].total"), -15, 0.001);
+        assertEquals(vat.getDouble("total"), 85, 0.001);
+    }
+
+    @Test(description = "redix-app #113: the VAT refund page counts its expenses with each one's files and how many have none", testName = "9d254cca-0c9e-4a72-865b-c01ba22298c2", priority = 8,
+            groups = "UC-056")
+    public void theVatRefundPageCountsItsExpensesWithEachOnesFilesAndHowManyHaveNone() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String file = Files.upload(Api.asAdmin(), "/projects/" + project + "/attachments", "bill.png", Files.png(2048), "image/png").then().statusCode(201).extract().path("id");
+        Entries.approved(project, Map.of("amount", 100, "attachmentId", file));
+        Entries.approved(project, Map.of("amount", 200));
+        final @NotNull JsonPath vat = listed(Api.asAdmin(), project, Projects.today(), Projects.today()).then().statusCode(200).extract().jsonPath();
+        assertEquals(vat.getList("expenses.files", Integer.class), List.of(1, 0));
+        assertEquals(List.of(vat.getInt("count"), vat.getInt("withoutFiles")), List.of(2, 1));
+        assertEquals(listed(Api.asAdmin(), project, Projects.today().minusYears(1), Projects.today().minusYears(1)).then().statusCode(200).extract().jsonPath()
+                .getList("expenses"), List.of());
+    }
+
+    @Test(description = "redix-app #113: the VAT refund page refuses a period that ends before it starts", testName = "bb95076c-d674-454d-8ed7-6c3973ae0cce", priority = 9, groups = "UC-056")
+    public void theVatRefundPageRefusesAPeriodThatEndsBeforeItStarts() {
+        final @NotNull String project = Projects.approved();
+        refusedAs(listed(Api.asAdmin(), project, Projects.today(), Projects.today().minusDays(1)), 400, "invalidPeriod");
+        given(Api.asAdmin()).get("/projects/" + project + "/vat-statement?from=today&to=" + Projects.today()).then().statusCode(400);
+    }
+
+    @Test(description = "redix-app #113: the VAT refund page opens with SeeVat alone, and its workbook and its files ask DownloadVatStatement beside it",
+            testName = "56c88901-447a-44d7-b064-b95f52324d36", priority = 10, groups = "UC-056")
+    public void theVatRefundPageOpensWithSeeVatAloneAndItsWorkbookAndItsFilesAskDownloadVatStatementBesideIt() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String period = Projects.quarter();
+        final @NotNull RequestSpecification seeing = People.in(project, "seeVat").asked();
+        given(People.in(project).asked()).get("/projects/" + project + "/vat-statement" + period).then().statusCode(403);
+        given(seeing).get("/projects/" + project + "/vat-statement" + period).then().statusCode(200);
+        given(seeing).get("/projects/" + project + "/vat-statement/xlsx" + period).then().statusCode(403);
+        given(seeing).get("/projects/" + project + "/vat-statement/zip" + period).then().statusCode(403);
+    }
+
+    /** The VAT statement from first to last as as reads it on the VAT refund page. */
+    private static @NotNull Response listed(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull LocalDate first, final @NotNull LocalDate last) {
+        return given(as).get("/projects/" + projectId + "/vat-statement?from=" + first + "&to=" + last);
+    }
+
+    /** The number of the entry entryId. */
+    private static int number(final @NotNull String projectId, final @NotNull String entryId) {
+        return Entries.read(projectId, entryId).getInt("entry.number");
     }
 }

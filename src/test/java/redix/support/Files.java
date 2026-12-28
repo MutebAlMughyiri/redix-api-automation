@@ -10,12 +10,19 @@ import io.restassured.specification.RequestSpecification;
 import org.apache.http.entity.mime.HttpMultipartMode;
 import org.jetbrains.annotations.NotNull;
 
+import java.io.ByteArrayInputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 import static io.restassured.RestAssured.given;
 
@@ -51,6 +58,30 @@ public final class Files {
         final byte[] padding = new byte[Math.max(0, size - 64)];
         Arrays.fill(padding, (byte) 'x');
         return ("%PDF-1.4\n%" + ThreadLocalRandom.current().nextLong() + " " + new String(padding, StandardCharsets.US_ASCII) + "\n%%EOF\n").getBytes(StandardCharsets.US_ASCII);
+    }
+
+    /**
+     * Deletes the PNG attachmentId the server keeps for projectId, as a disk that lost it would: under REDIX_ATTACHMENTS_FOLDER, the server's
+     * REDIX_Attachments__Folder.
+     */
+    public static void lose(final @NotNull String projectId, final @NotNull String attachmentId) {
+        final @NotNull File kept = Path.of(System.getenv().getOrDefault("REDIX_ATTACHMENTS_FOLDER", "attachments"), projectId, attachmentId + ".png").toFile();
+        if (!kept.delete()) {
+            throw new AssertionError("no kept file " + kept);
+        }
+    }
+
+    /** The files of a ZIP, in its order, each by its name in the ZIP. */
+    public static @NotNull Map<String, byte[]> unzipped(final byte @NotNull [] zip) {
+        final @NotNull Map<String, byte[]> files = new LinkedHashMap<>();
+        try (final ZipInputStream reading = new ZipInputStream(new ByteArrayInputStream(zip))) {
+            for (ZipEntry file = reading.getNextEntry(); file != null; file = reading.getNextEntry()) {
+                files.put(file.getName(), reading.readAllBytes());
+            }
+        } catch (final IOException unreadable) {
+            throw new UncheckedIOException(unreadable);
+        }
+        return files;
     }
 
     /** Sends a file as the multipart file of an upload to path, named name in UTF-8 as a phone or a browser names it, and said to be of type. */
