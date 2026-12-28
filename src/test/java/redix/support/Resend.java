@@ -23,6 +23,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
+import static redix.support.StandIn.reply;
+
 /**
  * Resend's API as the PC's dev reaches it with -Channels resend: a stand-in on the JDK's own HttpServer at Email__ResendUrl (redix-api #141). It keeps each
  * mail REDIX hands it, by address, and answers as Resend does: 401 for any key but the run's own, 422 for an address a case made it refuse, and the mail's
@@ -90,13 +92,5 @@ public final class Resend {
             return;
         }
         reply(exchange, 200, Map.of("id", UUID.randomUUID().toString()));
-    }
-
-    private static void reply(final @NotNull HttpExchange exchange, final int status, final @NotNull Object body) throws IOException {
-        final byte @NotNull [] bytes = JSON.writeValueAsBytes(body);
-        exchange.getResponseHeaders().set("Content-Type", "application/json");
-        exchange.sendResponseHeaders(status, bytes.length);
-        exchange.getResponseBody().write(bytes);
-        exchange.close();
     }
 }
