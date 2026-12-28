@@ -204,4 +204,11 @@ public class TellPeopleWhatHappenedTest {
         given(Api.asAdmin()).post("/projects/" + project + "/users/" + inactive.id() + "/enable").then().statusCode(200);
         assertEquals(kindsAbout(inactive.asked(), entry), List.of(), "a decider inactive when it was sent was told");
     }
+
+    @Test(description = "UC-036: the admin deciding a project they manage is told nothing of their own decision, nor of their own project registered (the owner, 28 Dec 2026)", testName = "6c026f49-003a-4ff1-aef4-cb5b33d594c8", priority = 19, groups = "UC-036")
+    public void theAdminIsToldNothingOfTheirOwnProjectRegisteredNorOfTheirDecisionOnIt() {
+        final @NotNull String project = Projects.pending();
+        Projects.approve(project);
+        assertEquals(told(Api.asAdmin()).getList("findAll { it.projectId == '" + project + "' }"), List.of());
+    }
 }

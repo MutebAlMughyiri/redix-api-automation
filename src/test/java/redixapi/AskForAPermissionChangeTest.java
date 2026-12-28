@@ -176,4 +176,15 @@ public class AskForAPermissionChangeTest {
         assertTrue(toldOf(approver.asked(), project).contains("permissionRequested"), "the holder of approving requests was not told");
         assertFalse(toldOf(other.asked(), project).contains("permissionRequested"), "a member who may not approve requests was told");
     }
+
+    @Test(description = "UC-036: nobody is told of their own permission request, nor of their own decision on it; another who approves requests is told (the owner, 28 Dec 2026)", testName = "2ad21f1d-4741-4821-be0c-581479e7ae77", priority = 10, groups = "UC-009")
+    public void nobodyIsToldOfTheirOwnPermissionRequestNorOfTheirOwnDecisionOnIt() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person asker = People.in(project, "seePermissionRequests", "approvePermissionRequests");
+        final @NotNull Person approver = People.in(project, "seePermissionRequests", "approvePermissionRequests");
+        final @NotNull String request = asked(asker.asked(), project, List.of("recordEntries"));
+        assertTrue(toldOf(approver.asked(), project).contains("permissionRequested"), "the other holder of approving requests was not told");
+        given(asker.asked()).post(requests(project) + "/" + request + "/approve").then().statusCode(200);
+        assertEquals(toldOf(asker.asked(), project), List.of("addedToProject"), "the asker was told of their own request or decision");
+    }
 }
