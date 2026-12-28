@@ -283,6 +283,79 @@ public class KeepThePartnersEquityTest {
         }
     }
 
+    @Test(description = "The designs five stages give the lines under every partners table and the summarys from the first sale to the last payout", testName = "87ac92a9-0f60-4e55-bf5f-82a54c80635d",
+            priority = 18, groups = "UC-016")
+    public void theDesignsFiveStagesGiveTheLinesUnderEveryPartnersTableAndTheSummarysFromTheFirstSaleToTheLastPayout() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Map<String, Integer> capitals = Map.of("A", 500_000, "B", 300_000, "C", 150_000, "D", 50_000);
+        final @NotNull Map<String, String> payouts = new HashMap<>();
+        Structure.addCapital(project, STAGED.toArray(String[]::new));
+        for (final @NotNull String partner : STAGED) {
+            final @NotNull String table = Structure.tableId(project, Structure.CAPITAL, partner);
+            Entries.moved(project, table, false, capitals.get(partner));
+            payouts.put(partner, Structure.addDistribution(project, partner, table));
+        }
+        Entries.approve(project, Entries.revenue(project, Structure.TAX_REFUND, 30_000));
+        unitSold(project, 5_000, 445_000, 10_000);
+        Entries.approved(project, Map.of("amount", 1_100_000));
+        atStage(project, 1, List.of(List.of("500000", "50", "-63", "-315000", "185000", "0", "185000"), List.of("300000", "30", "-63", "-189000", "111000", "0", "111000"),
+                List.of("150000", "15", "-63", "-94500", "55500", "0", "55500"), List.of("50000", "5", "-63", "-31500", "18500", "0", "18500")), List.of("-630000", "0", "370000"));
+        unitSold(project, 5_000, 445_000, 10_000);
+        unitSold(project, 0, 420_000, 0);
+        unitSold(project, 0, 430_000, 10_000);
+        atStage(project, 2, List.of(List.of("500000", "50", "65", "325000", "825000", "0", "825000"), List.of("300000", "30", "65", "195000", "495000", "0", "495000"),
+                List.of("150000", "15", "65", "97500", "247500", "0", "247500"), List.of("50000", "5", "65", "32500", "82500", "0", "82500")), List.of("650000", "0", "1650000"));
+        Entries.distributed(project, payouts.get("A"), 400_000);
+        Entries.distributed(project, payouts.get("A"), 200_000);
+        Entries.distributed(project, payouts.get("B"), 360_000);
+        Entries.distributed(project, payouts.get("C"), 180_000);
+        Entries.distributed(project, payouts.get("D"), 60_000);
+        atStage(project, 3, List.of(List.of("500000", "50", "65", "325000", "825000", "600000", "225000"), List.of("300000", "30", "65", "195000", "495000", "360000", "135000"),
+                List.of("150000", "15", "65", "97500", "247500", "180000", "67500"), List.of("50000", "5", "65", "32500", "82500", "60000", "22500")), List.of("650000", "1200000", "450000"));
+        Entries.approved(project, Map.of("amount", 20_000));
+        atStage(project, 4, List.of(List.of("500000", "50", "63", "315000", "815000", "600000", "215000"), List.of("300000", "30", "63", "189000", "489000", "360000", "129000"),
+                List.of("150000", "15", "63", "94500", "244500", "180000", "64500"), List.of("50000", "5", "63", "31500", "81500", "60000", "21500")), List.of("630000", "1200000", "430000"));
+        Entries.distributed(project, payouts.get("A"), 215_000);
+        Entries.distributed(project, payouts.get("B"), 129_000);
+        Entries.distributed(project, payouts.get("C"), 64_500);
+        Entries.distributed(project, payouts.get("D"), 21_500);
+        atStage(project, 5, List.of(List.of("500000", "50", "63", "315000", "815000", "815000", "0"), List.of("300000", "30", "63", "189000", "489000", "489000", "0"),
+                List.of("150000", "15", "63", "94500", "244500", "244500", "0"), List.of("50000", "5", "63", "31500", "81500", "81500", "0")), List.of("630000", "1630000", "0"));
+        assertEquals(Accounts.balanceOf(project, Accounts.bank(project)), 0.0, "the last payout empties the account");
+    }
+
+    /** The partners of the design's five stages, in the order their tables were added (redix-api #226 A5). */
+    private static final @NotNull List<String> STAGED = List.of("A", "B", "C", "D");
+
+    /**
+     * A unit of the design's sold on البيع, each part sent and approved: its deposit, none when 0, its cheque, and the broker's commission passed on
+     * out of it, none when 0, as «سحب مبلغ» in the same table (redix-api #226 A5).
+     */
+    private static void unitSold(final @NotNull String projectId, final int deposit, final int cheque, final int commission) {
+        for (final @NotNull Map.Entry<Integer, String> part : List.of(Map.entry(deposit, "plus"), Map.entry(cheque, "plus"), Map.entry(commission, "minus"))) {
+            if (part.getKey() > 0) {
+                final @NotNull Map<String, Object> body = Entries.purchaseOf(projectId, Structure.itemId(projectId, Structure.SALE));
+                body.remove("paymentMethodId");
+                body.putAll(Map.of("amount", part.getKey(), "movement", part.getValue(), "submit", true));
+                Entries.approve(projectId, Entries.record(Api.asAdmin(), projectId, body).then().statusCode(201).extract().path("id"));
+            }
+        }
+    }
+
+    /**
+     * What the report of توزيعات الأرباح says under each of STAGED's tables at the design's stage, its capital, share, profit rate, profit, what is
+     * due, what was taken and what is left, and what the summary says of the net profit, the distributions and the surplus (redix-api #226 A5).
+     */
+    private static void atStage(final @NotNull String projectId, final int stage, final @NotNull List<List<String>> lines, final @NotNull List<String> summary) {
+        final @NotNull JsonPath report = distributionsOf(projectId);
+        for (int at = 0; at < STAGED.size(); at++) {
+            final @NotNull String of = "tables.find { it.name == '" + STAGED.get(at) + "' }.";
+            assertEquals(figures(report, of + "partner.capital", of + "partner.share", of + "partner.rate", of + "partner.profit", of + "partner.due", of + "total",
+                    of + "partner.remaining"), lines.get(at), "stage " + stage + ", " + STAGED.get(at));
+        }
+        assertEquals(figures(summaryOf(projectId), "netProfit", "distributions", "surplus"), summary, "stage " + stage);
+    }
+
     /** A payout of amount the admin recorded in the distribution table tableId, which asks no «نوع الحركة», «مرتجع» under returnedKey ticked or not, sent and approved. */
     private static @NotNull String paidOut(final @NotNull String projectId, final @NotNull String tableId, final @NotNull String returnedKey, final boolean returned, final int amount) {
         final @NotNull String entryId = Entries.record(Api.asAdmin(), projectId, Map.of("id", UUID.randomUUID().toString(), "tableId", tableId, "itemId",
