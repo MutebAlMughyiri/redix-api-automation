@@ -243,6 +243,7 @@ public class SubmitAnEntryForApprovalTest {
         final @NotNull Map<String, Object> moved = Entries.purchaseOf(project, Structure.itemId(project, "الخرسانة"));
         moved.putAll(Map.of("id", id, "amount", 350));
         moved.remove("submit");
+        moved.put("lastChange", Entries.lastChange(project, id));
         given(Api.asAdmin()).body(moved).put("/projects/" + project + "/entries/" + id).then().statusCode(200);
         assertEquals(numberOf(project, id), number);
         Entries.submit(project, id);

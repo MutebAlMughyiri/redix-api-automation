@@ -326,6 +326,7 @@ public class RecordAContractorPaymentTest {
         final @NotNull Map<String, Object> change = new HashMap<>(edited);
         change.put("amount", 2500);
         change.remove("submit");
+        change.put("lastChange", Entries.lastChange(project, id));
         given(Api.asAdmin()).body(change).put("/projects/" + project + "/entries/" + id).then().statusCode(200);
         assertEquals(contractOf(project, contract).getDouble("pending"), 3500.0);
     }
