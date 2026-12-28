@@ -581,4 +581,17 @@ public class LoadAProjectFileTest {
         final @NotNull JsonPath fromWorkbook = loadWorkbook(byWorkbook, ProjectWorkbook.from(text).set("بلاط", 3, "#", 3).bytes()).then().statusCode(200).extract().jsonPath();
         assertEquals(fromWorkbook.getMap("$"), fromFile.getMap("$"), "the numbered row brings nothing");
     }
+
+    @Test(description = "A partners table in the distributions comes back linked to the same partners table in the capital when its project file is loaded elsewhere",
+            testName = "59d2a9f4-6857-47ed-bef3-471bcde0a296", priority = 41, groups = "UC-071")
+    public void aPartnersTableInTheDistributionsComesBackLinkedToTheSamePartnersTableInTheCapitalWhenItsProjectFileIsLoadedElsewhere() {
+        final @NotNull String from = Projects.approved();
+        Structure.addCapital(from, "A", "B");
+        Structure.addDistribution(from, "A", Structure.tableId(from, Structure.CAPITAL, "B"));
+        final @NotNull String exported = given(Api.asAdmin()).get("/projects/" + from + "/project-file/json").then().statusCode(200).extract().asString();
+        final @NotNull String to = Projects.started();
+        loaded(to, exported);
+        assertEquals(Structure.tablesOf(to, Structure.itemId(to, Structure.DISTRIBUTIONS)).getString("find { it.name == 'A' }.capitalTableId"),
+                Structure.tableId(to, Structure.CAPITAL, "B"));
+    }
 }
