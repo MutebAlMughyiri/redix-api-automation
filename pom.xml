@@ -48,6 +48,13 @@
             <version>5.4.1</version>
             <scope>test</scope>
         </dependency>
+        <!-- Opens a database built at an older migration, and reads it once the server has upgraded it (redix.support.OldDatabase, redix-api #232 R10). -->
+        <dependency>
+            <groupId>org.xerial</groupId>
+            <artifactId>sqlite-jdbc</artifactId>
+            <version>3.55.0.0</version>
+            <scope>test</scope>
+        </dependency>
         <!-- POI logs through Log4j's API: sent on to SLF4J, which says nothing. -->
         <dependency>
             <groupId>org.apache.logging.log4j</groupId>

@@ -9,6 +9,7 @@ import io.restassured.response.Response;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
+import redix.support.OldDatabase;
 import redix.support.Projects;
 
 import java.io.IOException;
@@ -16,6 +17,10 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashMap;
@@ -313,5 +318,31 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
     @Test(description = "redix-api #232 R6: a server not started to let the tests move its clock has no route that moves it", testName = "0839641d-afdb-4e8f-b9e2-9ee2363704e0", priority = 24, groups = "UC-001")
     public void aServerNotStartedToLetTheTestsMoveItsClockHasNoRouteThatMovesIt() {
         given(Api.anonymous()).body(Map.of("aheadSeconds", 43200)).put("/test/clock").then().statusCode(404);
+    }
+
+    @Test(description = "redix-api #232 R10: a database holding History lines under the old names, upgraded by migrate, keeps every line, AssignProject now Give and RemoveProject Take",
+            testName = "ae91bcff-0b0e-402b-9bd9-4a567c1063b9", priority = 25, groups = "UC-001")
+    public void aDatabaseHoldingHistoryLinesUnderTheOldNamesUpgradedKeepsEveryLineUnderItsNewName() throws IOException, InterruptedException, SQLException {
+        assertFalse(SERVER.isEmpty(), "Set REDIX_SERVER_PROGRAM: the built server the start cases run");
+        final @NotNull Path folder = Files.createTempDirectory(Files.createDirectories(Path.of("target", "server-starts")), "upgrade");
+        final @NotNull Path file = folder.resolve("redix.db");
+        try (final @NotNull Connection old = OldDatabase.at(file, 97); final @NotNull Statement statement = old.createStatement()) {
+            statement.executeUpdate("INSERT INTO users (id, display_name, mobile, created_at) VALUES ('user-a', 'A', '', '2026-12-01T09:00:00Z')");
+            statement.executeUpdate("INSERT INTO history (at, project_id, user_id, action, table_name, record_id, before, after) VALUES "
+                    + "('2026-12-01T09:00:00Z', 'project-a', 'user-a', 'AssignProject', 'Users', 'user-b', '{}', '{\"on\":true}'), "
+                    + "('2026-12-01T09:01:00Z', 'project-a', 'user-a', 'RemoveProject', 'Users', 'user-c', '{}', '{\"on\":false}'), "
+                    + "('2026-12-01T09:02:00Z', 'project-a', 'user-a', 'Create', 'Users', 'user-d', '{}', '{}')");
+        }
+        final @NotNull Ended migrated = ran(folder, Map.of("REDIX_Environment", "Dev", "REDIX_Database__Path", file.toString(),
+                "REDIX_Jwt__SigningKey", Base64.getEncoder().encodeToString(new byte[32])), "", "migrate");
+        assertEquals(migrated.code(), 0, migrated.said());
+        final @NotNull List<String> upgraded = new ArrayList<>();
+        try (final @NotNull Connection database = OldDatabase.open(file); final @NotNull Statement statement = database.createStatement();
+             final @NotNull ResultSet lines = statement.executeQuery("SELECT action, record_id, after FROM history WHERE project_id = 'project-a' ORDER BY id")) {
+            while (lines.next()) {
+                upgraded.add(lines.getString("action") + "|" + lines.getString("record_id") + "|" + lines.getString("after"));
+            }
+        }
+        assertEquals(upgraded, List.of("Give|user-b|{\"on\":true}", "Take|user-c|{\"on\":false}", "Create|user-d|{}"));
     }
 }
