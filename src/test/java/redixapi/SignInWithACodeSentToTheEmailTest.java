@@ -237,16 +237,15 @@ public class SignInWithACodeSentToTheEmailTest {
         refusedAs(People.finish(person.email(), code), 400, "codeWrong");
     }
 
-    @Test(description = "A code works within 2 minutes and not after", testName = "1e5be367-2ba0-4374-9c54-9199de729a75", priority = 14, groups = "UC-002")
-    public void aCodeWorksWithin2MinutesAndNotAfter() throws InterruptedException {
+    @Test(description = "A code works within 2 minutes and not after, by the server's clock (redix-api #232 R11)", testName = "1e5be367-2ba0-4374-9c54-9199de729a75", priority = 14,
+            groups = {"UC-002", "clock"})
+    public void aCodeWorksWithin2MinutesAndNotAfter() {
         final @NotNull Person within = person();
         final @NotNull Person after = person();
         final @NotNull String inTime = People.codeFor(within.email());
         final @NotNull String late = People.codeFor(after.email());
-        Thread.sleep(Duration.ofSeconds(105));
-        People.finish(within.email(), inTime).then().statusCode(200);
-        Thread.sleep(Duration.ofSeconds(20));
-        refusedAs(People.finish(after.email(), late), 400, "codeWrong");
+        ServerClock.whileAhead(Duration.ofSeconds(105), () -> People.finish(within.email(), inTime)).then().statusCode(200);
+        refusedAs(ServerClock.whileAhead(Duration.ofSeconds(125), () -> People.finish(after.email(), late)), 400, "codeWrong");
     }
 
     @Test(description = "Five wrong codes end it so the right one is refused after them but not with a try left", testName = "ce1491b0-bc39-48fc-86a7-744dfb15cf4f", priority = 15, groups = "UC-002")

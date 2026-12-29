@@ -4,6 +4,7 @@
 package redixapi;
 
 import io.restassured.path.json.JsonPath;
+import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.model.users.NewPerson;
@@ -286,5 +287,67 @@ public class ChooseTheTablesAPersonSeesTest {
         Accounts.count(checker.asked(), sighted.project(), Map.of(bank, 100)).then().statusCode(200);
         People.seeTables(sighted.project(), checker.id(), false, sighted.group()).then().statusCode(200);
         Accounts.count(checker.asked(), sighted.project(), Map.of(bank, 100)).then().statusCode(403);
+    }
+
+    /** A person in the project who reads its entries, its account history and its approval history, every table seen until one is unticked for them. */
+    private static @NotNull Person readerIn(final @NotNull String project) {
+        return People.in(project, "seeOthersEntries", "seeAccountHistory", "seeApprovalHistory");
+    }
+
+    /** How many lines of the project's account history asked says an approved entry took out of an account. */
+    private static int entriesTakenOut(final @NotNull RequestSpecification asked, final @NotNull String project) {
+        return given(asked).get("/projects/" + project + "/accounts/history").then().statusCode(200).extract().jsonPath().getList("findAll { it.kind == 'entryOut' }").size();
+    }
+
+    @Test(description = "redix-api #232 R11: the account history leaves out an entry of a table the person was unticked from", testName = "5b03f0ad-2d11-4046-84d0-effe2b754d93", priority = 11, groups = "UC-009")
+    public void theAccountHistoryLeavesOutAnEntryOfATableThePersonWasUntickedFrom() {
+        final @NotNull Sighted sighted = Sighted.made();
+        final @NotNull Person reader = readerIn(sighted.project());
+        final int every = entriesTakenOut(Api.asAdmin(), sighted.project());
+        assertEquals(entriesTakenOut(reader.asked(), sighted.project()), every, "before any unticking the reader does not see every entry's line");
+
+        People.seeTables(sighted.project(), reader.id(), false, sighted.group()).then().statusCode(200);
+
+        assertEquals(entriesTakenOut(reader.asked(), sighted.project()), every - 1, "the unticked table's entry is in the reader's account history");
+        assertEquals(entriesTakenOut(Api.asAdmin(), sighted.project()), every, "the manager's account history lost a line");
+    }
+
+    /** The tables the project's approval history names to asked, a line each, as it writes them: a table beside its item. */
+    private static @NotNull List<String> decidedTables(final @NotNull RequestSpecification asked, final @NotNull String project) {
+        return given(asked).get("/projects/" + project + "/approvals/history").then().statusCode(200).extract().jsonPath().getList("table");
+    }
+
+    @Test(description = "redix-api #232 R11: the approval history leaves out an entry of a table the person was unticked from", testName = "ea0834f9-2b4f-4e30-9c12-1eead999b1c8", priority = 12, groups = "UC-009")
+    public void theApprovalHistoryLeavesOutAnEntryOfATableThePersonWasUntickedFrom() {
+        final @NotNull Sighted sighted = Sighted.made();
+        final @NotNull Person reader = readerIn(sighted.project());
+        final @NotNull String group = Structure.tableName(sighted.project(), sighted.item(), sighted.group());
+        final @NotNull List<String> every = decidedTables(Api.asAdmin(), sighted.project());
+        final @NotNull List<String> seen = every.stream().filter(table -> !table.contains(group)).toList();
+        assertEquals(seen.size(), every.size() - 1, "the manager's approval history names " + group + " once: " + every);
+        assertEquals(decidedTables(reader.asked(), sighted.project()), every, "before any unticking the reader does not see every decision");
+
+        People.seeTables(sighted.project(), reader.id(), false, sighted.group()).then().statusCode(200);
+
+        assertEquals(decidedTables(reader.asked(), sighted.project()), seen, "the reader's approval history still names " + group);
+        assertEquals(decidedTables(Api.asAdmin(), sighted.project()), every, "the manager's approval history lost a decision");
+    }
+
+    /** How many entries of the project asked sees, by the count under the entries' filters. */
+    private static int entriesSeen(final @NotNull RequestSpecification asked, final @NotNull String project) {
+        return given(asked).get("/projects/" + project + "/entries/count").then().statusCode(200).extract().path("seen");
+    }
+
+    @Test(description = "redix-api #232 R11: the entries count leaves out the entries of a table the person was unticked from", testName = "0e87d079-d15b-4782-841e-3c549e26a88b", priority = 13, groups = "UC-009")
+    public void theEntriesCountLeavesOutTheEntriesOfATableThePersonWasUntickedFrom() {
+        final @NotNull Sighted sighted = Sighted.made();
+        final @NotNull Person reader = readerIn(sighted.project());
+        final int every = entriesSeen(Api.asAdmin(), sighted.project());
+        assertEquals(entriesSeen(reader.asked(), sighted.project()), every, "before any unticking the reader does not count every entry");
+
+        People.seeTables(sighted.project(), reader.id(), false, sighted.group()).then().statusCode(200);
+
+        assertEquals(entriesSeen(reader.asked(), sighted.project()), every - 1, "the unticked table's entry is in the reader's count");
+        assertEquals(entriesSeen(Api.asAdmin(), sighted.project()), every, "the manager's count lost an entry");
     }
 }
