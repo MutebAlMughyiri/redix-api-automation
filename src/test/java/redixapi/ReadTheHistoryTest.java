@@ -13,12 +13,15 @@ import redix.support.Api;
 import redix.support.Entries;
 import redix.support.Files;
 import redix.support.History;
+import redix.support.Paging;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
 import redix.support.Structure;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
@@ -291,5 +294,26 @@ public class ReadTheHistoryTest {
         final @NotNull Object before = newestLine(project);
         given(Api.asAdmin()).delete("/projects/" + project + "/users/" + sara.id() + "/permissions/approveEntries").then().statusCode(200);
         assertEquals(newestLine(project), before);
+    }
+
+    /** The action and name of every entry line of «سجل المشروع» of projectId, read a page at a time to its end, newest first. */
+    private static @NotNull List<String> entryLines(final @NotNull String projectId) {
+        final @NotNull List<String> names = new ArrayList<>();
+        for (List<Map<String, Object>> page = History.of(Api.asAdmin(), projectId, "?area=entries"); !page.isEmpty();
+             page = History.of(Api.asAdmin(), projectId, "?area=entries&before=" + page.getLast().get("id"))) {
+            page.stream().filter(line -> "entry".equals(line.get("thing"))).forEach(line -> names.add(line.get("action") + " " + line.get("name")));
+        }
+        return names;
+    }
+
+    @Test(description = "A project files load longer than a page is one line for each entry it sent and each it approved, across the pages, and none for their parts", testName = "883afaad-af38-48d1-bafd-60d4c99ef5e1", priority = 19, groups = "UC-069")
+    public void aProjectFilesLoadLongerThanAPageIsOneLineForEachEntryItSentAndEachItApprovedAcrossThePages() {
+        final @NotNull String project = Projects.approved();
+        final int before = entryLines(project).size();
+        final int loaded = 5 * Paging.configured().size() / 2;
+        Entries.many(project, loaded);
+        final @NotNull List<String> lines = entryLines(project);
+        assertEquals(lines.size(), before + 2 * loaded, lines.toString());
+        assertEquals(new HashSet<>(lines).size(), lines.size(), lines.toString());
     }
 }
