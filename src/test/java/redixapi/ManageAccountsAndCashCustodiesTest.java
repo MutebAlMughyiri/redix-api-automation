@@ -513,4 +513,12 @@ public class ManageAccountsAndCashCustodiesTest {
         given(recorder.asked()).get(accounts(project)).then().statusCode(403);
         assertEquals(given(recorder.asked()).get(accounts(project) + "/offered/revenue").then().statusCode(200).extract().path("name"), List.of("Bank A", "Site cash"));
     }
+
+    @Test(description = "Findings row 727: only an entry's line of the account history carries its entry's kind", testName = "0bead08c-95ab-4a73-905b-7bc7aa24904b", priority = 41, groups = "UC-015")
+    public void onlyAnEntrysLineOfTheAccountHistoryCarriesItsEntrysKind() {
+        final @NotNull String project = banked();
+        moneyMoved(project);
+        assertEquals(Accounts.history(Api.asAdmin(), project, "").stream().map(line -> line.get("kind") + " " + line.getOrDefault("entryKind", "none")).toList(),
+                List.of("check none", "entryOut purchase", "transfer none", "accountCreated none", "entryIn revenue", "accountCreated none"));
+    }
 }
