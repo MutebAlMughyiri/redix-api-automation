@@ -1,7 +1,16 @@
-# Dependabot, as redix-api's and redix-app's (the owner, 13 Nov 2026): once a week, one pull request raising the workflows' actions,
-# so the actions here run at the versions the other repos' CI runs (redix-api findings row 546).
+# Dependabot, as redix-api's and redix-app's (the owner, 13 Nov 2026): once a week, one pull request bundling every minor and patch update
+# of the Maven libraries in pom.xml and one per major version (the owner, 29 Dec 2026), and one raising the workflows' actions, so the
+# actions here run at the versions the other repos' CI runs (redix-api findings row 546).
 version: 2
 updates:
+  - package-ecosystem: "maven"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
