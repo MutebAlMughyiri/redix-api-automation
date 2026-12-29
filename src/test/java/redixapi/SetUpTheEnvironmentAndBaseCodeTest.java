@@ -14,6 +14,10 @@ import redix.support.Projects;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -75,6 +79,50 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         final @NotNull Ended started = ran(folder, settings, "");
         assertEquals(started.code(), 1, started.said());
         assertTrue(started.said().contains(named), started.said());
+    }
+
+    /**
+     * Whether the profiler answers on 127.0.0.1:6071 once the built server, started as Dev on an empty database of its own after settings import
+     * kept stored, answers its health on 127.0.0.1:5171; the server is stopped after (redix-api #232 R52).
+     */
+    private static boolean profilerAnswersAfterStoring(final @NotNull String stored) throws IOException, InterruptedException {
+        assertFalse(SERVER.isEmpty(), "Set REDIX_SERVER_PROGRAM: the built server the start cases run");
+        final @NotNull Path folder = Files.createTempDirectory(Files.createDirectories(Path.of("target", "server-starts")), "profiler");
+        final @NotNull Map<String, String> settings = Map.of("REDIX_Environment", "Dev", "REDIX_Database__Path", folder.resolve("redix.db").toString(),
+                "REDIX_Jwt__SigningKey", Base64.getEncoder().encodeToString(new byte[32]), "LOCALAPPDATA", folder.toString(), "XDG_DATA_HOME", folder.toString());
+        final @NotNull Ended imported = ran(folder, settings, stored + "\nREDIX_Urls=http://127.0.0.1:5171\nREDIX_Web__Urls=\n", "settings", "import");
+        assertEquals(imported.code(), 0, imported.said());
+        final @NotNull Path said = folder.resolve("said.txt");
+        final @NotNull ProcessBuilder builder = new ProcessBuilder(SERVER).redirectErrorStream(true).redirectOutput(said.toFile());
+        builder.environment().keySet().removeIf(name -> name.startsWith("REDIX_"));
+        builder.environment().putAll(settings);
+        final @NotNull Process server = builder.start();
+        try {
+            final long started = System.nanoTime();
+            while (!answers("http://127.0.0.1:5171/health")) {
+                assertTrue(server.isAlive() && System.nanoTime() - started < TimeUnit.MINUTES.toNanos(1), "The server answers its health: " + Files.readString(said));
+                Thread.sleep(200);
+            }
+            final long listening = System.nanoTime();
+            while (!answers("http://127.0.0.1:6071/debug/pprof/heap?debug=1")) {
+                if (System.nanoTime() - listening > TimeUnit.SECONDS.toNanos(5)) {
+                    return false;
+                }
+                Thread.sleep(200);
+            }
+            return true;
+        } finally {
+            server.destroyForcibly().waitFor();
+        }
+    }
+
+    /** Whether address answers 200; false while nothing listens there, which is the answer a closed port gives. */
+    private static boolean answers(final @NotNull String address) throws InterruptedException {
+        try (final @NotNull HttpClient client = HttpClient.newHttpClient()) {
+            return client.send(HttpRequest.newBuilder(URI.create(address)).build(), HttpResponse.BodyHandlers.discarding()).statusCode() == 200;
+        } catch (final IOException closed) {
+            return false;
+        }
     }
 
     /** The value of the metrics page's line that names figure, failing when the page holds none. */
@@ -245,8 +293,8 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         stopsNaming(Map.of(), "REDIX_pageSize=many", "pageSize");
         stopsNaming(Map.of(), "REDIX_pageMost=-5", "pageMost");
     }
-    @Test(description = "The profiler answers on the port its variable names on the server itself", testName = "adecf864-a190-4d61-8c91-3e7e2f81dba9", priority = 17, groups = "UC-001")
-    public void theProfilerAnswersOnThePortItsVariableNamesOnTheServerItself() {
+    @Test(description = "The profiler answers on the port its setting names on the server itself", testName = "adecf864-a190-4d61-8c91-3e7e2f81dba9", priority = 17, groups = "UC-001")
+    public void theProfilerAnswersOnThePortItsSettingNamesOnTheServerItself() {
         given().get(PROFILER + "/debug/pprof/heap?debug=1").then().statusCode(200).body(containsString("heap profile"));
         given().get(PROFILER + "/debug/pprof/goroutine?debug=1").then().statusCode(200).body(containsString("goroutine profile"));
     }
@@ -263,6 +311,7 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         for (final @NotNull String address : List.of("0.0.0.0:6061", ":6061", "192.0.2.10:6061", "localhost:6061", "127.0.0.1")) {
             stopsNaming(Map.of("REDIX_Profiling__Address", address), "", "REDIX_Profiling__Address");
         }
+        stopsNaming(Map.of(), "REDIX_Profiling__Address=0.0.0.0:6061", "REDIX_Profiling__Address");
     }
 
     @Test(description = "A start that names no environment, or names it empty, stops at once naming REDIX_Environment and opens no database: the server, migrate, settings export and settings import alike",
@@ -344,5 +393,12 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
             }
         }
         assertEquals(upgraded, List.of("Give|user-b|{\"on\":true}", "Take|user-c|{\"on\":false}", "Create|user-d|{}"));
+    }
+
+    @Test(description = "redix-api #232 R52: a profiler address the database keeps turns the profiler on at the start, and an empty one leaves it off",
+            testName = "cf63dab1-782f-40e8-9626-270860a86dfa", priority = 26, groups = "UC-001")
+    public void aStoredProfilerAddressTurnsTheProfilerOnAndAnEmptyOneLeavesItOff() throws IOException, InterruptedException {
+        assertTrue(profilerAnswersAfterStoring("REDIX_Profiling__Address=127.0.0.1:6071"), "A stored address turns the profiler on");
+        assertFalse(profilerAnswersAfterStoring("REDIX_Profiling__Address="), "An empty stored address leaves it off");
     }
 }
