@@ -6,12 +6,14 @@ package redixapi;
 import io.restassured.common.mapper.TypeRef;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
+import io.restassured.specification.SpecificationQuerier;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
 import redix.support.OldDatabase;
 import redix.support.Projects;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.URI;
@@ -35,6 +37,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
+import java.util.zip.GZIPInputStream;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
@@ -122,6 +125,14 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
             return client.send(HttpRequest.newBuilder(URI.create(address)).build(), HttpResponse.BodyHandlers.discarding()).statusCode() == 200;
         } catch (final IOException closed) {
             return false;
+        }
+    }
+
+    /** The admin's GET of path, saying it takes encoding: gzip, or identity for none; the body as it arrived, never unzipped. */
+    private static @NotNull HttpResponse<byte[]> fetched(final @NotNull String path, final @NotNull String encoding) throws IOException, InterruptedException {
+        try (final @NotNull HttpClient client = HttpClient.newHttpClient()) {
+            return client.send(HttpRequest.newBuilder(URI.create(Api.URL + path)).header("Authorization", SpecificationQuerier.query(Api.asAdmin()).getHeaders().getValue("Authorization")).header("Accept-Encoding", encoding).build(),
+                    HttpResponse.BodyHandlers.ofByteArray());
         }
     }
 
@@ -400,5 +411,24 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
     public void aStoredProfilerAddressTurnsTheProfilerOnAndAnEmptyOneLeavesItOff() throws IOException, InterruptedException {
         assertTrue(profilerAnswersAfterStoring("REDIX_Profiling__Address=127.0.0.1:6071"), "A stored address turns the profiler on");
         assertFalse(profilerAnswersAfterStoring("REDIX_Profiling__Address="), "An empty stored address leaves it off");
+    }
+
+    @Test(description = "redix-api #232: a JSON answer is gzipped and whole for a client that takes it and plain for one that does not, an answer, a refusal, the words and a JSON file alike; a workbook goes as it is",
+            testName = "a8305b7a-d2e3-454b-beda-96e46f16f20b", priority = 27, groups = "UC-001")
+    public void aJsonAnswerIsGzippedAndWholeForAClientThatTakesItAndPlainForOneThatDoesNot() throws IOException, InterruptedException {
+        final @NotNull String project = "/projects/" + Projects.approved();
+        for (final @NotNull String path : List.of(project + "/accounts", "/nothing-here", "/translations/ar", project + "/project-file/json")) {
+            final @NotNull HttpResponse<byte[]> zipped = fetched(path, "gzip"), plain = fetched(path, "identity");
+            assertEquals(zipped.headers().firstValue("Content-Encoding").orElse(""), "gzip", path);
+            assertEquals(plain.headers().firstValue("Content-Encoding").orElse(""), "", path);
+            assertEquals(List.of(zipped.headers().firstValue("Vary").orElse(""), plain.headers().firstValue("Vary").orElse("")), List.of("Accept-Encoding", "Accept-Encoding"), path);
+            try (final @NotNull GZIPInputStream unzipped = new GZIPInputStream(new ByteArrayInputStream(zipped.body()))) {
+                final @NotNull String traceId = "\"traceId\":\"[^\"]*\"";
+                assertEquals(new String(unzipped.readAllBytes(), StandardCharsets.UTF_8).replaceAll(traceId, ""), new String(plain.body(), StandardCharsets.UTF_8).replaceAll(traceId, ""), path);
+            }
+        }
+        final @NotNull HttpResponse<byte[]> workbook = fetched(project + "/project-file/xlsx", "gzip");
+        assertEquals(workbook.statusCode(), 200);
+        assertEquals(workbook.headers().firstValue("Content-Encoding").orElse(""), "", "A workbook is compressed already");
     }
 }
