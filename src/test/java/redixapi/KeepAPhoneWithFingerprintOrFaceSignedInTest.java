@@ -14,7 +14,9 @@ import redix.support.History;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
+import redix.support.ServerClock;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 
@@ -33,14 +35,17 @@ public class KeepAPhoneWithFingerprintOrFaceSignedInTest {
         return given(Api.anonymous()).body(Map.of("refreshToken", refreshToken)).post("/auth/refresh");
     }
 
-    @Test(description = "An unused phone with biometrics never times out", testName = "5327000f-3250-408c-ae6e-cf47e1c1b937", priority = 1, enabled = false, groups = "UC-011")
+    @Test(description = "An unused phone with biometrics never times out", testName = "5327000f-3250-408c-ae6e-cf47e1c1b937", priority = 1, groups = {"UC-011", "clock"})
     public void anUnusedPhoneWithBiometricsNeverTimesOut() {
-        throw new AssertionError("needs the server's clock moved past 12 hours; no test proves it since redix-api's Go tests were removed");
+        final @NotNull String refreshToken = biometrics(People.in(Projects.approved()).token(), true).getString("refreshToken");
+        ServerClock.whileAhead(Duration.ofDays(30), () -> renew(refreshToken).then().statusCode(200).body("usesBiometrics", equalTo(true)));
     }
 
-    @Test(description = "Turning biometrics off brings back the12 hours", testName = "78b4db70-c8a8-44eb-af03-e6ca25d887f4", priority = 2, enabled = false, groups = "UC-011")
+    @Test(description = "Turning biometrics off brings back the12 hours", testName = "78b4db70-c8a8-44eb-af03-e6ca25d887f4", priority = 2, groups = {"UC-011", "clock"})
     public void turningBiometricsOffBringsBackThe12Hours() {
-        throw new AssertionError("needs the server's clock moved 12 hours; no test proves it since redix-api's Go tests were removed");
+        final @NotNull JsonPath on = biometrics(People.in(Projects.approved()).token(), true);
+        final @NotNull String refreshToken = biometrics(on.getString("accessToken"), false).getString("refreshToken");
+        ServerClock.whileAhead(Duration.ofHours(12).plusMinutes(1), () -> renew(refreshToken).then().statusCode(401));
     }
 
     @Test(description = "Biometrics do not outlive a revoked phone", testName = "2cdd53ee-53f0-4c67-83c1-d17aab66ef9f", priority = 3, groups = "UC-011")
@@ -88,8 +93,11 @@ public class KeepAPhoneWithFingerprintOrFaceSignedInTest {
         assertEquals(History.kindsOf(person.asked()).subList(0, 2), List.of("biometricsOff", "biometricsOn"));
     }
 
-    @Test(description = "A biometric device renewed past its idle window is in the history", testName = "93b86666-35e9-43d9-8400-04c0b0786f11", priority = 8, enabled = false, groups = "UC-011")
+    @Test(description = "A biometric device renewed past its idle window is in the history", testName = "93b86666-35e9-43d9-8400-04c0b0786f11", priority = 8, groups = {"UC-011", "clock"})
     public void aBiometricDeviceRenewedPastItsIdleWindowIsInTheHistory() {
-        throw new AssertionError("needs the server's clock moved past the 12-hour idle window; the renewal on refresh and its signInByFingerprint history line are unproven since redix-api's Go tests were removed");
+        final @NotNull Person person = People.in(Projects.approved());
+        final @NotNull String refreshToken = biometrics(person.token(), true).getString("refreshToken");
+        ServerClock.whileAhead(Duration.ofHours(12).plusMinutes(1), () -> renew(refreshToken).then().statusCode(200));
+        assertEquals(History.kindsOf(person.asked()).get(0), "fingerprint");
     }
 }

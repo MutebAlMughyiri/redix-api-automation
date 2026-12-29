@@ -309,4 +309,9 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         }
         stopsNaming(Map.of(), "REDIX_Metrics__Address=0.0.0.0:9472", "REDIX_Metrics__Address");
     }
+
+    @Test(description = "redix-api #232 R6: a server not started to let the tests move its clock has no route that moves it", testName = "0839641d-afdb-4e8f-b9e2-9ee2363704e0", priority = 24, groups = "UC-001")
+    public void aServerNotStartedToLetTheTestsMoveItsClockHasNoRouteThatMovesIt() {
+        given(Api.anonymous()).body(Map.of("aheadSeconds", 43200)).put("/test/clock").then().statusCode(404);
+    }
 }

@@ -18,6 +18,7 @@ import redix.support.History;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
+import redix.support.ServerClock;
 import redix.support.Words;
 
 import java.time.Duration;
@@ -143,9 +144,11 @@ public class SignInWithACodeSentToTheEmailTest {
         given(Api.anonymous()).body(RefreshRequest.builder().refreshToken(session.refreshToken()).build()).post("/auth/refresh").then().statusCode(200);
     }
 
-    @Test(description = "An access token works for15 minutes by the servers clock", testName = "780bb397-efc3-4fea-b324-89e44150c9f9", priority = 3, enabled = false, groups = "UC-002")
+    @Test(description = "An access token works for15 minutes by the servers clock", testName = "780bb397-efc3-4fea-b324-89e44150c9f9", priority = 3, groups = {"UC-002", "clock"})
     public void anAccessTokenWorksFor15MinutesByTheServersClock() {
-        throw new AssertionError("needs the server's clock moved 15 minutes; no test proves it since redix-api's Go tests were removed");
+        final @NotNull String token = People.signIn(person().email()).accessToken();
+        ServerClock.whileAhead(Duration.ofMinutes(14), () -> given(Api.as(token)).get("/projects").then().statusCode(200));
+        ServerClock.whileAhead(Duration.ofMinutes(15).plusSeconds(5), () -> given(Api.as(token)).get("/projects").then().statusCode(401));
     }
 
     @Test(description = "A session says when its access token expires at sign in and at each renewal", testName = "90322d93-99a3-488b-ba44-052a2f419538", priority = 4, groups = "UC-002")
@@ -158,9 +161,12 @@ public class SignInWithACodeSentToTheEmailTest {
         assertTrue(!Instant.parse(renewed.accessTokenExpiresAt()).isBefore(Instant.parse(session.accessTokenExpiresAt())));
     }
 
-    @Test(description = "An access token is refused once the moment its session named has passed", testName = "bd7d9f50-2ec6-434f-a838-6b5b776cba63", priority = 5, enabled = false, groups = "UC-002")
+    @Test(description = "An access token is refused once the moment its session named has passed", testName = "bd7d9f50-2ec6-434f-a838-6b5b776cba63", priority = 5, groups = {"UC-002", "clock"})
     public void anAccessTokenIsRefusedOnceTheMomentItsSessionNamedHasPassed() {
-        throw new AssertionError("needs the server's clock moved past the token's end");
+        final @NotNull Session session = People.signIn(person().email());
+        final @NotNull Duration left = Duration.between(Instant.now(), Instant.parse(session.accessTokenExpiresAt()));
+        ServerClock.whileAhead(left.minusSeconds(30), () -> given(Api.as(session.accessToken())).get("/projects").then().statusCode(200));
+        ServerClock.whileAhead(left.plusSeconds(2), () -> given(Api.as(session.accessToken())).get("/projects").then().statusCode(401));
     }
 
     @Test(description = "A refresh replaces the refresh token, and the one it replaced is refused once the new one has renewed", testName = "49e3afff-0324-4616-9ac3-1eea9684d840",
@@ -173,9 +179,15 @@ public class SignInWithACodeSentToTheEmailTest {
         refusedAs(given(Api.anonymous()).body(RefreshRequest.builder().refreshToken(first).build()).post("/auth/refresh"), 401, "sessionExpired");
     }
 
-    @Test(description = "A session used within12 hours stays open and one unused for12 hours ends", testName = "99b554d2-021b-4457-912c-b4c53f3c1f33", priority = 7, enabled = false, groups = "UC-002")
+    @Test(description = "A session used within12 hours stays open and one unused for12 hours ends", testName = "99b554d2-021b-4457-912c-b4c53f3c1f33", priority = 7, groups = {"UC-002", "clock"})
     public void aSessionUsedWithin12HoursStaysOpenAndOneUnusedFor12HoursEnds() {
-        throw new AssertionError("needs the server's clock moved 12 hours");
+        final @NotNull String used = People.signIn(person().email()).refreshToken();
+        final @NotNull String unused = People.signIn(person().email()).refreshToken();
+        final @NotNull String renewedAt11Hours = ServerClock.whileAhead(Duration.ofHours(11).plusMinutes(59), () -> renewed(used).refreshToken());
+        ServerClock.whileAhead(Duration.ofHours(12).plusMinutes(1), () -> {
+            refusedAs(given(Api.anonymous()).body(RefreshRequest.builder().refreshToken(unused).build()).post("/auth/refresh"), 401, "sessionExpired");
+            return renewed(renewedAt11Hours);
+        });
     }
 
     @Test(description = "A migration that stops before the users table seeds nothing and succeeds_as a rollback does", testName = "e7e11692-91a6-4f9d-ab00-a5d81e83a13a", priority = 8, enabled = false, groups = "UC-002")
