@@ -220,11 +220,12 @@ public class ListPendingEntriesWithTheirInvoicesTest {
         final @NotNull String project = Projects.approved();
         Entries.many(project, 1200);
         final @NotNull List<String> every = every(project).stream().map(row -> row.get("id").toString()).toList();
+        final int most = Paging.configured().most();
         for (final int at : List.of(0, 499, 500, 1100, every.size() - 1)) {
-            assertEquals(ids(project, "?take=100&before=" + every.get(at)), every.subList(at + 1, Math.min(at + 101, every.size())), "after " + at);
+            assertEquals(ids(project, "?take=" + most + "&before=" + every.get(at)), every.subList(at + 1, Math.min(at + 1 + most, every.size())), "after " + at);
         }
         for (final @NotNull String before : List.of(UUID.randomUUID().toString(), "x")) {
-            refusedAs(given(Api.asAdmin()).get("/projects/" + project + "/entries?before=" + before), 400, "unknownEntry");
+            refusedAs(given(Api.asAdmin()).get("/projects/" + project + "/entries?before=" + before), 409, "listChanged");
         }
     }
 

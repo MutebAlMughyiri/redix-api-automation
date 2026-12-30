@@ -3,28 +3,139 @@
 
 package redixapi;
 
+import io.restassured.path.json.JsonPath;
 import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
+import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 import redix.support.Accounts;
 import redix.support.Api;
+import redix.support.Contracts;
 import redix.support.Entries;
 import redix.support.Paging;
 import redix.support.People;
 import redix.support.People.Person;
 import redix.support.Projects;
+import redix.support.Projects.Registered;
+import redix.support.Structure;
+import redix.support.Suppliers;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
+import java.util.function.Supplier;
 
 import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Api.refusedAs;
 
-/** The lists read most answer a page, of the size the instance is configured with (redix-api #212). */
+/** The lists read most answer a page, of the size the instance is configured with (redix-api #212), and so does every list that can grow, never more than fifty
+ *  rows (redix-api #235). */
 public class PagedListsTest {
+    /** The most rows one page of any list holds, whatever it asks (the owner, 30 Dec 2026, redix-api #235 R7). */
+    private static final int MOST = 50;
+
+    /** A list answered a page at a time: its address, who reads it, and the field that names a row as the next page's before. */
+    private record Paged(@NotNull String path, @NotNull Supplier<RequestSpecification> reader, @NotNull String key) {
+        /** What reading the list with query answers. */
+        @NotNull JsonPath read(final @NotNull String query) {
+            return given(reader.get()).get(path + query).then().statusCode(200).extract().jsonPath();
+        }
+
+        /** The rows the page query asks, each by its key. */
+        @NotNull List<String> keys(final @NotNull String query) {
+            return read(query).getList(key).stream().map(String::valueOf).toList();
+        }
+
+        /** A before that names no row of the list. */
+        @NotNull String unknownBefore() {
+            return key.equals("number") ? "999999" : UUID.randomUUID().toString();
+        }
+    }
+
+    /** The ten lists of redix-api #235 D3, each holding MOST + 1 rows or more, by name. */
+    private final @NotNull Map<String, Paged> lists = new LinkedHashMap<>();
+
+    /** The project whose suppliers, contracts, documents and waiting entries the lists hold. */
+    private @NotNull String project = "";
+
+    /** Who decides the project's entries, told of each one sent. */
+    private @NotNull Person decider = new Person("", "", "");
+
+    /** The id of the supplier, the contract and the document named last. */
+    private @NotNull String lastSupplier = "", lastContract = "", lastDocument = "";
+
+    /** What the project held before the lists were filled: its suppliers, the decider's unread notifications, and the counts of its contracts'
+     * filters and of Approvals' filters. */
+    private int suppliersBefore, unreadBefore;
+    private @NotNull Map<String, Integer> contractsBefore = Map.of(), waitingBefore = Map.of();
+
+    /** The counts the project's route at count answers now, by filter. */
+    private @NotNull Map<String, Integer> counts(final @NotNull String count) {
+        return given(Api.asAdmin()).get("/projects/" + project + count).then().statusCode(200).extract().jsonPath().getMap("$", String.class, Integer.class);
+    }
+
+    /** How many notifications the decider has not read. */
+    private int unread() {
+        return given(decider.asked()).get("/notifications/unread").then().statusCode(200).extract().jsonPath().getInt("unread");
+    }
+
+    /** The counts before, each of added grown by MOST + 1. */
+    private static @NotNull Map<String, Integer> grown(final @NotNull Map<String, Integer> before, final @NotNull String... added) {
+        final @NotNull Map<String, Integer> after = new LinkedHashMap<>(before);
+        for (final @NotNull String filter : added) {
+            after.merge(filter, MOST + 1, Integer::sum);
+        }
+        return after;
+    }
+
+    /** Fills each of the ten lists past a page of MOST. */
+    @BeforeClass
+    public void fillEveryListPastAPage() {
+        project = Projects.approved();
+        final @NotNull String path = "/projects/" + project;
+        decider = People.in(project, "approveEntries");
+        suppliersBefore = given(Api.asAdmin()).get(path + "/suppliers").then().statusCode(200).extract().jsonPath().getList("$").size();
+        contractsBefore = counts("/contracts/count");
+        waitingBefore = counts("/entries/pending/count");
+        unreadBefore = unread();
+        final @NotNull String item = Structure.itemId(project, Structure.ITEM);
+        for (int k = 0; k <= MOST; k++) {
+            lastSupplier = Suppliers.add(project, "Supplier " + k);
+            lastContract = Contracts.add(project, item, "Contract " + k, 0);
+            lastDocument = given(Api.asAdmin()).contentType("multipart/form-data").multiPart("name", "Document " + k).multiPart("group", "")
+                    .multiPart("file", "plan.pdf", new byte[]{0x25, 0x50, 0x44, 0x46}, "application/pdf").post(path + "/documents").then().statusCode(200).extract().path("id");
+            Entries.waiting(project);
+        }
+        given(Api.asAdmin()).contentType("multipart/form-data").multiPart("name", "Permit").multiPart("group", "Permits")
+                .multiPart("file", "permit.pdf", new byte[]{0x25, 0x50, 0x44, 0x46}, "application/pdf").post(path + "/documents").then().statusCode(200);
+        final @NotNull String reported = Projects.approved();
+        final @NotNull Registered joiner = Projects.newcomer();
+        for (int k = 0; k <= MOST; k++) {
+            given(Api.asAdmin()).post("/projects/" + reported + "/periodic-reports").then().statusCode(200);
+            Projects.waiting();
+            given(Projects.newcomer().asked()).body(Map.of("projectId", project)).post("/join-requests").then().statusCode(201);
+            given(joiner.asked()).body(Map.of("projectId", Projects.started())).post("/join-requests").then().statusCode(201);
+            given(People.in(project).asked()).body(Map.of("gives", List.of("transferMoney"), "takes", List.of(), "reason", "I move the money")).post(path + "/permission-requests")
+                    .then().statusCode(201);
+        }
+        lists.put("suppliers", new Paged(path + "/suppliers", Api::asAdmin, "id"));
+        lists.put("contracts", new Paged(path + "/contracts", Api::asAdmin, "id"));
+        lists.put("documents", new Paged(path + "/documents", Api::asAdmin, "id"));
+        lists.put("what waits", new Paged(path + "/entries/pending", Api::asAdmin, "id"));
+        lists.put("periodic reports", new Paged("/projects/" + reported + "/periodic-reports", Api::asAdmin, "number"));
+        lists.put("projects registered", new Paged("/projects/registered", Api::asAdmin, "id"));
+        lists.put("the project's join requests", new Paged(path + "/join-requests", Api::asAdmin, "id"));
+        lists.put("a person's own join requests", new Paged("/join-requests/mine", joiner::asked, "id"));
+        lists.put("permission requests", new Paged(path + "/permission-requests", Api::asAdmin, "id"));
+        lists.put("notifications", new Paged("/notifications", decider::asked, "id"));
+    }
+
     /** The ids of the entries the list at query gives the admin, in its order. */
     private static @NotNull List<String> ids(final @NotNull String projectId, final @NotNull String query) {
         return given(Api.asAdmin()).get("/projects/" + projectId + "/entries" + query).then().statusCode(200).extract().jsonPath().getList("id");
@@ -80,5 +191,64 @@ public class PagedListsTest {
             pagesBy(Api.asAdmin(), path + history, paging.size());
         }
         pagesBy(person.asked(), "/me/history", paging.size());
+    }
+
+    @Test(description = "Every list a page at a time answers pageSize first, and the next after before, with no row twice", testName = "526f2e16-c0a6-41c4-9172-50e41c1644c5", priority = 4, groups = "UC-070")
+    public void everyListAPageAtATimeAnswersPageSizeFirstAndTheNextAfterBeforeWithNoRowTwice() {
+        final int size = Paging.configured().size();
+        lists.forEach((name, list) -> {
+            final @NotNull List<String> first = list.keys("");
+            assertEquals(first.size(), size, name);
+            final @NotNull List<String> next = list.keys("?before=" + first.getLast());
+            assertFalse(next.isEmpty(), name);
+            assertTrue(Collections.disjoint(first, next), name);
+        });
+    }
+
+    @Test(description = "A take above fifty is answered fifty on every paged list", testName = "62df0390-a2e5-4cfb-96c7-caa15c0ba73a", priority = 5, groups = "UC-070")
+    public void aTakeAboveFiftyIsAnsweredFiftyOnEveryPagedList() {
+        for (final int take : List.of(MOST + 1, 5000)) {
+            lists.forEach((name, list) -> assertEquals(list.keys("?take=" + take).size(), MOST, name + ", take " + take));
+        }
+    }
+
+    @Test(description = "A before the list no longer holds answers listChanged", testName = "6b16f9e4-306e-4147-95ef-0f7fae9d1316", priority = 6, groups = "UC-070")
+    public void aBeforeTheListNoLongerHoldsAnswersListChanged() {
+        lists.forEach((name, list) -> refusedAs(given(list.reader().get()).get(list.path() + "?before=" + list.unknownBefore()), 409, "listChanged"));
+    }
+
+    @Test(description = "Add document offers every group whole while the documents are paged", testName = "e1087d08-961b-44cd-8132-213a496da3ed", priority = 7, groups = "UC-064")
+    public void addDocumentOffersEveryGroupWholeWhileTheDocumentsArePaged() {
+        assertFalse(lists.get("documents").read("").getList("group", String.class).contains("Permits"));
+        assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/documents/groups").then().statusCode(200).extract().jsonPath().getList("$", String.class),
+                List.of("Permits"));
+    }
+
+    @Test(description = "The counts answer each filter and the unread notifications", testName = "639af26c-c76e-445d-8dd0-fc12e0fced7b", priority = 8, groups = "UC-070")
+    public void theCountsAnswerEachFilterAndTheUnreadNotifications() {
+        assertEquals(counts("/contracts/count"), grown(contractsBefore, "all", "noValue"));
+        assertEquals(counts("/entries/pending/count"), grown(waitingBefore, "all", "purchases"));
+        assertEquals(unread(), unreadBefore + MOST + 1);
+    }
+
+    @Test(description = "The search and the filters of the paged lists keep what they kept on the phone", testName = "83010d5c-e0d0-4cbf-aff5-9f6a09096c04", priority = 9, groups = "UC-070")
+    public void theSearchAndTheFiltersOfThePagedListsKeepWhatTheyKeptOnThePhone() {
+        final String last = "?text=" + MOST;
+        assertEquals(lists.get("suppliers").keys(last), List.of(lastSupplier));
+        assertEquals(lists.get("contracts").keys(last), List.of(lastContract));
+        assertEquals(lists.get("documents").keys(last), List.of(lastDocument));
+        assertEquals(lists.get("contracts").keys("?filter=noValue").size(), MOST);
+        assertEquals(lists.get("contracts").keys("?filter=overrun").size(), (int) contractsBefore.get("overrun"));
+        assertEquals(lists.get("what waits").keys("?filter=purchases").size(), MOST);
+        assertEquals(lists.get("what waits").keys("?filter=contractorPayments").size(), (int) waitingBefore.get("contractorPayments"));
+        final @NotNull String focused = lists.get("what waits").keys("").getLast();
+        assertEquals(lists.get("what waits").keys("?entry=" + focused), List.of(focused));
+    }
+
+    @Test(description = "The sync holds the suppliers and the contracts whole", testName = "b7367386-7301-4473-8eb6-3f011688dc9e", priority = 10, groups = "UC-030")
+    public void theSyncHoldsTheSuppliersAndTheContractsWhole() {
+        final @NotNull JsonPath synced = given(Api.asAdmin()).queryParam("since", "").get("/projects/" + project + "/sync").then().statusCode(200).extract().jsonPath();
+        assertEquals(synced.getList("lists.'/projects/" + project + "/suppliers'").size(), suppliersBefore + MOST + 1);
+        assertEquals(synced.getList("lists.'/projects/" + project + "/contracts'").size(), contractsBefore.get("all") + MOST + 1);
     }
 }
