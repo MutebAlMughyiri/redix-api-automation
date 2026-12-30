@@ -21,9 +21,14 @@ import redix.support.Suppliers;
 import redix.support.Workbook;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.equalTo;
@@ -593,5 +598,29 @@ public class LoadAProjectFileTest {
         loaded(to, exported);
         assertEquals(Structure.tablesOf(to, Structure.itemId(to, Structure.DISTRIBUTIONS)).getString("find { it.name == 'A' }.capitalTableId"),
                 Structure.tableId(to, Structure.CAPITAL, "B"));
+    }
+
+    @Test(description = "Two imports asked at the same moment run one after the other and both finish: the second waits its turn and is never refused",
+            testName = "08f98314-257a-4c01-b05d-abcd4911ce7e", priority = 42, groups = "UC-071")
+    public void twoImportsAskedAtOnceEachRunInTurnAndBothFinish() throws Exception {
+        final @NotNull List<String> projects = List.of(project(), project());
+        final @NotNull String text = Files.kept("full");
+        final @NotNull CountDownLatch ready = new CountDownLatch(1);
+        final @NotNull List<Future<Integer>> answers = new ArrayList<>();
+        try (final @NotNull ExecutorService two = Executors.newFixedThreadPool(2)) {
+            for (final @NotNull String projectId : projects) {
+                answers.add(two.submit(() -> {
+                    ready.await();
+                    return load(Api.asAdmin(), projectId, text).statusCode();
+                }));
+            }
+            ready.countDown();
+            for (final @NotNull Future<Integer> answer : answers) {
+                assertEquals(answer.get().intValue(), 200, "each import finishes");
+            }
+        }
+        for (final @NotNull String projectId : projects) {
+            assertFalse(entries(projectId).getList("$").isEmpty(), "each project holds its file's entries");
+        }
     }
 }
