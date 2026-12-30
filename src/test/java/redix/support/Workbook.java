@@ -14,10 +14,14 @@ import org.apache.poi.ss.usermodel.Hyperlink;
 import org.apache.poi.ss.usermodel.PrintSetup;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.ss.util.CellReference;
 import org.apache.poi.ss.util.CellUtil;
 import org.apache.poi.xssf.usermodel.XSSFCellStyle;
+import org.apache.poi.xssf.usermodel.XSSFColor;
+import org.apache.poi.xssf.usermodel.XSSFFont;
 import org.apache.poi.xssf.usermodel.XSSFRow;
+import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.jetbrains.annotations.NotNull;
 
@@ -30,6 +34,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import static io.restassured.RestAssured.given;
 
@@ -143,6 +149,30 @@ public final class Workbook {
         return Optional.ofNullable(((XSSFCellStyle) cell(sheet, address).getCellStyle()).getFillForegroundXSSFColor()).map(color -> color.getARGBHex().substring(2)).orElse("");
     }
 
+    /** How the cell at address looks: its font and size, bold, its words' color, its fill and its format, such as "Calibri 14 bold FF0000 on F8CBAD | General". */
+    public @NotNull String look(final @NotNull String sheet, final @NotNull String address) {
+        final @NotNull XSSFCellStyle style = (XSSFCellStyle) cell(sheet, address).getCellStyle();
+        final @NotNull XSSFFont font = style.getFont();
+        final @NotNull String color = Optional.ofNullable(font.getXSSFColor()).map(XSSFColor::getARGBHex).map(hex -> " " + hex.substring(2)).orElse("");
+        return font.getFontName() + " " + font.getFontHeightInPoints() + (font.getBold() ? " bold" : "") + color + " on " + fill(sheet, address) + " | " + style.getDataFormatString();
+    }
+
+    /** How the sheet opens: right to left or left to right, at its zoom, such as "right to left 90%". */
+    public @NotNull String view(final @NotNull String sheet) {
+        final @NotNull XSSFSheet rows = (XSSFSheet) sheet(sheet);
+        return (rows.isRightToLeft() ? "right to left " : "left to right ") + rows.getCTWorksheet().getSheetViews().getSheetViewArray(0).getZoomScale() + "%";
+    }
+
+    /** The ranges of the sheet merged into one cell, such as A1:J1. */
+    public @NotNull Set<String> merged(final @NotNull String sheet) {
+        return sheet(sheet).getMergedRegions().stream().map(CellRangeAddress::formatAsString).collect(Collectors.toSet());
+    }
+
+    /** How many points high the row numbered from 1 is. */
+    public float height(final @NotNull String sheet, final int number) {
+        return CellUtil.getRow(number - 1, sheet(sheet)).getHeightInPoints();
+    }
+
     /** How many characters wide the column of letter is. */
     public int width(final @NotNull String sheet, final @NotNull String letter) {
         return Math.round(sheet(sheet).getColumnWidth(CellReference.convertColStringToIndex(letter)) / 256f);
@@ -214,6 +244,15 @@ public final class Workbook {
             cells.add(shown(CellUtil.getCell(row, column)));
         }
         return trimmed(cells);
+    }
+
+    /** The text of the cells of the row numbered from 1 in the columns named by their letters, in that order. */
+    public @NotNull List<String> cells(final @NotNull String sheet, final int number, final @NotNull String... letters) {
+        final @NotNull List<String> cells = new ArrayList<>();
+        for (final @NotNull String letter : letters) {
+            cells.add(value(sheet, letter + number));
+        }
+        return cells;
     }
 
     /** The text of each cell of the column named by its letter, from the first row to its last filled one. */

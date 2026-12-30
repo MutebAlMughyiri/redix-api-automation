@@ -44,7 +44,7 @@ public class BuildTheVatStatementForAPeriodTest {
         assertEquals(book.row(book.sheets().get(0), 3).get(0), "الإجمالي");
         final @NotNull String day = String.valueOf(Workbook.day(today));
         final @NotNull String sheet = book.sheets().get(1);
-        assertEquals(List.of(book.row(sheet, 3).subList(1, 6), book.row(sheet, 4).subList(1, 6), book.row(sheet, 5).subList(1, 6)), List.of(
+        assertEquals(List.of(book.cells(sheet, 3, "A", "B", "C", "D", "I"), book.cells(sheet, 4, "A", "B", "C", "D", "I"), book.cells(sheet, 5, "A", "B", "C", "D", "I")), List.of(
                 List.of(day, "شركة النخيل", "بلاط", "325856719869553", "100.01"), List.of(day, "", Structure.ITEM, "", "50"), List.of(day, "", "مرتجع", "", "-15")));
         assertEquals(book.row(sheet, 6).get(0), "الإجمالي");
         refusedAs(given(Api.asAdmin()).get("/projects/" + project + "/vat-statement/xlsx?from=" + today + "&to=" + today.minusDays(1)), 400, "invalidPeriod");
@@ -57,7 +57,7 @@ public class BuildTheVatStatementForAPeriodTest {
         final @NotNull String project = Projects.approved();
         Entries.approved(project, Map.of("amount", 115, "description", ""));
         final @NotNull Workbook book = Workbook.at(Api.asAdmin(), "/projects/" + project + "/vat-statement/xlsx" + Projects.quarter());
-        assertEquals(book.row(book.sheets().get(0), 3).subList(1, 6), List.of(String.valueOf(Workbook.day(Projects.today())), "", Structure.ITEM, "", "115"));
+        assertEquals(book.cells(book.sheets().get(0), 3, "A", "B", "C", "D", "I"), List.of(String.valueOf(Workbook.day(Projects.today())), "", Structure.ITEM, "", "115"));
     }
 
     @Test(description = "redix-app #113: an approved payment into a contract is on the VAT statement beside the purchases", testName = "90f9bcbd-c49c-451c-bf68-ac1d889cd290", priority = 3,
@@ -72,7 +72,7 @@ public class BuildTheVatStatementForAPeriodTest {
         final @NotNull Workbook book = Workbook.at(Api.asAdmin(), "/projects/" + project + "/vat-statement/xlsx" + Projects.quarter());
         final @NotNull String sheet = book.sheets().get(0);
         final @NotNull String day = String.valueOf(Workbook.day(Projects.today()));
-        assertEquals(List.of(book.row(sheet, 3).subList(1, 6), book.row(sheet, 4).subList(1, 6)), List.of(List.of(day, "", "Payment", "", "1000"), List.of(day, "", Structure.ITEM, "", "115")));
+        assertEquals(List.of(book.cells(sheet, 3, "A", "B", "C", "D", "I"), book.cells(sheet, 4, "A", "B", "C", "D", "I")), List.of(List.of(day, "", "Payment", "", "1000"), List.of(day, "", Structure.ITEM, "", "115")));
         assertEquals(book.row(sheet, 5).get(0), "الإجمالي");
     }
 
