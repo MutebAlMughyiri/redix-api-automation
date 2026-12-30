@@ -14,6 +14,7 @@ import redix.support.OldDatabase;
 import redix.support.Projects;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.URI;
@@ -38,6 +39,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import java.util.zip.GZIPInputStream;
+import java.util.zip.GZIPOutputStream;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
@@ -153,6 +155,23 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
             return client.send(HttpRequest.newBuilder(URI.create(Api.URL + path)).header("Authorization", SpecificationQuerier.query(Api.asAdmin()).getHeaders().getValue("Authorization")).header("Accept-Encoding", encoding).build(),
                     HttpResponse.BodyHandlers.ofByteArray());
         }
+    }
+
+    /** The admin's POST of body to path as JSON, coded as coding says in Content-Encoding: the answer's status and body. */
+    private static @NotNull HttpResponse<String> sentCoded(final @NotNull String path, final byte @NotNull [] body, final @NotNull String coding) throws IOException, InterruptedException {
+        try (final @NotNull HttpClient client = HttpClient.newHttpClient()) {
+            return client.send(HttpRequest.newBuilder(URI.create(Api.URL + path)).header("Authorization", SpecificationQuerier.query(Api.asAdmin()).getHeaders().getValue("Authorization"))
+                    .header("Content-Type", "application/json").header("Content-Encoding", coding).POST(HttpRequest.BodyPublishers.ofByteArray(body)).build(), HttpResponse.BodyHandlers.ofString());
+        }
+    }
+
+    /** text's bytes gzipped, as a client sends a body it compresses. */
+    static byte @NotNull [] gzipped(final byte @NotNull [] text) throws IOException {
+        final @NotNull ByteArrayOutputStream zipped = new ByteArrayOutputStream();
+        try (final @NotNull GZIPOutputStream writer = new GZIPOutputStream(zipped)) {
+            writer.write(text);
+        }
+        return zipped.toByteArray();
     }
 
     /** The value of the metrics page's line that names figure, failing when the page holds none. */
@@ -432,20 +451,58 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         assertFalse(profilerAnswersAfterStoring("REDIX_Profiling__Address="), "An empty stored address leaves it off");
     }
 
-    @Test(description = "redix-api #232: a JSON answer is gzipped and whole for a client that takes it and plain for one that does not, an answer, a refusal, the words and a JSON file alike; a workbook goes as it is",
+    @Test(description = "redix-api #232: a JSON body sent gzipped is read as the same body sent plain", testName = "571c4b2d-a8a2-46d2-ab99-a7582968db9e", priority = 30, groups = "UC-001")
+    public void aJsonBodySentGzippedIsReadAsTheSameBodySentPlain() throws IOException, InterruptedException {
+        final @NotNull String accounts = "/projects/" + Projects.approved() + "/accounts";
+        final @NotNull HttpResponse<String> answer = sentCoded(accounts, gzipped("{\"type\":\"bank\",\"name\":\"Zipped\"}".getBytes(StandardCharsets.UTF_8)), "gzip");
+        assertEquals(answer.statusCode(), 200, answer.body());
+        final @NotNull List<String> names = given(Api.asAdmin()).get(accounts).then().statusCode(200).extract().path("name");
+        assertTrue(names.contains("Zipped"), "the account sent gzipped is kept: " + names);
+    }
+
+    @Test(description = "redix-api #232: a body in a coding the server does not read, and one that says gzip but is not, is refused as unreadable and keeps nothing", testName = "e7b23028-b877-4d4b-8df9-ee561c91095a", priority = 31,
+            groups = "UC-001")
+    public void aBodyCodedOtherThanGzipOrSayingGzipButNotIsRefusedAsUnreadable() throws IOException, InterruptedException {
+        final @NotNull String accounts = "/projects/" + Projects.approved() + "/accounts";
+        final byte @NotNull [] plain = "{\"type\":\"bank\",\"name\":\"Coded\"}".getBytes(StandardCharsets.UTF_8);
+        for (final @NotNull HttpResponse<String> refused : List.of(sentCoded(accounts, gzipped(plain), "br"), sentCoded(accounts, plain, "gzip"))) {
+            assertEquals(refused.statusCode(), 400, refused.body());
+            assertTrue(refused.body().contains("\"code\":\"badRequest\""), refused.body());
+        }
+        final @NotNull List<String> names = given(Api.asAdmin()).get(accounts).then().statusCode(200).extract().path("name");
+        assertFalse(names.contains("Coded"), "nothing refused is kept: " + names);
+    }
+
+    @Test(description = "redix-api #232: a gzipped body over the request size once unzipped is refused as the same body sent plain is", testName = "0fd9fc11-7d48-4d3f-a453-0f9c2f736a5c", priority = 32,
+            groups = "UC-001")
+    public void aGzippedBodyOverTheRequestSizeOnceUnzippedIsRefusedAsTheSameBodySentPlainIs() throws IOException, InterruptedException {
+        final @NotNull String accounts = "/projects/" + Projects.approved() + "/accounts";
+        final @NotNull String large = "{\"type\":\"bank\",\"name\":\"Large\"" + " ".repeat(31 << 20) + "}";
+        final byte @NotNull [] zipped = gzipped(large.getBytes(StandardCharsets.UTF_8));
+        assertTrue(zipped.length < 1 << 20, "sent zipped under a megabyte: " + zipped.length);
+        final @NotNull HttpResponse<String> answer = sentCoded(accounts, zipped, "gzip");
+        assertEquals(answer.statusCode(), 400, answer.body());
+        final @NotNull List<String> names = given(Api.asAdmin()).get(accounts).then().statusCode(200).extract().path("name");
+        assertFalse(names.contains("Large"), "a body over the request size is not kept: " + names);
+    }
+
+    @Test(description = "redix-api #232: an answer over 1 KB is gzipped and whole for a client that takes it and plain for one that does not, one of 1 KB or less goes as it is, an answer, a refusal, the words and a JSON file alike; a workbook goes as it is",
             testName = "a8305b7a-d2e3-454b-beda-96e46f16f20b", priority = 27, groups = "UC-001")
-    public void aJsonAnswerIsGzippedAndWholeForAClientThatTakesItAndPlainForOneThatDoesNot() throws IOException, InterruptedException {
+    public void anAnswerOver1KbIsGzippedForAClientThatTakesItAndOneOf1KbOrLessGoesAsItIs() throws IOException, InterruptedException {
         final @NotNull String project = "/projects/" + Projects.approved();
+        final @NotNull List<Boolean> over = new ArrayList<>();
         for (final @NotNull String path : List.of(project + "/accounts", "/nothing-here", "/translations/ar", project + "/project-file/json")) {
             final @NotNull HttpResponse<byte[]> zipped = fetched(path, "gzip"), plain = fetched(path, "identity");
-            assertEquals(zipped.headers().firstValue("Content-Encoding").orElse(""), "gzip", path);
+            final boolean large = plain.body().length > 1024;
+            over.add(large);
+            assertEquals(zipped.headers().firstValue("Content-Encoding").orElse(""), large ? "gzip" : "", path + ", " + plain.body().length + " bytes");
             assertEquals(plain.headers().firstValue("Content-Encoding").orElse(""), "", path);
             assertEquals(List.of(zipped.headers().firstValue("Vary").orElse(""), plain.headers().firstValue("Vary").orElse("")), List.of("Accept-Encoding", "Accept-Encoding"), path);
-            try (final @NotNull GZIPInputStream unzipped = new GZIPInputStream(new ByteArrayInputStream(zipped.body()))) {
-                final @NotNull String traceId = "\"traceId\":\"[^\"]*\"";
-                assertEquals(new String(unzipped.readAllBytes(), StandardCharsets.UTF_8).replaceAll(traceId, ""), new String(plain.body(), StandardCharsets.UTF_8).replaceAll(traceId, ""), path);
-            }
+            final byte @NotNull [] arrived = large ? new GZIPInputStream(new ByteArrayInputStream(zipped.body())).readAllBytes() : zipped.body();
+            final @NotNull String traceId = "\"traceId\":\"[^\"]*\"";
+            assertEquals(new String(arrived, StandardCharsets.UTF_8).replaceAll(traceId, ""), new String(plain.body(), StandardCharsets.UTF_8).replaceAll(traceId, ""), path);
         }
+        assertTrue(over.contains(true) && over.contains(false), "answers on both sides of 1 KB: " + over);
         final @NotNull HttpResponse<byte[]> workbook = fetched(project + "/project-file/xlsx", "gzip");
         assertEquals(workbook.statusCode(), 200);
         assertEquals(workbook.headers().firstValue("Content-Encoding").orElse(""), "", "A workbook is compressed already");

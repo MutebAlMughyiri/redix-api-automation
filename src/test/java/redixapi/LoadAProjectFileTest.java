@@ -7,6 +7,7 @@ package redixapi;
 import io.restassured.path.json.JsonPath;
 import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
+import io.restassured.specification.SpecificationQuerier;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
@@ -20,6 +21,11 @@ import redix.support.Structure;
 import redix.support.Suppliers;
 import redix.support.Workbook;
 
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -622,5 +628,23 @@ public class LoadAProjectFileTest {
         for (final @NotNull String projectId : projects) {
             assertFalse(entries(projectId).getList("$").isEmpty(), "each project holds its file's entries");
         }
+    }
+
+    @Test(description = "redix-api #232: a project file sent gzipped imports as the same file sent plain", testName = "d109bea8-c908-40f1-bb95-b8851abdf2ab", priority = 43, groups = "UC-071")
+    public void aProjectFileSentGzippedImportsAsTheSameFileSentPlain() throws IOException, InterruptedException {
+        final @NotNull String text = Files.kept("full");
+        final @NotNull JsonPath plain = loaded(project(), text);
+        final @NotNull String project = project();
+        final @NotNull String boundary = "redix-" + UUID.randomUUID();
+        final byte @NotNull [] form = ("--" + boundary + "\r\nContent-Disposition: form-data; name=\"file\"; filename=\"project.json\"\r\nContent-Type: application/json\r\n\r\n" + text
+                + "\r\n--" + boundary + "--\r\n").getBytes(StandardCharsets.UTF_8);
+        try (final @NotNull HttpClient client = HttpClient.newHttpClient()) {
+            final @NotNull HttpResponse<String> answer = client.send(HttpRequest.newBuilder(URI.create(Api.URL + "/projects/" + project + "/project-file"))
+                    .header("Authorization", SpecificationQuerier.query(Api.asAdmin()).getHeaders().getValue("Authorization")).header("Content-Type", "multipart/form-data; boundary=" + boundary)
+                    .header("Content-Encoding", "gzip").POST(HttpRequest.BodyPublishers.ofByteArray(SetUpTheEnvironmentAndBaseCodeTest.gzipped(form))).build(), HttpResponse.BodyHandlers.ofString());
+            assertEquals(answer.statusCode(), 200, answer.body());
+            assertEquals(JsonPath.from(answer.body()).getMap("$"), plain.getMap("$"), "the same answer as the file sent plain");
+        }
+        assertFalse(entries(project).getList("$").isEmpty(), "the file sent gzipped recorded its entries");
     }
 }
