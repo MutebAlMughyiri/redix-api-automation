@@ -10,6 +10,7 @@ import io.restassured.specification.SpecificationQuerier;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
+import redix.support.Metrics;
 import redix.support.OldDatabase;
 import redix.support.Projects;
 
@@ -51,6 +52,7 @@ import static org.testng.Assert.assertEquals;
 import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertNotEquals;
 import static org.testng.Assert.assertTrue;
+import static redix.support.Metrics.figureOf;
 
 public class SetUpTheEnvironmentAndBaseCodeTest {
     /** The built server the start cases run: REDIX_SERVER_PROGRAM, as ci/dev-server.sh and the PC's api-tests.ps1 name the one they started. */
@@ -58,9 +60,6 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
 
     /** Where the Dev server under test keeps Go's profiler, REDIX_Dev_Profiling__Address, as the PC's dev-api.ps1 and CI's dev-server.sh start it (the owner, 27 Dec 2026). */
     private static final @NotNull String PROFILER = System.getenv().getOrDefault("REDIX_PROFILER_URL", "http://127.0.0.1:6061");
-
-    /** Where the Dev server under test keeps its metrics page, REDIX_Dev_Metrics__Address, as CI's dev-server.sh starts it on dev's port of the server (redix-api #151, the owner, 28 Dec 2026). */
-    private static final @NotNull String METRICS = System.getenv().getOrDefault("REDIX_METRICS_URL", "http://127.0.0.1:9472");
 
     /** How a server a start case ran ended: its exit code, -1 when it still ran after a minute, and what it wrote. */
     private record Ended(int code, @NotNull String said) {
@@ -172,13 +171,6 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
             writer.write(text);
         }
         return zipped.toByteArray();
-    }
-
-    /** The value of the metrics page's line that names figure, failing when the page holds none. */
-    private static double figureOf(final @NotNull String page, final @NotNull String figure) {
-        final @NotNull Matcher line = Pattern.compile("(?m)^" + Pattern.quote(figure) + " (\\S+)$").matcher(page);
-        assertTrue(line.find(), "The metrics page holds " + figure + ":\n" + page);
-        return Double.parseDouble(line.group(1));
     }
 
     /** Runs the built server with arguments, settings as its only REDIX_ variables and input on its standard input, its output kept in folder, a run's own under target/. */
@@ -386,7 +378,7 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
 
     @Test(description = "The metrics page answers on the port its setting names on the server itself", testName = "be541372-5b53-419d-8927-95f213bf0f73", priority = 21, groups = "UC-001")
     public void theMetricsPageAnswersOnThePortItsSettingNamesOnTheServerItself() {
-        final @NotNull String page = given().get(METRICS + "/metrics").then().statusCode(200).contentType(startsWith("text/plain")).extract().asString();
+        final @NotNull String page = given().get(Metrics.URL + "/metrics").then().statusCode(200).contentType(startsWith("text/plain")).extract().asString();
         assertTrue(figureOf(page, "redix_goroutines") > 0, page);
         assertTrue(figureOf(page, "redix_heap_bytes") > 0, page);
         assertTrue(figureOf(page, "redix_database_bytes{file=\"database\"}") > 0, page);
@@ -513,11 +505,11 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
     public void theMetricsPageHoldsHowOftenEachNamedQueryRanAndHowLong() {
         final @NotNull String project = Projects.approved();
         final @NotNull String runs = "redix_query_runs_total{query=\"AccountsOf\"}", seconds = "redix_query_seconds_total{query=\"AccountsOf\"}";
-        final @NotNull String before = given().get(METRICS + "/metrics").asString();
+        final @NotNull String before = Metrics.page();
         for (int time = 0; time < 5; time++) {
             given(Api.asAdmin()).get("/projects/" + project + "/accounts").then().statusCode(200);
         }
-        final @NotNull String after = given().get(METRICS + "/metrics").asString();
+        final @NotNull String after = Metrics.page();
         assertTrue(figureOf(after, runs) >= figureOf(before, runs) + 5, "Each run is counted");
         assertTrue(figureOf(after, seconds) > figureOf(before, seconds), "Each run's time is added");
         after.lines().filter(line -> line.startsWith("redix_query_")).forEach(line ->
