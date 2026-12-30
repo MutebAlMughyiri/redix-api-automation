@@ -4,6 +4,7 @@
 package redix.support;
 
 import org.jetbrains.annotations.NotNull;
+import redix.model.auth.Session;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -16,6 +17,8 @@ public final class Admin {
     private static final @NotNull Duration RENEWED_AFTER = Duration.ofMinutes(10);
 
     private static @NotNull String token = "";
+
+    private static int numberOfRows;
 
     private static @NotNull Instant signedInAt = Instant.EPOCH;
 
@@ -34,9 +37,17 @@ public final class Admin {
     /** The admin's access token: the first sign-in's, then a new one each RENEWED_AFTER. */
     static synchronized @NotNull String token() {
         if (Duration.between(signedInAt, Instant.now()).compareTo(RENEWED_AFTER) >= 0) {
-            token = People.signIn(email()).accessToken();
+            final @NotNull Session session = People.signIn(email());
+            token = session.accessToken();
+            numberOfRows = session.numberOfRows();
             signedInAt = Instant.now();
         }
         return token;
+    }
+
+    /** The admin's number of rows, as their session says it: how many rows each of their lists answers when no take is sent (redix-api #235 R9). */
+    static synchronized int numberOfRows() {
+        token();
+        return numberOfRows;
     }
 }

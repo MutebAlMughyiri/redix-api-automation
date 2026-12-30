@@ -426,12 +426,12 @@ public class ManageAccountsAndCashCustodiesTest {
         assertEquals(Accounts.said(Api.asAdmin(), project, "?by=" + mover.id()), List.of("transfer " + BANK + " " + TREASURY + " 100"));
     }
 
-    @Test(description = "A page holds pageSize lines and a search reads Arabic alike", testName = "75cd10d7-987a-4aea-a149-84899d509c3a", priority = 35, groups = "UC-015")
-    public void aPageHoldsPageSizeLinesAndASearchReadsArabicAlike() {
+    @Test(description = "A page holds the caller's number of rows and a search reads Arabic alike", testName = "75cd10d7-987a-4aea-a149-84899d509c3a", priority = 35, groups = "UC-015")
+    public void aPageHoldsTheCallersNumberOfRowsAndASearchReadsArabicAlike() {
         final @NotNull String project = banked();
         final @NotNull String bank = Accounts.bank(project);
         final int size = Paging.configured().size();
-        final int toggles = size / 2 + 5;
+        final int toggles = size / 2 + 2;
         // The bank's own line, and two for each time it is disabled and enabled again.
         final int lines = 1 + 2 * toggles;
         for (int i = 0; i < toggles; i++) {

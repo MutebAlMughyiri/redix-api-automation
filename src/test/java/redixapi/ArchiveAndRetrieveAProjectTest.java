@@ -127,13 +127,13 @@ public class ArchiveAndRetrieveAProjectTest {
         final @NotNull String project = Projects.started();
         final @NotNull String archived = archive(Api.asAdmin(), project);
         final @NotNull Person joined = People.in(project);
-        final int lines = History.of(Api.asAdmin(), project, "").size();
+        final int lines = History.all(Api.asAdmin(), project, "").size();
 
         retrieve(Api.asAdmin(), project, archived, false).then().statusCode(200);
 
         assertTrue(given(Api.asAdmin()).get("/projects/" + project + "/users").then().statusCode(200).extract().jsonPath().getList("id").contains(joined.id()),
                 "a person added after the archive left the project");
-        assertEquals(History.of(Api.asAdmin(), project, "").size(), lines + 1, "the retrieve took History lines away, or wrote more than its own");
+        assertEquals(History.all(Api.asAdmin(), project, "").size(), lines + 1, "the retrieve took History lines away, or wrote more than its own");
     }
 
     @Test(description = "A file that is no archive or of a newer release is refused and nothing is saved", testName = "9051daac-8b57-4b10-848b-1aba33dd14af", priority = 5, groups = "UC-073")

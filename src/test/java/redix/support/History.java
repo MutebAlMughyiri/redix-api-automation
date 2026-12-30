@@ -6,6 +6,7 @@ package redix.support;
 import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -19,6 +20,16 @@ public final class History {
     /** The lines of «سجل المشروع» of projectId that as may see, newest first, asked with query: "" for every kind, "?area=people" for one. */
     public static @NotNull List<Map<String, Object>> of(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String query) {
         return given(as).get("/projects/" + projectId + "/history" + query).then().statusCode(200).extract().jsonPath().get("$");
+    }
+
+    /** Every line of() answers, read a page at a time to the last, each after the last line read (redix-api #235 D2): what a count of the lines reads,
+     *  since one page holds only the reader's number of rows (R9). */
+    public static @NotNull List<Map<String, Object>> all(final @NotNull RequestSpecification as, final @NotNull String projectId, final @NotNull String query) {
+        final @NotNull List<Map<String, Object>> lines = new ArrayList<>();
+        for (List<Map<String, Object>> page = of(as, projectId, query); !page.isEmpty(); page = of(as, projectId, (query.isEmpty() ? "?" : query + "&") + "before=" + page.getLast().get("id"))) {
+            lines.addAll(page);
+        }
+        return lines;
     }
 
     /** Each line of «سجل المشروع» of projectId that as may see, newest first, as said(line) says it. */

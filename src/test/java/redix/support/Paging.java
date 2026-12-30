@@ -3,17 +3,15 @@
 
 package redix.support;
 
-import io.restassured.path.json.JsonPath;
 import org.jetbrains.annotations.NotNull;
 
 import static io.restassured.RestAssured.given;
 
-/** How many rows a page of the entries or of a history holds when none is asked, size, and the most one read of the entries may ask, most: the config
- *  values pageSize and pageMost, as GET /config answers them (redix-api #212 R5, R6). */
+/** How many rows a page of the admin's lists holds when none is asked, size: their number of rows (redix-api #235 R9); and the most one read may ask, most:
+ *  the config value pageMost, as GET /config answers it (redix-api #212 R6). */
 public record Paging(int size, int most) {
-    /** The paging the API's instance is configured with now. */
+    /** The admin's paging now. */
     public static @NotNull Paging configured() {
-        final @NotNull JsonPath values = given(Api.anonymous()).get("/config").then().statusCode(200).extract().jsonPath();
-        return new Paging(Integer.parseInt(values.getString("pageSize")), Integer.parseInt(values.getString("pageMost")));
+        return new Paging(Admin.numberOfRows(), Integer.parseInt(given(Api.anonymous()).get("/config").then().statusCode(200).extract().jsonPath().getString("pageMost")));
     }
 }

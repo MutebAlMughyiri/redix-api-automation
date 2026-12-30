@@ -149,8 +149,7 @@ public class ManageProjectsAndUnitsTest {
     public void moreInfoTheAdminReadsTheDescriptionBeforeDeciding() {
         final @NotNull String project = Projects.start(Projects.newcomer().asked(), Projects.start(uniqueName(), List.of("A1")).description("Villas by the sea").build()).then()
                 .statusCode(201).extract().path("id");
-        given(Api.asAdmin()).get("/projects/registered").then().statusCode(200)
-                .body("find { it.id == '" + project + "' }.description", equalTo("Villas by the sea"));
+        assertEquals(Projects.waitingRow(project).get("description"), "Villas by the sea");
     }
 
     @Test(description = "A project keeps its units in order", testName = "3fc22322-e540-4c41-b078-f596a333e9fa", priority = 10, groups = "UC-006")
@@ -398,9 +397,9 @@ public class ManageProjectsAndUnitsTest {
                 .body("find { it.id == '" + project + "' }.utcOffsetMinutes", equalTo(180));
         given(Api.asAdmin()).body(Map.of("timeZone", "Asia/Shanghai")).put("/projects/" + project + "/time-zone").then().statusCode(200)
                 .body("timeZone", equalTo("Asia/Shanghai")).body("utcOffsetMinutes", equalTo(480));
-        final int lines = History.of(Api.asAdmin(), project, "").size();
+        final int lines = History.all(Api.asAdmin(), project, "").size();
         given(Api.asAdmin()).body(Map.of("timeZone", "Asia/Shanghai")).put("/projects/" + project + "/time-zone").then().statusCode(200);
-        assertEquals(History.of(Api.asAdmin(), project, "").size(), lines, "choosing the zone it is in already wrote a line");
+        assertEquals(History.all(Api.asAdmin(), project, "").size(), lines, "choosing the zone it is in already wrote a line");
     }
 
     @Test(description = "Only a zone of the list only by its manager only while open", testName = "e3d7eb6a-3bf5-4952-9d6b-e012a5f44bc4", priority = 40, groups = "UC-006")

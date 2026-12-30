@@ -299,10 +299,10 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         stopsNaming(Map.of(), "REDIX_requestSizeMegabytes=0", "requestSizeMegabytes");
     }
 
-    @Test(description = "A page size or most that is no whole number above 0 stops the server at its start, naming the key", testName = "c299eb5c-5a15-4321-929f-5a0887d32b35", priority = 16, groups = "UC-070")
-    public void aPageSizeOrMostThatIsNoWholeNumberAboveZeroStopsTheServerAtItsStartNamingTheKey() throws IOException, InterruptedException {
-        stopsNaming(Map.of(), "REDIX_pageSize=many", "pageSize");
+    @Test(description = "A page most that is no whole number above 0 stops the server at its start, naming the key", testName = "c299eb5c-5a15-4321-929f-5a0887d32b35", priority = 16, groups = "UC-070")
+    public void aPageMostThatIsNoWholeNumberAboveZeroStopsTheServerAtItsStartNamingTheKey() throws IOException, InterruptedException {
         stopsNaming(Map.of(), "REDIX_pageMost=-5", "pageMost");
+        stopsNaming(Map.of(), "REDIX_pageMost=many", "pageMost");
     }
     @Test(description = "The profiler answers on the port its setting names on the server itself", testName = "adecf864-a190-4d61-8c91-3e7e2f81dba9", priority = 17, groups = "UC-001")
     public void theProfilerAnswersOnThePortItsSettingNamesOnTheServerItself() {

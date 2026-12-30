@@ -25,5 +25,7 @@ public record Session(
 
         String email,
 
-        String mobile) {
+        String mobile,
+
+        Integer numberOfRows) {
 }

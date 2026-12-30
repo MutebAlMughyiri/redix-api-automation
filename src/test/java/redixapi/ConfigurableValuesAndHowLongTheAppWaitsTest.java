@@ -44,7 +44,7 @@ public class ConfigurableValuesAndHowLongTheAppWaitsTest {
                 Map.entry("documentGroupMaxLength", "100"), Map.entry("columnValueMaxLength", "1000"));
         limits.forEach((key, limit) -> assertEquals(values.get(key), limit, key));
         final @NotNull Set<String> keys = new HashSet<>(limits.keySet());
-        keys.addAll(List.of("appMinimumBuild", "appUpdateLink", "everyMember", "fileLimitBytes", "fileTimeoutSeconds", "googleSignIn", "pageMost", "pageSize", "pictureLimitBytes",
+        keys.addAll(List.of("appMinimumBuild", "appUpdateLink", "everyMember", "fileLimitBytes", "fileTimeoutSeconds", "googleSignIn", "pageMost", "pictureLimitBytes",
                 "quickRejectionReasons", "requestSizeMegabytes", "requestTimeoutSeconds", "telegramSignIn", "vatRatePercent"));
         assertEquals(values.keySet(), keys);
     }

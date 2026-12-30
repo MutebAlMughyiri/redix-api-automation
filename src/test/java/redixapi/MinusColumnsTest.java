@@ -177,13 +177,13 @@ public class MinusColumnsTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String out = approved(project, moved(project, "minus")), in = approved(project, moved(project, "plus"));
         final double total = itemTotal(project);
-        final int lines = History.of(Api.asAdmin(), project, "?area=entries").size();
+        final int lines = History.all(Api.asAdmin(), project, "?area=entries").size();
         swap(project, Structure.MOVEMENT_TYPE, Structure.newColumn(project, RETURN, "toggle")).then().statusCode(200);
         final @NotNull String key = Structure.key(project, RETURN);
         assertEquals(kept(project, out, key), List.of(-1000.0, "none", "true"));
         assertEquals(kept(project, in, key), List.of(1000.0, "plus", "null"));
         assertEquals(itemTotal(project), total);
-        assertEquals(History.of(Api.asAdmin(), project, "?area=entries").size(), lines + 1, "one History line, for the entry handed over");
+        assertEquals(History.all(Api.asAdmin(), project, "?area=entries").size(), lines + 1, "one History line, for the entry handed over");
     }
 
     @Test(description = "Swapping a toggle back for the movement type hands its entries back as taken out", testName = "610c424b-f6a9-4467-9dd2-82be5c90a697", priority = 7, groups = "UC-013")
@@ -346,11 +346,11 @@ public class MinusColumnsTest {
         final @NotNull String project = Projects.approved();
         final @NotNull String key = returns(project);
         final @NotNull String id = approved(project, returned(project, key, true));
-        final int lines = History.of(Api.asAdmin(), project, "?area=entries").size();
+        final int lines = History.all(Api.asAdmin(), project, "?area=entries").size();
         swap(project, RETURN, Structure.columnId(project, RETURN)).then().statusCode(200);
         assertEquals(kept(project, id, key), List.of(-1000.0, "none", "true"));
         assertEquals(itemTotal(project), -1000.0);
-        assertEquals(History.of(Api.asAdmin(), project, "?area=entries").size(), lines, "no History line, as nothing was handed over");
+        assertEquals(History.all(Api.asAdmin(), project, "?area=entries").size(), lines, "no History line, as nothing was handed over");
     }
 
     @Test(description = "An entry taken out by the movement type, reopened and saved again, keeps its amount and its movement type",

@@ -113,6 +113,23 @@ public final class Projects {
         return new Registered(id, person.userId(), person.email(), person.token());
     }
 
+    /** The project id as the admin's list of projects waiting for a decision shows it, read a page at a time until it shows, each page after the last
+     *  project read (UC-066, redix-api #235 D2); empty when it never does. */
+    public static @NotNull Map<String, Object> waitingRow(final @NotNull String id) {
+        for (List<Map<String, Object>> page = waitingPage(""); !page.isEmpty(); page = waitingPage("?before=" + page.getLast().get("id"))) {
+            for (final @NotNull Map<String, Object> project : page) {
+                if (project.get("id").equals(id)) {
+                    return project;
+                }
+            }
+        }
+        return Map.of();
+    }
+
+    private static @NotNull List<Map<String, Object>> waitingPage(final @NotNull String query) {
+        return given(Api.asAdmin()).get("/projects/registered" + query).then().statusCode(200).extract().jsonPath().getList("$");
+    }
+
     /** A project a newcomer started with one unit, approved, and given the tables of projectfiles/tables.json and PAYMENT_METHODS. */
     public static @NotNull Registered registered() {
         final @NotNull Registered registered = waiting();

@@ -4,6 +4,7 @@
 package redixapi;
 
 import io.restassured.path.json.JsonPath;
+import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.BeforeClass;
@@ -34,8 +35,8 @@ import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 import static redix.support.Api.refusedAs;
 
-/** The lists read most answer a page, of the size the instance is configured with (redix-api #212), and so does every list that can grow, never more than fifty
- *  rows (redix-api #235). */
+/** The lists read most answer a page (redix-api #212), and so does every list that can grow, of the caller's own number of rows, ten until they keep another,
+ *  never more than fifty rows (redix-api #235). */
 public class PagedListsTest {
     /** The most rows one page of any list holds, whatever it asks (the owner, 30 Dec 2026, redix-api #235 R7). */
     private static final int MOST = 50;
@@ -150,8 +151,8 @@ public class PagedListsTest {
         assertTrue(next.getFirst() < first.getLast(), path);
     }
 
-    @Test(description = "The entries answer a page of pageSize when no take is sent, and before reads the next", testName = "570ae50b-ae51-4d4b-b62d-4bc2e394d8e6", priority = 1, groups = "UC-031")
-    public void theEntriesAnswerAPageOfPageSizeWhenNoTakeIsSentAndBeforeReadsTheNext() {
+    @Test(description = "The entries answer a page of the caller's number of rows when no take is sent, and before reads the next", testName = "570ae50b-ae51-4d4b-b62d-4bc2e394d8e6", priority = 1, groups = "UC-031")
+    public void theEntriesAnswerAPageOfTheCallersNumberOfRowsWhenNoTakeIsSentAndBeforeReadsTheNext() {
         final @NotNull Paging paging = Paging.configured();
         final @NotNull String project = Projects.approved();
         Entries.many(project, paging.size() + 1);
@@ -160,8 +161,8 @@ public class PagedListsTest {
         assertEquals(ids(project, "?before=" + first.getLast()).size(), 1);
     }
 
-    @Test(description = "A take above pageMost is cut to it, and a take that is no number answers pageSize", testName = "b507ee87-71ce-455a-a793-b112511cb150", priority = 2, groups = "UC-031")
-    public void aTakeAbovePageMostIsCutToItAndATakeThatIsNoNumberAnswersPageSize() {
+    @Test(description = "A take above pageMost is cut to it, and a take that is no number answers the caller's number of rows", testName = "b507ee87-71ce-455a-a793-b112511cb150", priority = 2, groups = "UC-031")
+    public void aTakeAbovePageMostIsCutToItAndATakeThatIsNoNumberAnswersTheCallersNumberOfRows() {
         final @NotNull Paging paging = Paging.configured();
         final @NotNull String project = Projects.approved();
         Entries.many(project, paging.most() + 1);
@@ -170,8 +171,8 @@ public class PagedListsTest {
         answered.forEach((query, count) -> assertEquals(ids(project, query).size(), (int) count, query));
     }
 
-    @Test(description = "Each history answers a page of pageSize", testName = "5de2b762-c286-436d-b289-ce300e1dfca4", priority = 3, groups = "UC-069")
-    public void eachHistoryAnswersAPageOfPageSize() {
+    @Test(description = "Each history answers a page of the caller's number of rows", testName = "5de2b762-c286-436d-b289-ce300e1dfca4", priority = 3, groups = "UC-069")
+    public void eachHistoryAnswersAPageOfTheCallersNumberOfRows() {
         final @NotNull Paging paging = Paging.configured();
         final @NotNull String project = Projects.approved();
         final @NotNull String path = "/projects/" + project;
@@ -193,8 +194,8 @@ public class PagedListsTest {
         pagesBy(person.asked(), "/me/history", paging.size());
     }
 
-    @Test(description = "Every list a page at a time answers pageSize first, and the next after before, with no row twice", testName = "526f2e16-c0a6-41c4-9172-50e41c1644c5", priority = 4, groups = "UC-070")
-    public void everyListAPageAtATimeAnswersPageSizeFirstAndTheNextAfterBeforeWithNoRowTwice() {
+    @Test(description = "Every list a page at a time answers the caller's number of rows first, and the next after before, with no row twice", testName = "526f2e16-c0a6-41c4-9172-50e41c1644c5", priority = 4, groups = "UC-070")
+    public void everyListAPageAtATimeAnswersTheCallersNumberOfRowsFirstAndTheNextAfterBeforeWithNoRowTwice() {
         final int size = Paging.configured().size();
         lists.forEach((name, list) -> {
             final @NotNull List<String> first = list.keys("");
@@ -233,14 +234,15 @@ public class PagedListsTest {
 
     @Test(description = "The search and the filters of the paged lists keep what they kept on the phone", testName = "83010d5c-e0d0-4cbf-aff5-9f6a09096c04", priority = 9, groups = "UC-070")
     public void theSearchAndTheFiltersOfThePagedListsKeepWhatTheyKeptOnThePhone() {
+        final int size = Paging.configured().size();
         final String last = "?text=" + MOST;
         assertEquals(lists.get("suppliers").keys(last), List.of(lastSupplier));
         assertEquals(lists.get("contracts").keys(last), List.of(lastContract));
         assertEquals(lists.get("documents").keys(last), List.of(lastDocument));
-        assertEquals(lists.get("contracts").keys("?filter=noValue").size(), MOST);
-        assertEquals(lists.get("contracts").keys("?filter=overrun").size(), (int) contractsBefore.get("overrun"));
-        assertEquals(lists.get("what waits").keys("?filter=purchases").size(), MOST);
-        assertEquals(lists.get("what waits").keys("?filter=contractorPayments").size(), (int) waitingBefore.get("contractorPayments"));
+        assertEquals(lists.get("contracts").keys("?filter=noValue").size(), size);
+        assertEquals(lists.get("contracts").keys("?filter=overrun").size(), Math.min(size, contractsBefore.get("overrun")));
+        assertEquals(lists.get("what waits").keys("?filter=purchases").size(), size);
+        assertEquals(lists.get("what waits").keys("?filter=contractorPayments").size(), Math.min(size, waitingBefore.get("contractorPayments")));
         final @NotNull String focused = lists.get("what waits").keys("").getLast();
         assertEquals(lists.get("what waits").keys("?entry=" + focused), List.of(focused));
     }
@@ -250,5 +252,53 @@ public class PagedListsTest {
         final @NotNull JsonPath synced = given(Api.asAdmin()).queryParam("since", "").get("/projects/" + project + "/sync").then().statusCode(200).extract().jsonPath();
         assertEquals(synced.getList("lists.'/projects/" + project + "/suppliers'").size(), suppliersBefore + MOST + 1);
         assertEquals(synced.getList("lists.'/projects/" + project + "/contracts'").size(), contractsBefore.get("all") + MOST + 1);
+    }
+
+    /** The suppliers person reads when they send no take. */
+    private @NotNull List<String> suppliersOf(final @NotNull Person person) {
+        return new Paged(lists.get("suppliers").path(), person::asked, "id").keys("");
+    }
+
+    /** What keeping number as person's number of rows answers. */
+    private static @NotNull Response keepNumberOfRows(final @NotNull Person person, final int number) {
+        return given(person.asked()).body(Map.of("numberOfRows", number)).put("/me/number-of-rows");
+    }
+
+    /** The number of rows person's session says, signed in anew. */
+    private static int sessionNumberOfRows(final @NotNull Person person) {
+        return People.signIn(person.email()).numberOfRows();
+    }
+
+    @Test(description = "A new person's number of rows is ten, which their session says and a list answers when no take is sent", testName = "c4f67fd1-0afc-4a9b-b798-f2289220456f", priority = 11, groups = "UC-010")
+    public void aNewPersonsNumberOfRowsIsTenWhichTheirSessionSaysAndAListAnswersWhenNoTakeIsSent() {
+        final @NotNull Person person = People.in(project);
+        assertEquals(sessionNumberOfRows(person), 10);
+        assertEquals(suppliersOf(person).size(), 10);
+    }
+
+    @Test(description = "A number of rows kept is the page of that person's lists alone, from their next read", testName = "91ad7087-bde3-4c53-85db-e97f0b4fdc41", priority = 12, groups = "UC-010")
+    public void aNumberOfRowsKeptIsThePageOfThatPersonsListsAloneFromTheirNextRead() {
+        final @NotNull Person person = People.in(project);
+        keepNumberOfRows(person, 7).then().statusCode(204);
+        assertEquals(suppliersOf(person).size(), 7);
+        assertEquals(sessionNumberOfRows(person), 7);
+        assertEquals(lists.get("suppliers").keys("").size(), Paging.configured().size());
+    }
+
+    @Test(description = "A number of rows above fifty is kept as fifty", testName = "dc90ab8e-89ee-4ae3-ae99-61082b8170f3", priority = 13, groups = "UC-010")
+    public void aNumberOfRowsAboveFiftyIsKeptAsFifty() {
+        final @NotNull Person person = People.in(project);
+        keepNumberOfRows(person, 80).then().statusCode(204);
+        assertEquals(suppliersOf(person).size(), MOST);
+        assertEquals(sessionNumberOfRows(person), MOST);
+    }
+
+    @Test(description = "A number of rows that is no whole number above zero is refused, and the number stays", testName = "a71d51d4-5e89-48d8-a6d7-10523abe3142", priority = 14, groups = "UC-010")
+    public void aNumberOfRowsThatIsNoWholeNumberAboveZeroIsRefusedAndTheNumberStays() {
+        final @NotNull Person person = People.in(project);
+        for (final int number : List.of(0, -3)) {
+            refusedAs(keepNumberOfRows(person, number), 400, "invalidNumberOfRows");
+        }
+        assertEquals(suppliersOf(person).size(), 10);
     }
 }

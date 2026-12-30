@@ -83,14 +83,13 @@ public class RegisterAProjectAndApproveItTest {
         final @NotNull String name = uniqueName();
         final @NotNull String project = Projects.start(newcomer.asked(), Projects.start(name, List.of("A1", "B2")).description("Four villas").build()).then().statusCode(201)
                 .extract().path("id");
-        final @NotNull JsonPath waiting = new JsonPath(given(Api.asAdmin()).get("/projects/registered").then().statusCode(200).extract().asString())
-                .setRootPath("find { it.id == '" + project + "' }");
-        assertEquals(waiting.getString("name"), name);
-        assertTrue(waiting.getString("managerName").startsWith("Manager "), waiting.getString("managerName"));
-        assertEquals(waiting.getString("managerEmail"), newcomer.email());
-        assertTrue(waiting.getString("managerMobile").startsWith("+9665"), waiting.getString("managerMobile"));
-        assertEquals(waiting.getList("units"), List.of("A1", "B2"));
-        assertEquals(waiting.getString("description"), "Four villas");
+        final @NotNull Map<String, Object> waiting = Projects.waitingRow(project);
+        assertEquals(waiting.get("name"), name);
+        assertTrue(String.valueOf(waiting.get("managerName")).startsWith("Manager "), String.valueOf(waiting.get("managerName")));
+        assertEquals(waiting.get("managerEmail"), newcomer.email());
+        assertTrue(String.valueOf(waiting.get("managerMobile")).startsWith("+9665"), String.valueOf(waiting.get("managerMobile")));
+        assertEquals(waiting.get("units"), List.of("A1", "B2"));
+        assertEquals(waiting.get("description"), "Four villas");
         given(People.in(Projects.approved(), "editProject").asked()).get("/projects/registered").then().statusCode(403);
     }
 
