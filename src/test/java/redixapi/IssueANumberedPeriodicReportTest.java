@@ -26,6 +26,10 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.regex.Pattern;
 import java.util.stream.IntStream;
 
@@ -218,7 +222,7 @@ public class IssueANumberedPeriodicReportTest {
         assertFalse(Arrays.equals(firstPdf, secondPdf), "each report's PDF is kept apart from every other's");
     }
 
-    @Test(description = "A report of 2,500 entries, laid out a thousand rows at a time, is one PDF holding every row once and in order, its parts cut at a page boundary so no page of the item is short but its last",
+    @Test(description = "A report of 2,500 entries, laid out two hundred rows at a time, is one PDF holding every row once and in order, its parts cut at a page boundary so no page of the item is short but its last",
             testName = "7b1c6a1e-e26f-4f22-b0bd-7fff3d9fb44f", priority = 17, groups = "UC-053")
     public void aReportOf2500EntriesHoldsEveryRowOnceInOrderAndNoShortPageBetweenItsParts() {
         final @NotNull String project = Projects.approved();
@@ -228,6 +232,36 @@ public class IssueANumberedPeriodicReportTest {
         final @NotNull List<Integer> counts = pages.stream().map(List::size).toList();
         assertTrue(counts.subList(1, counts.size() - 1).stream().allMatch(count -> count.equals(Collections.max(counts))),
                 "every page of the item between its first, under its title, and its last holds as many rows as a page holds: " + counts);
+    }
+
+    @Test(description = "Five PDFs asked at the same moment, beyond the three the server makes together, wait their turn and each arrives whole: none is refused",
+            testName = "3aaa0d9a-d532-4b3d-ab0f-39bac9b0318a", priority = 18, groups = "UC-053")
+    public void fivePdfsAskedAtOnceWaitTheirTurnAndEachArrivesWhole() throws Exception {
+        final @NotNull String project = Projects.approved();
+        final @NotNull List<Integer> numbers = new ArrayList<>();
+        for (int report = 1; report <= 5; report++) {
+            Entries.approved(project, Map.of("amount", 100 * report));
+            numbers.add(issued(project));
+        }
+        final @NotNull CountDownLatch ready = new CountDownLatch(1);
+        final @NotNull List<Future<byte[]>> answers = new ArrayList<>();
+        try (final @NotNull ExecutorService five = Executors.newFixedThreadPool(5)) {
+            for (final int number : numbers) {
+                answers.add(five.submit(() -> {
+                    ready.await();
+                    return pdf(project, number);
+                }));
+            }
+            ready.countDown();
+            final @NotNull List<byte[]> files = new ArrayList<>();
+            for (final @NotNull Future<byte[]> answer : answers) {
+                files.add(answer.get());
+            }
+            for (final byte @NotNull [] file : files) {
+                assertEquals(new String(file, 0, 4, StandardCharsets.ISO_8859_1), "%PDF", "each PDF arrives whole");
+            }
+            assertEquals(files.stream().map(Arrays::hashCode).distinct().count(), 5L, "each report's own PDF");
+        }
     }
 
     /** The entry numbers of the table rows on each page of a report's PDF, in order: a row's line ends with its day and then its number. */
