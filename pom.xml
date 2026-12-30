@@ -48,6 +48,13 @@
             <version>5.4.1</version>
             <scope>test</scope>
         </dependency>
+        <!-- Reads back the text of each page of a report's PDF (IssueANumberedPeriodicReportTest, redix-api #232 step 7). -->
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>3.0.5</version>
+            <scope>test</scope>
+        </dependency>
         <!-- Opens a database built at an older migration, and reads it once the server has upgraded it (redix.support.OldDatabase, redix-api #232 R10). -->
         <dependency>
             <groupId>org.xerial</groupId>

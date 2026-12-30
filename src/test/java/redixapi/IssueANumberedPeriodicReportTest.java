@@ -5,6 +5,9 @@ package redixapi;
 
 import io.restassured.path.json.JsonPath;
 import io.restassured.specification.RequestSpecification;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Accounts;
@@ -15,12 +18,16 @@ import redix.support.People;
 import redix.support.Projects;
 import redix.support.Structure;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.IntStream;
 
 import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
@@ -28,6 +35,9 @@ import static org.testng.Assert.assertFalse;
 import static org.testng.Assert.assertTrue;
 
 public class IssueANumberedPeriodicReportTest {
+    /** A table row's line as a PDF's text reads it, right to left: its last cells the entry's day and number. */
+    private static final @NotNull Pattern ROW = Pattern.compile("\\d{2}\\.\\d{2}\\.\\d{4} (\\d+)$", Pattern.MULTILINE);
+
     /** The address of the project's periodic reports. */
     private static @NotNull String reports(final @NotNull String projectId) {
         return "/projects/" + projectId + "/periodic-reports";
@@ -208,16 +218,33 @@ public class IssueANumberedPeriodicReportTest {
         assertFalse(Arrays.equals(firstPdf, secondPdf), "each report's PDF is kept apart from every other's");
     }
 
-    @Test(description = "A report of 2,500 entries is one PDF holding every page, though laid out a thousand rows at a time", testName = "7b1c6a1e-e26f-4f22-b0bd-7fff3d9fb44f",
-            priority = 17, groups = "UC-053")
-    public void aReportOf2500EntriesIsOnePdfHoldingEveryPageThoughLaidOutAThousandRowsAtATime() {
+    @Test(description = "A report of 2,500 entries, laid out a thousand rows at a time, is one PDF holding every row once and in order, its parts cut at a page boundary so no page of the item is short but its last",
+            testName = "7b1c6a1e-e26f-4f22-b0bd-7fff3d9fb44f", priority = 17, groups = "UC-053")
+    public void aReportOf2500EntriesHoldsEveryRowOnceInOrderAndNoShortPageBetweenItsParts() {
         final @NotNull String project = Projects.approved();
         Entries.many(project, 2500);
-        final @NotNull String pdf = new String(pdf(project, issued(project)), StandardCharsets.ISO_8859_1);
-        assertEquals(pdf.substring(0, 4), "%PDF");
-        final @NotNull Matcher pages = Pattern.compile("/Type/Pages/Count (\\d+)").matcher(pdf);
-        assertTrue(pages.find(), "the PDF names its pages");
-        assertTrue(Integer.parseInt(pages.group(1)) > 2500 / 62, "a page holds at most 62 rows, so 2,500 entries take more than 40 pages: " + pages.group(1));
+        final @NotNull List<List<Integer>> pages = rowsOnEachPage(pdf(project, issued(project))).stream().filter(rows -> !rows.isEmpty()).toList();
+        assertEquals(pages.stream().flatMap(List::stream).toList(), IntStream.rangeClosed(1, 2500).boxed().toList(), "every entry's row once, in order");
+        final @NotNull List<Integer> counts = pages.stream().map(List::size).toList();
+        assertTrue(counts.subList(1, counts.size() - 1).stream().allMatch(count -> count.equals(Collections.max(counts))),
+                "every page of the item between its first, under its title, and its last holds as many rows as a page holds: " + counts);
+    }
+
+    /** The entry numbers of the table rows on each page of a report's PDF, in order: a row's line ends with its day and then its number. */
+    private static @NotNull List<List<Integer>> rowsOnEachPage(final byte @NotNull [] pdf) {
+        try (final PDDocument document = Loader.loadPDF(pdf)) {
+            final @NotNull PDFTextStripper text = new PDFTextStripper();
+            text.setSortByPosition(true);
+            final @NotNull List<List<Integer>> pages = new ArrayList<>();
+            for (int page = 1; page <= document.getNumberOfPages(); page++) {
+                text.setStartPage(page);
+                text.setEndPage(page);
+                pages.add(ROW.matcher(text.getText(document)).results().map(row -> Integer.parseInt(row.group(1))).toList());
+            }
+            return pages;
+        } catch (final IOException e) {
+            throw new UncheckedIOException("the report's PDF cannot be read", e);
+        }
     }
 
     /** The PDF of projectId's report numbered number, as the admin downloads it. */
