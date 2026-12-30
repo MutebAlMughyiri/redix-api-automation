@@ -84,13 +84,18 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         assertTrue(started.said().contains(named), started.said());
     }
 
+    /** What a start case asks of a server that answers its health. */
+    private interface Asked<A> {
+        @NotNull A of() throws IOException, InterruptedException;
+    }
+
     /**
-     * Whether the profiler answers on 127.0.0.1:6071 once the built server, started as Dev on an empty database of its own after settings import
-     * kept stored, answers its health on 127.0.0.1:5171; the server is stopped after (redix-api #232 R52).
+     * What asked answers once the built server, started as Dev on an empty database of its own after settings import kept stored, answers its
+     * health on 127.0.0.1:5171; the server is stopped after (redix-api #232 R52).
      */
-    private static boolean profilerAnswersAfterStoring(final @NotNull String stored) throws IOException, InterruptedException {
+    private static <A> @NotNull A afterStoring(final @NotNull String stored, final @NotNull Asked<A> asked) throws IOException, InterruptedException {
         assertFalse(SERVER.isEmpty(), "Set REDIX_SERVER_PROGRAM: the built server the start cases run");
-        final @NotNull Path folder = Files.createTempDirectory(Files.createDirectories(Path.of("target", "server-starts")), "profiler");
+        final @NotNull Path folder = Files.createTempDirectory(Files.createDirectories(Path.of("target", "server-starts")), "stored");
         final @NotNull Map<String, String> settings = Map.of("REDIX_Environment", "Dev", "REDIX_Database__Path", folder.resolve("redix.db").toString(),
                 "REDIX_Jwt__SigningKey", Base64.getEncoder().encodeToString(new byte[32]), "LOCALAPPDATA", folder.toString(), "XDG_DATA_HOME", folder.toString());
         final @NotNull Ended imported = ran(folder, settings, stored + "\nREDIX_Urls=http://127.0.0.1:5171\nREDIX_Web__Urls=\n", "settings", "import");
@@ -101,22 +106,36 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         builder.environment().putAll(settings);
         final @NotNull Process server = builder.start();
         try {
-            final long started = System.nanoTime();
-            while (!answers("http://127.0.0.1:5171/health")) {
-                assertTrue(server.isAlive() && System.nanoTime() - started < TimeUnit.MINUTES.toNanos(1), "The server answers its health: " + Files.readString(said));
-                Thread.sleep(200);
-            }
-            final long listening = System.nanoTime();
-            while (!answers("http://127.0.0.1:6071/debug/pprof/heap?debug=1")) {
-                if (System.nanoTime() - listening > TimeUnit.SECONDS.toNanos(5)) {
-                    return false;
-                }
-                Thread.sleep(200);
-            }
-            return true;
+            assertTrue(answersWithin("http://127.0.0.1:5171/health", 60), "The server answers its health: " + Files.readString(said));
+            return asked.of();
         } finally {
             server.destroyForcibly().waitFor();
         }
+    }
+
+    /** Whether address answers 200 within seconds. */
+    private static boolean answersWithin(final @NotNull String address, final int seconds) throws InterruptedException {
+        final long started = System.nanoTime();
+        while (!answers(address)) {
+            if (System.nanoTime() - started > TimeUnit.SECONDS.toNanos(seconds)) {
+                return false;
+            }
+            Thread.sleep(200);
+        }
+        return true;
+    }
+
+    /** Whether the profiler answers on 127.0.0.1:6071 once a server started after settings import kept stored (redix-api #232 R52). */
+    private static boolean profilerAnswersAfterStoring(final @NotNull String stored) throws IOException, InterruptedException {
+        return afterStoring(stored, () -> answersWithin("http://127.0.0.1:6071/debug/pprof/heap?debug=1", 5));
+    }
+
+    /** The metrics page on 127.0.0.1:9482 of a server started after settings import kept stored and that address (redix-api #232, step 6). */
+    private static @NotNull String metricsPageAfterStoring(final @NotNull String stored) throws IOException, InterruptedException {
+        return afterStoring("REDIX_Metrics__Address=127.0.0.1:9482\n" + stored, () -> {
+            assertTrue(answersWithin("http://127.0.0.1:9482/metrics", 5), "The metrics page answers");
+            return given().get("http://127.0.0.1:9482/metrics").then().statusCode(200).extract().asString();
+        });
     }
 
     /** Whether address answers 200; false while nothing listens there, which is the answer a closed port gives. */
@@ -430,5 +449,29 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         final @NotNull HttpResponse<byte[]> workbook = fetched(project + "/project-file/xlsx", "gzip");
         assertEquals(workbook.statusCode(), 200);
         assertEquals(workbook.headers().firstValue("Content-Encoding").orElse(""), "", "A workbook is compressed already");
+    }
+
+    @Test(description = "redix-api #232 step 6: the metrics page holds how often each named query ran and how long its runs took, by its name alone",
+            testName = "9405a8e6-10ee-41d1-a2db-ae091ca67c54", priority = 28, groups = "UC-001")
+    public void theMetricsPageHoldsHowOftenEachNamedQueryRanAndHowLong() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull String runs = "redix_query_runs_total{query=\"AccountsOf\"}", seconds = "redix_query_seconds_total{query=\"AccountsOf\"}";
+        final @NotNull String before = given().get(METRICS + "/metrics").asString();
+        for (int time = 0; time < 5; time++) {
+            given(Api.asAdmin()).get("/projects/" + project + "/accounts").then().statusCode(200);
+        }
+        final @NotNull String after = given().get(METRICS + "/metrics").asString();
+        assertTrue(figureOf(after, runs) >= figureOf(before, runs) + 5, "Each run is counted");
+        assertTrue(figureOf(after, seconds) > figureOf(before, seconds), "Each run's time is added");
+        after.lines().filter(line -> line.startsWith("redix_query_")).forEach(line ->
+                assertTrue(line.matches("redix_query_(runs|seconds)_total\\{query=\"[A-Za-z0-9]+\"} [0-9.]+"), "A query's name and its figure, nothing else: " + line));
+    }
+
+    @Test(description = "redix-api #232 step 6: the metrics page holds no query until the setting the database keeps turns them on",
+            testName = "fc290db5-2926-4dfc-991a-e505d48cb9dc", priority = 29, groups = "UC-001")
+    public void theMetricsPageHoldsNoQueryUntilItsStoredSettingTurnsThemOn() throws IOException, InterruptedException {
+        assertFalse(metricsPageAfterStoring("").contains("redix_query_runs_total{"), "Off as every instance starts");
+        assertTrue(metricsPageAfterStoring("REDIX_Metrics__Queries=true").contains("redix_query_runs_total{"), "On once stored true");
+        assertFalse(metricsPageAfterStoring("REDIX_Metrics__Queries=").contains("redix_query_runs_total{"), "Off once stored empty");
     }
 }
