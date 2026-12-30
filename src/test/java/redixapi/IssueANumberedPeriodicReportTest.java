@@ -19,6 +19,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static io.restassured.RestAssured.given;
 import static org.testng.Assert.assertEquals;
@@ -204,6 +206,18 @@ public class IssueANumberedPeriodicReportTest {
         assertEquals(new String(secondPdf, 0, 4, StandardCharsets.ISO_8859_1), "%PDF");
         assertEquals(pdf(project, first), firstPdf, "the report's PDF, kept once made, is the file every download reads");
         assertFalse(Arrays.equals(firstPdf, secondPdf), "each report's PDF is kept apart from every other's");
+    }
+
+    @Test(description = "A report of 2,500 entries is one PDF holding every page, though laid out a thousand rows at a time", testName = "7b1c6a1e-e26f-4f22-b0bd-7fff3d9fb44f",
+            priority = 17, groups = "UC-053")
+    public void aReportOf2500EntriesIsOnePdfHoldingEveryPageThoughLaidOutAThousandRowsAtATime() {
+        final @NotNull String project = Projects.approved();
+        Entries.many(project, 2500);
+        final @NotNull String pdf = new String(pdf(project, issued(project)), StandardCharsets.ISO_8859_1);
+        assertEquals(pdf.substring(0, 4), "%PDF");
+        final @NotNull Matcher pages = Pattern.compile("/Type/Pages/Count (\\d+)").matcher(pdf);
+        assertTrue(pages.find(), "the PDF names its pages");
+        assertTrue(Integer.parseInt(pages.group(1)) > 2500 / 62, "a page holds at most 62 rows, so 2,500 entries take more than 40 pages: " + pages.group(1));
     }
 
     /** The PDF of projectId's report numbered number, as the admin downloads it. */
