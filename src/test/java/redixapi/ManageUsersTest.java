@@ -411,4 +411,15 @@ public class ManageUsersTest {
         given(People.in(project).asked()).body(renamed).put("/users/" + person.id()).then().statusCode(403);
         given(People.in(project, "editUsers").asked()).body(renamed).put("/users/" + person.id()).then().statusCode(200).body("displayName", equalTo("Renamed Person"));
     }
+
+    @Test(description = "Renaming a persons role takes edit users alone and name roles alone cannot", testName = "024b9554-dcca-4f7c-ae34-2f33fa824726", priority = 37, groups = "UC-007")
+    public void renamingAPersonsRoleTakesEditUsersAloneAndNameRolesAloneCannot() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull Person person = People.in(project);
+        final @NotNull String path = "/projects/" + project + "/users/" + person.id() + "/role-name";
+        given(People.in(project, "nameRoles").asked()).body(Map.of("roleName", "Site lead")).put(path).then().statusCode(403);
+        given(person.asked()).get("/projects").then().body("find { it.id == '" + project + "' }.roleName", equalTo(""));
+        given(People.in(project, "editUsers").asked()).body(Map.of("roleName", "Site lead")).put(path).then().statusCode(200);
+        given(person.asked()).get("/projects").then().body("find { it.id == '" + project + "' }.roleName", equalTo("Site lead"));
+    }
 }
