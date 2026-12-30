@@ -86,9 +86,9 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         assertTrue(started.said().contains(named), started.said());
     }
 
-    /** What a start case asks of a server that answers its health. */
+    /** What a start case asks of server, one that answers its health. */
     private interface Asked<A> {
-        @NotNull A of() throws IOException, InterruptedException;
+        @NotNull A of(@NotNull Process server) throws IOException, InterruptedException;
     }
 
     /**
@@ -108,18 +108,18 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
         builder.environment().putAll(settings);
         final @NotNull Process server = builder.start();
         try {
-            assertTrue(answersWithin("http://127.0.0.1:5171/health", 60), "The server answers its health: " + Files.readString(said));
-            return asked.of();
+            assertTrue(answersWithin(server, "http://127.0.0.1:5171/health", 60), "The server answers its health: " + Files.readString(said));
+            return asked.of(server);
         } finally {
             server.destroyForcibly().waitFor();
         }
     }
 
-    /** Whether address answers 200 within seconds. */
-    private static boolean answersWithin(final @NotNull String address, final int seconds) throws InterruptedException {
+    /** Whether address, one of server's, answers 200 within seconds; false at once when server ended. */
+    private static boolean answersWithin(final @NotNull Process server, final @NotNull String address, final int seconds) throws InterruptedException {
         final long started = System.nanoTime();
         while (!answers(address)) {
-            if (System.nanoTime() - started > TimeUnit.SECONDS.toNanos(seconds)) {
+            if (!server.isAlive() || System.nanoTime() - started > TimeUnit.SECONDS.toNanos(seconds)) {
                 return false;
             }
             Thread.sleep(200);
@@ -129,13 +129,13 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
 
     /** Whether the profiler answers on 127.0.0.1:6071 once a server started after settings import kept stored (redix-api #232 R52). */
     private static boolean profilerAnswersAfterStoring(final @NotNull String stored) throws IOException, InterruptedException {
-        return afterStoring(stored, () -> answersWithin("http://127.0.0.1:6071/debug/pprof/heap?debug=1", 5));
+        return afterStoring(stored, server -> answersWithin(server, "http://127.0.0.1:6071/debug/pprof/heap?debug=1", 5));
     }
 
     /** The metrics page on 127.0.0.1:9482 of a server started after settings import kept stored and that address (redix-api #232, step 6). */
     private static @NotNull String metricsPageAfterStoring(final @NotNull String stored) throws IOException, InterruptedException {
-        return afterStoring("REDIX_Metrics__Address=127.0.0.1:9482\n" + stored, () -> {
-            assertTrue(answersWithin("http://127.0.0.1:9482/metrics", 5), "The metrics page answers");
+        return afterStoring("REDIX_Metrics__Address=127.0.0.1:9482\n" + stored, server -> {
+            assertTrue(answersWithin(server, "http://127.0.0.1:9482/metrics", 5), "The metrics page answers");
             return given().get("http://127.0.0.1:9482/metrics").then().statusCode(200).extract().asString();
         });
     }
