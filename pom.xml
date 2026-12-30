@@ -12,14 +12,14 @@
     <properties>
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <lombok.version>1.18.38</lombok.version>
+        <lombok.version>1.18.48</lombok.version>
     </properties>
 
     <dependencies>
         <dependency>
             <groupId>org.testng</groupId>
             <artifactId>testng</artifactId>
-            <version>7.11.0</version>
+            <version>7.13.0</version>
             <scope>test</scope>
         </dependency>
         <dependency>
@@ -32,13 +32,13 @@
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-            <version>2.18.4</version>
+            <version>2.23.1</version>
         </dependency>
         <!-- RestAssured and Extent log through SLF4J: no output of their own, named here so a run says no warning. -->
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-nop</artifactId>
-            <version>2.0.17</version>
+            <version>2.0.20</version>
             <scope>test</scope>
         </dependency>
         <!-- Reads back the workbooks the reports answer, working out their formulas as a spreadsheet would (redix.support.Workbook). -->
@@ -66,7 +66,7 @@
         <dependency>
             <groupId>org.apache.logging.log4j</groupId>
             <artifactId>log4j-to-slf4j</artifactId>
-            <version>2.24.3</version>
+            <version>2.26.1</version>
             <scope>test</scope>
         </dependency>
         <!-- The run's record in Allure's open results format, and Extent's page drawn from it (redix-api #216); main scope, since the web suite
@@ -91,7 +91,7 @@
         <dependency>
             <groupId>org.jetbrains</groupId>
             <artifactId>annotations</artifactId>
-            <version>26.0.2</version>
+            <version>26.1.0</version>
             <scope>provided</scope>
         </dependency>
     </dependencies>
@@ -101,7 +101,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.14.0</version>
+                <version>3.16.0</version>
                 <configuration>
                     <annotationProcessorPaths>
                         <path>
@@ -124,7 +124,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.5.5</version>
+                <version>3.7.0</version>
                 <configuration>
                     <!-- Every class Testin writes ends in Test; the report listens to all of them. -->
                     <properties>
