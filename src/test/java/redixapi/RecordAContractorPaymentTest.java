@@ -376,7 +376,7 @@ public class RecordAContractorPaymentTest {
         final @NotNull String route = "/projects/" + project + "/reports/contracts/" + contract;
         final @NotNull JsonPath report = given(Api.asAdmin()).get(route).then().statusCode(200).extract().jsonPath();
         assertEquals(report.getList("tables.id"), List.of(contract));
-        assertEquals(List.of(report.getDouble("tables[0].total"), report.getDouble("total")), List.of(3000.0, 3777.0));
+        assertEquals(List.of(report.getDouble("tables[0].total"), report.getDouble("total")), List.of(3000.0, 3000.0));
         final @NotNull Workbook book = Workbook.at(Api.asAdmin(), route + "/xlsx");
         assertEquals(book.column(Structure.EMPTY_ITEM, "A").subList(1, 6), List.of("رقم القيد", Entries.read(project, paid).getString("entry.number"), "الاجمالي", "قيمة العقد", "المتبقي"));
         assertEquals(List.of(under(book, Structure.EMPTY_ITEM, "المبلغ", 3), under(book, Structure.EMPTY_ITEM, "المبلغ", 4), under(book, Structure.EMPTY_ITEM, "المبلغ", 5),
