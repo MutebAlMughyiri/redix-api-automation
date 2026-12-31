@@ -17,4 +17,6 @@ cd "$automation"
 for channels in none telegram resend clock; do
   bash "$start" "$channels" mvn -B test -Dgroups="$channels" || failed
 done
-bash "$start" none mvn -B test -DexcludedGroups=telegram,none,resend,clock || failed
+# Every other case runs its classes four at a time, each class on a thread of its own with its own data, as no class reads what another writes
+# (the owner, 31 Dec 2026); the channel and clock groups above stay one at a time, since their fakes and the clock are shared.
+bash "$start" none mvn -B test -DexcludedGroups=telegram,none,resend,clock -Dparallel=classes -DthreadCount=4 || failed
