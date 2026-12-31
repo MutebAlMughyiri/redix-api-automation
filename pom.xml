@@ -12,47 +12,55 @@
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-        <lombok.version>1.18.38</lombok.version>
+        <lombok.version>1.18.48</lombok.version>
+        <rest-assured.version>7.0.1</rest-assured.version>
     </properties>
 
     <dependencies>
         <dependency>
             <groupId>org.testng</groupId>
             <artifactId>testng</artifactId>
-            <version>7.11.0</version>
+            <version>7.13.0</version>
             <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>io.rest-assured</groupId>
             <artifactId>rest-assured</artifactId>
-            <version>5.5.2</version>
+            <version>${rest-assured.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- The paths and jsonPath() the tests read answers with: REST Assured 7 ships its path engine apart, at its own version. -->
+        <dependency>
+            <groupId>io.rest-assured</groupId>
+            <artifactId>json-path-gpath</artifactId>
+            <version>${rest-assured.version}</version>
             <scope>test</scope>
         </dependency>
         <!-- RestAssured reads and writes JSON with Jackson, records included: the response types Testin's API Model from JSON writes. -->
         <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
-            <version>2.18.4</version>
+            <version>2.23.1</version>
         </dependency>
         <!-- RestAssured and Extent log through SLF4J: no output of their own, named here so a run says no warning. -->
         <dependency>
             <groupId>org.slf4j</groupId>
             <artifactId>slf4j-nop</artifactId>
-            <version>2.0.17</version>
+            <version>2.0.20</version>
             <scope>test</scope>
         </dependency>
         <!-- Reads back the workbooks the reports answer, working out their formulas as a spreadsheet would (redix.support.Workbook). -->
         <dependency>
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
-            <version>5.4.1</version>
+            <version>6.0.1</version>
             <scope>test</scope>
         </dependency>
         <!-- Reads back the text of each page of a report's PDF (IssueANumberedPeriodicReportTest, redix-api #232 step 7). -->
         <dependency>
             <groupId>org.apache.pdfbox</groupId>
             <artifactId>pdfbox</artifactId>
-            <version>3.0.5</version>
+            <version>3.0.8</version>
             <scope>test</scope>
         </dependency>
         <!-- Opens a database built at an older migration, and reads it once the server has upgraded it (redix.support.OldDatabase, redix-api #232 R10). -->
@@ -66,7 +74,7 @@
         <dependency>
             <groupId>org.apache.logging.log4j</groupId>
             <artifactId>log4j-to-slf4j</artifactId>
-            <version>2.24.3</version>
+            <version>2.26.1</version>
             <scope>test</scope>
         </dependency>
         <!-- The run's record in Allure's open results format, and Extent's page drawn from it (redix-api #216); main scope, since the web suite
@@ -91,7 +99,7 @@
         <dependency>
             <groupId>org.jetbrains</groupId>
             <artifactId>annotations</artifactId>
-            <version>26.0.2</version>
+            <version>26.1.0</version>
             <scope>provided</scope>
         </dependency>
     </dependencies>
@@ -101,7 +109,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.14.0</version>
+                <version>3.16.0</version>
                 <configuration>
                     <annotationProcessorPaths>
                         <path>
@@ -124,7 +132,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.5.5</version>
+                <version>3.7.0</version>
                 <configuration>
                     <!-- Every class Testin writes ends in Test; the report listens to all of them. -->
                     <properties>
