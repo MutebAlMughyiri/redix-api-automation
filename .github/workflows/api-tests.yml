@@ -15,7 +15,13 @@ env:
   TZ: Asia/Riyadh
 
 jobs:
+  # Five jobs side by side, each against a server of its own: the channel and clock groups, and four shares of every other case (the owner, 31 Dec
+  # 2026); one share failing stops none of the others, so every case runs.
   api:
+    strategy:
+      fail-fast: false
+      matrix:
+        share: [channels, 1/4, 2/4, 3/4, 4/4]
     runs-on: ubuntu-latest
     # A whole suite's page is Allure's, which reads each case's steps and bodies only when it is opened (redix-api #216, findings row 570).
     env:
@@ -49,11 +55,11 @@ jobs:
           java-version: 25
           cache: maven
           cache-dependency-path: redix-api-automation/pom.xml
-      - run: bash redix-api-automation/ci/run-against-api.sh
+      - run: bash redix-api-automation/ci/run-against-api.sh ${{ matrix.share }}
       - name: The run's report, its record and the page REDIX_REPORT names (redix-api #216)
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: report
+          name: report-${{ strategy.job-index }}
           path: redix-api-automation/reports
           if-no-files-found: ignore
