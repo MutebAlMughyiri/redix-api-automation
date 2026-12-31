@@ -1,6 +1,6 @@
 # REDIX API automation
 
-The REDIX API's functional tests: Java 21, TestNG and RestAssured, with an Extent report (redix-api #117). They call the API over HTTP,
+The REDIX API's functional tests: Java 25, TestNG and RestAssured, with an Extent report (redix-api #117). They call the API over HTTP,
 as the app does, and check what it answers.
 
 ## How the tests are written
