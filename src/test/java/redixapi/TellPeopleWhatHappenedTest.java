@@ -330,4 +330,22 @@ public class TellPeopleWhatHappenedTest {
         sentBy(author(project), project);
         assertEquals(told(person.asked()).getList("findAll { it.projectId == '" + project + "' }.kind"), List.of("removedFromProject"), "an entry sent after");
     }
+
+    @Test(description = "UC-036, the owner 31 Dec 2026: a person's notifications hold what each of their projects told them, each naming its own project, and the unread count counts them all; a project not theirs tells them nothing",
+            testName = "5c6c1304-5ead-46d7-8aa8-837a2c462929", priority = 29, groups = "UC-036")
+    public void aPersonsNotificationsHoldWhatEachOfTheirProjectsToldThemAndNothingOfAProjectNotTheirs() {
+        final @NotNull String first = Projects.approved();
+        final @NotNull String second = Projects.approved();
+        final @NotNull String notTheirs = Projects.approved();
+        final @NotNull Person person = People.in(first);
+        People.addExisting(second, person.email()).then().statusCode(201);
+        sentBy(author(notTheirs), notTheirs);
+        final @NotNull JsonPath list = told(person.asked());
+        final @NotNull JsonPath projects = given(person.asked()).get("/projects").then().statusCode(200).extract().jsonPath();
+        for (final @NotNull String project : List.of(first, second)) {
+            assertEquals(list.getList("findAll { it.projectId == '" + project + "' }.projectName"), List.of(projects.getString("find { it.id == '" + project + "' }.name")), project);
+        }
+        assertEquals(list.getList("findAll { it.projectId == '" + notTheirs + "' }"), List.of(), "a project not theirs");
+        assertEquals(given(person.asked()).get("/notifications/unread").then().statusCode(200).extract().path("unread"), 2);
+    }
 }
