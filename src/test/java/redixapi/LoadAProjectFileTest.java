@@ -163,8 +163,8 @@ public class LoadAProjectFileTest {
         assertEquals(given(Api.asAdmin()).get("/projects/" + project + "/periodic-reports/next").then().statusCode(200).extract().jsonPath().getInt("number"), 8);
     }
 
-    @Test(description = "A file loads its missing structure and every row approved in the managers name telling no decider", testName = "0cb82292-9a3b-469c-bf21-c79c1e63916a", priority = 8, groups = "UC-071")
-    public void aFileLoadsItsMissingStructureAndEveryRowApprovedInTheManagersNameTellingNoDecider() {
+    @Test(description = "A file loads its missing structure and every row approved in the loaders name telling no decider", testName = "0cb82292-9a3b-469c-bf21-c79c1e63916a", priority = 8, groups = "UC-071")
+    public void aFileLoadsItsMissingStructureAndEveryRowApprovedInTheLoadersNameTellingNoDecider() {
         final @NotNull String project = project();
         final @NotNull Person decider = People.in(project, "approveEntries");
         loaded(project, Files.kept("full"));
