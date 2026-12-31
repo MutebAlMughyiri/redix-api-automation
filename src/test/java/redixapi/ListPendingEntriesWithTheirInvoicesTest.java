@@ -258,4 +258,26 @@ public class ListPendingEntriesWithTheirInvoicesTest {
         assertEquals(List.of(rows.get(others).get("describeRefusal"), rows.get(others).get("removedWith"), rows.get(others).get("removeRefusal")),
                 List.of("notYourEntry", "removeApprovedEntries", ""));
     }
+
+    @Test(description = "An empty filter narrows nothing, in the list and in its count", testName = "8d9f53a1-5590-4ff4-9487-bb518c6e53f3", priority = 14, groups = "UC-031")
+    public void anEmptyFilterNarrowsNothingInTheListAndInItsCount() {
+        final @NotNull String project = Projects.approved();
+        sent(Api.asAdmin(), project, Structure.SALE, 100);
+        sent(Api.asAdmin(), project, Structure.ITEM, 300);
+        final @NotNull RequestSpecification reader = People.in(project).asked();
+        assertEquals(listed(reader, project, "?from=&to=&number="), List.of("2 purchase", "1 revenue"));
+        final @NotNull JsonPath counted = given(reader).get("/projects/" + project + "/entries/count?from=&to=&number=").then().statusCode(200).extract().jsonPath();
+        assertEquals(List.of(counted.getInt("seen"), counted.getInt("shown")), List.of(2, 2));
+    }
+
+    @Test(description = "A filter written wrong is refused, in the list and in its count", testName = "19cabfea-0f14-4fc5-adcb-a82a097e01cd", priority = 15, groups = "UC-031")
+    public void aFilterWrittenWrongIsRefusedInTheListAndInItsCount() {
+        final @NotNull String project = Projects.approved();
+        sent(Api.asAdmin(), project, Structure.ITEM, 300);
+        final @NotNull RequestSpecification reader = People.in(project).asked();
+        for (final @NotNull String query : List.of("?from=31-12-2026", "?to=2026-13-40", "?number=abc", "?number=1.5")) {
+            refusedAs(given(reader).get("/projects/" + project + "/entries" + query), 400, "badRequest");
+            refusedAs(given(reader).get("/projects/" + project + "/entries/count" + query), 400, "badRequest");
+        }
+    }
 }
