@@ -48,8 +48,8 @@ public class BuildTheVatStatementForAPeriodTest {
                 List.of(day, "شركة النخيل", "بلاط", "325856719869553", "100.01"), List.of(day, "", Structure.ITEM, "", "50"), List.of(day, "", "مرتجع", "", "-15")));
         assertEquals(book.row(sheet, 6).get(0), "الإجمالي");
         refusedAs(given(Api.asAdmin()).get("/projects/" + project + "/vat-statement/xlsx?from=" + today + "&to=" + today.minusDays(1)), 400, "invalidPeriod");
-        given(Api.anonymous()).get("/translations/en").then().body("'reports.invalidPeriod'", equalTo("The period ends before it starts."));
-        given(Api.anonymous()).get("/translations/ar").then().body("'reports.invalidPeriod'", equalTo("تنتهي الفترة قبل أن تبدأ."));
+        given(Api.anonymous()).get("/translations/en").then().body("'reports.invalidPeriod'", equalTo("The period ends before it starts, or runs longer than two years."));
+        given(Api.anonymous()).get("/translations/ar").then().body("'reports.invalidPeriod'", equalTo("تنتهي الفترة قبل أن تبدأ، أو تزيد على سنتين."));
     }
 
     @Test(description = "A purchase with no supplier is on the VAT statement with no party and no VAT number", testName = "3cadb2e7-ff46-4062-840b-5fc8f4711ca5", priority = 2, groups = "UC-056")
@@ -151,6 +151,18 @@ public class BuildTheVatStatementForAPeriodTest {
         final @NotNull String project = Projects.approved();
         refusedAs(listed(Api.asAdmin(), project, Projects.today(), Projects.today().minusDays(1)), 400, "invalidPeriod");
         given(Api.asAdmin()).get("/projects/" + project + "/vat-statement?from=today&to=" + Projects.today()).then().statusCode(400);
+    }
+
+    @Test(description = "The owner, 31 Dec 2026, redix-api #225 row 689: a VAT statement's period of two years less a day is built, and one of two years is refused",
+            testName = "8a4e1f30-e267-4eb6-ba07-e9f8382f1e85", priority = 11, groups = "UC-056")
+    public void aPeriodOfTwoYearsLessADayIsBuiltAndOneOfTwoYearsIsRefused() {
+        final @NotNull String project = Projects.approved();
+        final @NotNull LocalDate today = Projects.today();
+        final @NotNull LocalDate from = today.minusYears(2).plusDays(1);
+        listed(Api.asAdmin(), project, from, today).then().statusCode(200);
+        given(Api.asAdmin()).get("/projects/" + project + "/vat-statement/xlsx?from=" + from + "&to=" + today).then().statusCode(200);
+        refusedAs(listed(Api.asAdmin(), project, from.minusDays(1), today), 400, "invalidPeriod");
+        refusedAs(given(Api.asAdmin()).get("/projects/" + project + "/vat-statement/xlsx?from=" + from.minusDays(1) + "&to=" + today), 400, "invalidPeriod");
     }
 
     @Test(description = "redix-app #113: the VAT refund page opens with SeeVat alone, and its workbook and its files ask DownloadVatStatement beside it",
