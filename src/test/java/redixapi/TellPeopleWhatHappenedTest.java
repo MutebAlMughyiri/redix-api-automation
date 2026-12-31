@@ -346,6 +346,6 @@ public class TellPeopleWhatHappenedTest {
             assertEquals(list.getList("findAll { it.projectId == '" + project + "' }.projectName"), List.of(projects.getString("find { it.id == '" + project + "' }.name")), project);
         }
         assertEquals(list.getList("findAll { it.projectId == '" + notTheirs + "' }"), List.of(), "a project not theirs");
-        assertEquals(given(person.asked()).get("/notifications/unread").then().statusCode(200).extract().path("unread"), 2);
+        assertEquals(given(person.asked()).get("/notifications/unread").then().statusCode(200).extract().jsonPath().getInt("unread"), 2);
     }
 }
