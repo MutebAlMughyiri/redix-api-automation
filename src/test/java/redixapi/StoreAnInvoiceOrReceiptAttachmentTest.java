@@ -10,6 +10,7 @@ import io.restassured.specification.RequestSpecification;
 import org.jetbrains.annotations.NotNull;
 import org.testng.annotations.Test;
 import redix.support.Api;
+import redix.support.Contracts;
 import redix.support.Entries;
 import redix.support.Files;
 import redix.support.History;
@@ -253,6 +254,11 @@ public class StoreAnInvoiceOrReceiptAttachmentTest {
         throw new AssertionError("no sheet shows «فتح المرفق»");
     }
 
+    /** The hash of the file link opens with no sign-in. */
+    private static @NotNull String opened(final @NotNull String link) {
+        return sha256(given(Api.anonymous()).get(link).then().statusCode(200).extract().asByteArray());
+    }
+
     @Test(description = "A signed file link opens its file, and a changed or never-made link is not found", testName = "43e06d8b-6954-43ff-9597-4b4729dd863a", priority = 21, groups = "UC-021")
     public void aSignedFileLinkOpensItsFileAndAChangedOrNeverMadeLinkIsNotFound() {
         final @NotNull String project = Projects.approved();
@@ -287,5 +293,29 @@ public class StoreAnInvoiceOrReceiptAttachmentTest {
     @Test(description = "An attachment whose file is not kept on disk is not found", testName = "269fa347-f8d4-4e9c-898f-c9900f62a6da", priority = 23, enabled = false, groups = "UC-021")
     public void anAttachmentWhoseFileIsNotKeptOnDiskIsNotFound() {
         throw new AssertionError("needs the server's storage folder touched to remove the file under a kept attachment row; no live test proves it (attachments fileOf)");
+    }
+
+    @Test(description = "An items and a contracts workbook open each entrys own file from its row and a row without a file opens none", testName = "b9e78be7-4e67-4c70-878b-28c72d34d132", priority = 24, groups = "UC-021")
+    public void anItemsAndAContractsWorkbookOpenEachEntrysOwnFileFromItsRowAndARowWithoutAFileOpensNone() {
+        final @NotNull String project = Projects.approved();
+        final byte @NotNull [] first = Files.png(1024), third = Files.png(2048), paid = Files.png(3072);
+        Entries.approved(project, Map.of("amount", 100, "attachmentId", kept(project, first)));
+        Entries.approved(project, Map.of("amount", 200));
+        Entries.approved(project, Map.of("amount", 300, "attachmentId", kept(project, third)));
+        final @NotNull Workbook item = Workbook.at(Api.asAdmin(), "/projects/" + project + "/reports/items/" + Structure.itemId(project, Structure.ITEM) + "/xlsx");
+        final @NotNull String files = item.find(Structure.ITEM, "المرفق").replaceAll("\\d", "");
+        assertEquals(opened(item.link(Structure.ITEM, files + 3)), sha256(first), "the first row opened another file");
+        assertEquals(item.link(Structure.ITEM, files + 4), "", "a row without a file opens one");
+        assertEquals(opened(item.link(Structure.ITEM, files + 5)), sha256(third), "the third row opened another file");
+        final @NotNull String contractor = Structure.itemId(project, Structure.EMPTY_ITEM);
+        final @NotNull String contract = Contracts.add(project, contractor, "Contractor " + UUID.randomUUID().toString().substring(0, 6));
+        final @NotNull Map<String, Object> payment = new HashMap<>(Entries.paymentOf(project, contractor, contract, 500));
+        payment.put("attachmentId", kept(project, paid));
+        final @NotNull String entry = Entries.record(Api.asAdmin(), project, payment).then().statusCode(201).extract().path("id");
+        Entries.submit(project, entry);
+        Entries.approve(project, entry);
+        final @NotNull Workbook book = Workbook.at(Api.asAdmin(), "/projects/" + project + "/reports/contracts/" + contract + "/xlsx");
+        final @NotNull String paidFiles = book.find(Structure.EMPTY_ITEM, "المرفق").replaceAll("\\d", "");
+        assertEquals(opened(book.link(Structure.EMPTY_ITEM, paidFiles + 3)), sha256(paid), "the payment's row opened another file");
     }
 }
