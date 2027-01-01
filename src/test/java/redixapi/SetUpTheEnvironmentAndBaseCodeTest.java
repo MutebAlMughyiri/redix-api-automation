@@ -56,13 +56,13 @@ import static redix.support.Metrics.figureOf;
 
 public class SetUpTheEnvironmentAndBaseCodeTest {
     /** The built server the start cases run: REDIX_SERVER_PROGRAM, as ci/dev-server.sh and the PC's api-tests.ps1 name the one they started. */
-    private static final @NotNull String SERVER = System.getenv().getOrDefault("REDIX_SERVER_PROGRAM", "");
+    static final @NotNull String SERVER = System.getenv().getOrDefault("REDIX_SERVER_PROGRAM", "");
 
     /** Where the Dev server under test keeps Go's profiler, REDIX_Dev_Profiling__Address, as the PC's dev-api.ps1 and CI's dev-server.sh start it (the owner, 27 Dec 2026). */
     private static final @NotNull String PROFILER = System.getenv().getOrDefault("REDIX_PROFILER_URL", "http://127.0.0.1:6061");
 
     /** How a server a start case ran ended: its exit code, -1 when it still ran after a minute, and what it wrote. */
-    private record Ended(int code, @NotNull String said) {
+    record Ended(int code, @NotNull String said) {
     }
 
     /**
@@ -86,7 +86,7 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
     }
 
     /** What a start case asks of server, one that answers its health. */
-    private interface Asked<A> {
+    interface Asked<A> {
         @NotNull A of(@NotNull Process server) throws IOException, InterruptedException;
     }
 
@@ -94,7 +94,7 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
      * What asked answers once the built server, started as Dev on an empty database of its own after settings import kept stored, answers its
      * health on 127.0.0.1:5171; the server is stopped after (redix-api #232 R52).
      */
-    private static <A> @NotNull A afterStoring(final @NotNull String stored, final @NotNull Asked<A> asked) throws IOException, InterruptedException {
+    static <A> @NotNull A afterStoring(final @NotNull String stored, final @NotNull Asked<A> asked) throws IOException, InterruptedException {
         assertFalse(SERVER.isEmpty(), "Set REDIX_SERVER_PROGRAM: the built server the start cases run");
         final @NotNull Path folder = Files.createTempDirectory(Files.createDirectories(Path.of("target", "server-starts")), "stored");
         final @NotNull Map<String, String> settings = Map.of("REDIX_Environment", "Dev", "REDIX_Database__Path", folder.resolve("redix.db").toString(),
@@ -174,7 +174,7 @@ public class SetUpTheEnvironmentAndBaseCodeTest {
     }
 
     /** Runs the built server with arguments, settings as its only REDIX_ variables and input on its standard input, its output kept in folder, a run's own under target/. */
-    private static @NotNull Ended ran(final @NotNull Path folder, final @NotNull Map<String, String> settings, final @NotNull String input, final @NotNull String... arguments) throws IOException, InterruptedException {
+    static @NotNull Ended ran(final @NotNull Path folder, final @NotNull Map<String, String> settings, final @NotNull String input, final @NotNull String... arguments) throws IOException, InterruptedException {
         final @NotNull List<String> command = new ArrayList<>(List.of(SERVER));
         command.addAll(List.of(arguments));
         final @NotNull Path said = folder.resolve("said.txt");
