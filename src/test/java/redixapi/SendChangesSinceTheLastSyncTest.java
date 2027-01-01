@@ -51,7 +51,7 @@ public class SendChangesSinceTheLastSyncTest {
     public void eachListHoldsWhatItsOwnReadAnswers() {
         final @NotNull String project = Projects.approved();
         final @NotNull JsonPath synced = sync(Api.asAdmin(), project, "");
-        for (final String address : List.of("/suppliers", "/payment-methods", "/accounts", "/entry-tables")) {
+        for (final String address : List.of("/suppliers", "/payment-methods", "/accounts", "/accounts/offered", "/accounts/offered/revenue", "/entry-tables")) {
             final @NotNull Object read = given(Api.asAdmin()).get("/projects/" + project + address).then().statusCode(200).extract().jsonPath().get("$");
             assertEquals(synced.get("lists.'/projects/" + project + address + "'"), read, address);
         }
@@ -118,9 +118,15 @@ public class SendChangesSinceTheLastSyncTest {
     public void theSyncLeavesOutAListThePersonMayNotReadAndAnswersTheRest() {
         final @NotNull String project = Projects.approved();
         final @NotNull String path = "/projects/" + project;
-        final @NotNull Set<String> bare = sync(People.bare(project).asked(), project, "").<String, Object>getMap("lists").keySet();
-        assertTrue(bare.containsAll(List.of(path + "/accounts/offered", path + "/accounts/offered/revenue", path + "/contracts/standing", path + "/columns"))
-                && !bare.contains(path + "/accounts") && !bare.contains(path + "/contracts"), bare.toString());
+        final @NotNull Person bare = People.bare(project);
+        final @NotNull JsonPath synced = sync(bare.asked(), project, "");
+        final @NotNull Set<String> lists = synced.<String, Object>getMap("lists").keySet();
+        assertTrue(lists.containsAll(List.of(path + "/accounts/offered", path + "/accounts/offered/revenue", path + "/contracts/standing", path + "/columns"))
+                && !lists.contains(path + "/accounts") && !lists.contains(path + "/contracts"), lists.toString());
+        for (final String address : List.of("/accounts/offered", "/accounts/offered/revenue")) {
+            final @NotNull Object read = given(bare.asked()).get(path + address).then().statusCode(200).extract().jsonPath().get("$");
+            assertEquals(synced.get("lists.'" + path + address + "'"), read, address);
+        }
         assertTrue(sync(People.in(project).asked(), project, "").getMap("lists").keySet().containsAll(List.of(path + "/accounts", path + "/contracts")));
     }
 }
